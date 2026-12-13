@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
-import {stationAt,stops,endTime} from './stations.js?v=blue1'
-import {travellers} from './travellers.js?v=blue1'
+import {signage} from './stations.js?v=coast1'
+import {travellers} from './travellers.js?v=coast1'
 
 const pitch=1.02,centre=.24,wall=2.38,aisle=1.434
 const length=18*pitch
@@ -179,7 +179,7 @@ export function saloon(scene,materials,windowParts,otherSide,portrait){
   items.forEach((m,i)=>batch.setMatrixAt(i,m))
   scene.add(batch)
  }
- const people=travellers(scene,portrait,seats,pitch,aisle)
+ const people=travellers(scene,portrait,seats,pitch)
  const pane=new T.Mesh(new T.PlaneGeometry(length,.75),new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:{view:{value:otherSide}},
   vertexShader:`varying vec4 clip;
@@ -192,7 +192,7 @@ export function saloon(scene,materials,windowParts,otherSide,portrait){
  }))
  pane.position.set(centre,0,wall+.48)
  scene.add(pane)
- return time=>{updateBoard(time);people(time)}
+ return (time,id)=>{updateBoard(time,id);people(time)}
 }
 
 function displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
@@ -216,12 +216,10 @@ function displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
   plane(x-s*.039,.762,aisle,.426,.239,tv.surface,face,.13)
  }
  let last=-1
- return time=>{
-  const i=stationAt(time),done=time>=endTime,key=done?'end':i
+ return (time,id)=>{
+  const {current,next:text,title,progress}=signage(id,time),key=title+current
   if(last===key)return
   last=key
-  const upcoming=stops[i+1]?.name
-  const text=done?'旅程结束':upcoming?'下一景  '+upcoming:'窗外  '+stops[i].name
   led.draw(c=>{
    c.fillStyle='#1e1517';c.fillRect(0,0,1024,122)
    c.fillStyle='#ff5a32';c.font='bold 75px sans-serif'
@@ -232,10 +230,10 @@ function displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
   tv.draw(c=>{
    c.fillStyle='#264572';c.fillRect(0,0,704,396)
    c.fillStyle='#94c6eb';c.fillRect(0,0,704,77)
-   c.fillStyle='#142c4f';c.font='bold 32px sans-serif';c.fillText('山河入窗   ·   02 车',43,51)
-   c.fillStyle='#fff';c.font='bold 76px sans-serif';c.fillText(done?'旅程结束':stops[i].name,46,212)
+   c.fillStyle='#142c4f';c.font='bold 32px sans-serif';c.fillText(title+'   ·   02 车',43,51)
+   c.fillStyle='#fff';c.font='bold 76px sans-serif';c.fillText(current,46,212)
    c.fillStyle='#c2dcfe';c.font='41px sans-serif';c.fillText(text,46,300)
-   c.fillRect(46,348,610,4);c.fillStyle='#ffaa72';c.fillRect(46,344,610*(i+1)/stops.length,12)
+   c.fillRect(46,348,610,4);c.fillStyle='#ffaa72';c.fillRect(46,344,610*progress,12)
   })
  }
 }

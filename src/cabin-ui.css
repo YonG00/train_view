@@ -8,17 +8,19 @@ button{background-color:#18272e75}
 #sound{right:var(--right)}
 #aisle[aria-pressed=true],#sound[aria-pressed=true]{background:#fcfbf0ef;color:#142a2b}
 .idle #aisle,.idle #sound{opacity:0;visibility:hidden}
-#route section{width:min(285px,89vw);max-height:calc(100dvh - 145px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));background:#0e1e26e6}
-#route button{display:grid;grid-template-columns:5.1em 1fr auto;text-align:left;height:43px;gap:4px;padding:0 10px;letter-spacing:.03em}
-#route button small{font-size:12px;opacity:.76}
-#route button[aria-current=step]{background:#ffffff24}
-#route button[aria-current=step] span{color:#ffe7ae}
-#notice{position:fixed;left:50%;transform:translate(-50%,-6px);opacity:0;top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px));z-index:3;display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;background:#10212bcc;border:1px solid #ffffff36;backdrop-filter:blur(18px);color:#fff;border-radius:16px;padding:8px 20px;pointer-events:none;transition:transform .3s,opacity .35s;white-space:nowrap}
-#notice b{font-size:16px;letter-spacing:.08em;font-weight:550}
-#notice span{font-size:12px;color:#f5f2e4;letter-spacing:.06em}
-#notice.visible{opacity:1;transform:translate(-50%,0)}
-body:has(#route[open]) #notice{opacity:0}
-@media(max-width:810px){#notice{top:calc(66px + env(safe-area-inset-top,0px))}}
+#route section{width:min(252px,89vw);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));background:#0e1e26e6;padding:7px}
+#journeys{display:block}
+#route[aria-busy] #journeys{opacity:.56;cursor:progress}
+#route[aria-busy] #journeys button{pointer-events:none}
+#journeys button{display:grid;grid-template-columns:1fr auto;text-align:left;height:60px;gap:1px;padding:7px 13px;letter-spacing:.07em}
+#journeys button small{font-size:12px;opacity:.7;grid-area:2/1}
+#journeys button[aria-current=true]{background:#ffffff21}
+#journeys button[aria-current=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
+#reminders{font-size:12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff25;padding:11px 11px 7px;margin-top:6px;cursor:pointer}
+#reminders input{appearance:none;width:32px;height:19px;border-radius:10px;background:#fff3;cursor:pointer;margin:0}
+#reminders input:checked{background:#6dade0}
+#reminders input:before{content:'';display:block;background:#fff;border-radius:50%;width:15px;height:15px;margin:2px;transition:transform .18s}
+#reminders input:checked:before{transform:translateX(13px)}
 @media(max-width:650px){
  header button{height:40px;min-width:40px}
  #start{height:44px;font-size:14px;padding:0 16px;gap:7px;letter-spacing:.05em}
@@ -33,10 +35,8 @@ body:has(#route[open]) #notice{opacity:0}
  header div{gap:3px}header button{min-width:36px}
  #start{padding:0 10px}
 }
-@media (max-height:450px){#notice{padding:6px 13px;top:calc(61px + env(safe-area-inset-top,0px))}#notice b{font-size:14px}}
 /* Keep a low-profile way to restore muted audio on touch screens. */
 @media(pointer:coarse){
  .idle #sound[aria-pressed=false]{opacity:.74;visibility:visible;pointer-events:auto}
 }
-#notice:not(.visible){visibility:hidden}
 @media(max-width:360px){#sound,#aisle{font-size:12px}#sound svg{width:15px}}

@@ -1,20 +1,29 @@
-import {trainSound} from './soundscape.js?v=blue1'
-import {lookAround} from './lens.js?v=blue1'
-import {createRide} from './ride.js?v=blue1'
-import {endTime,stationAt,stationMenu,stops,notice} from './stations.js?v=blue1'
-import {announcer} from './announcer.js?v=blue1'
+import {trainSound} from './soundscape.js?v=coast1'
+import {lookAround} from './lens.js?v=coast1'
+import {createRide} from './ride.js?v=coast1'
+import {endTime,journeyMenu} from './stations.js?v=coast1'
+import {announcer,reminderBetween} from './announcer.js?v=coast1'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
 document.body.append(el)
 const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
-const banner=$('#notice'),speech=announcer()
-const mark=banner?stationMenu($('#route section')):null
+const reminder=$('#reminders input'),speech=announcer()
+const mark=reminder?journeyMenu($('#journeys')):null
 const params=new URLSearchParams(location.search)
 let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
-let running=false,enabled=!!banner,sound,blocked=false,last=performance.now(),dirty=true
-let timer,hideNotice,checkAudio,announced=-1
-mark?.(stationAt(time))
+let running=false,enabled=!!reminder,sound,blocked=false,last=performance.now(),dirty=true
+let timer,checkAudio,elapsed=0
+let selected=mark&&params.get('scene')==='coast'?'coast':'east'
+mark?.(selected)
+function quiet(){speech.cancel();sound?.silence()}
+if(reminder){
+ try{reminder.checked=localStorage.getItem('train-reminders')!=='off'}catch{}
+ reminder.onchange=()=>{
+  if(!reminder.checked)quiet()
+  try{localStorage.setItem('train-reminders',reminder.checked?'on':'off')}catch{}
+ }
+}
 function wake(){
  document.body.classList.remove('idle');clearTimeout(timer)
  if(running&&!route?.open)timer=setTimeout(()=>document.body.classList.add('idle'),3600)
@@ -23,7 +32,7 @@ const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
 function soundLabel(){
  const on=enabled&&!blocked
  soundButton.innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(on?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5'))+
-   (banner?'<span>'+(blocked?'重试声音':on?'声音开':'声音关')+'</span>':'')
+   (reminder?'<span>'+(blocked?'重试声音':on?'声音开':'声音关')+'</span>':'')
  soundButton.title=blocked?'轻触重试声音':on?'关闭声音':'开启声音'
  soundButton.setAttribute('aria-pressed',String(on))
  soundButton.setAttribute('aria-label',soundButton.title)
@@ -45,7 +54,7 @@ function audio(chime=null){
   if(audible&&(running||chime)&&sound){
    checkAudio=setTimeout(()=>{if(sound.state!=='running')fail()},1400)
   }
-  if(!audible){sound?.silence();speech.cancel()}
+  if(!audible)quiet()
   else if(chime)sound?.chime(chime)?.catch(fail)
  }catch{fail()}
  soundLabel()
@@ -65,20 +74,6 @@ $('#full').innerHTML=icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 if(!document.fullscreenEnabled)$('#full').hidden=true
 
-function report(i){
- if(!banner)return
- announced=i;mark(i)
- const info=notice(i,time>=endTime)
- banner.querySelector('b').textContent=info.title
- banner.querySelector('span').textContent=info.detail
- banner.classList.add('visible')
- clearTimeout(hideNotice)
- hideNotice=setTimeout(()=>banner.classList.remove('visible'),6600)
- if(enabled&&!document.hidden){
-  speech.cancel()
-  audio(()=>speech.say(info.speech))
- }
-}
 function controls(){
  const toggle=$('#pause')
  toggle.innerHTML=icon(running?'M8 5v14M16 5v14':'M7 4v16l13-8Z')
@@ -91,17 +86,12 @@ function controls(){
 }
 function play(){
  document.body.classList.add('inside')
- if(!running&&time>=endTime){time=0;announced=-1}
+ if(!running&&time>=endTime){time=0;elapsed=0}
  running=!running
- if(!running){speech.cancel();sound?.silence()}
+ if(!running)quiet()
  controls()
- if(running&&announced<0){
-  const i=stationAt(time)
-  // A deep link partway through a scene must not announce a past arrival.
-  if(Math.abs(time-stops[i].time)<.01)report(i)
- }
 }
-const ride=await createRide(el).catch(error=>{
+const ride=await createRide(el,selected).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
 })
@@ -114,13 +104,30 @@ if(route){
  route.ontoggle=wake
  document.addEventListener('pointerdown',e=>{if(!route.contains(e.target))route.open=false})
  document.addEventListener('keydown',e=>{if(e.key==='Escape')route.open=false})
- route.addEventListener('click',e=>{
-   const stop=e.target.closest('[data-time]')
-   if(!stop)return
+ route.addEventListener('click',async e=>{
+   const stop=e.target.closest('[data-time],[data-journey]')
+   if(!stop||route.hasAttribute('aria-busy'))return
+   const next=stop.dataset.journey
+   if(next&&next!==selected){
+    route.setAttribute('aria-busy','true')
+    try{
+     await ride.select(next)
+     selected=next
+     mark(selected)
+     if(time>=endTime)elapsed=0
+     const url=new URL(location.href)
+     url.searchParams.set('scene',selected)
+     url.searchParams.delete('t')
+     history.replaceState(null,'',url)
+     time=0
+    }catch{
+     stop.querySelector('small').textContent='载入失败，点击重试'
+     return
+    }finally{route.removeAttribute('aria-busy')}
+   }else if(!next)time=Number(stop.dataset.time)
    route.open=false
-   time=Number(stop.dataset.time)
-   lens.showWindow(true)
-   controls();report(stationAt(time))
+   if(!next)lens.showWindow(true)
+   controls()
    el.animate([{opacity:.15},{opacity:1}],{duration:460,easing:'ease-out'})
  })
 }
@@ -132,11 +139,11 @@ function frame(now){
  dirty=false
  const {yaw,pitch,zoom}=lens.eye
  if(running&&!document.hidden){
-  const from=stationAt(time)
+  const prompt=reminderBetween(elapsed,elapsed+dt)
+  elapsed+=dt
   time=Math.min(endTime,time+dt)
-  if(time>=endTime){running=false;controls()}
-  const to=stationAt(time)
-  if(to!==from||time>=endTime)report(to)
+  if(time>=endTime){running=false;quiet();controls()}
+  else if(enabled&&reminder?.checked&&prompt)audio(()=>speech.say(prompt))
  }
  if(enabled&&running)sound?.move(time,yaw)
  ride.render(time,yaw,pitch,running,zoom,lens.exterior())

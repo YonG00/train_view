@@ -1,23 +1,35 @@
 import test from 'node:test'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import {stationAt,notice,endTime,stops} from '../src/stations.js'
+import {signage,endTime,journeys} from '../src/stations.js'
+import {reminderBetween} from '../src/announcer.js'
 import {lookAround} from '../src/lens.js'
 
-test('four scenic chapters have distinct cues and the end is not a menu stop',()=>{
- assert.equal(stationAt(0),0)
- assert.deepEqual(stops.map(s=>s.name),['山前水乡','河畔石桥','跨江交会','稻田村落'])
- assert.equal(notice(0).speech,'下一景是，河畔石桥。未到站的朋友，请不要下车。')
- assert.ok(stops.at(-1).time<endTime)
- stops.forEach((s,i)=>{
-  assert.equal(stationAt(s.time),i)
-  if(i)assert.equal(stationAt(s.time-.0001),i-1)
-  assert.ok(notice(i).title.includes(s.name))
-  if(i)assert.ok(notice(i).speech.includes(s.name))
-  if(stops[i+1])assert.ok(notice(i).speech.includes(stops[i+1].name))
-  assert.doesNotMatch(JSON.stringify(notice(i)),/深圳北|惠阳|惠东南|汕尾|普宁|潮阳|潮汕/)
- })
- assert.equal(notice(stationAt(endTime),true).title,'旅程结束')
+test('two continuous journeys change their internal signage without arrival speech',()=>{
+ assert.deepEqual(Object.keys(journeys),['east','coast'])
+ for(const [id,{title,points}] of Object.entries(journeys)){
+  assert.equal(points[0][0],0)
+  points.forEach(([t,name],i)=>{
+   const board=signage(id,t)
+   assert.equal(board.title,title)
+   assert.equal(board.current,name)
+   assert.ok(board.next.includes(points[i+1]?.[1]||name))
+   if(i)assert.equal(signage(id,t-.01).current,points[i-1][1])
+   assert.equal(reminderBetween(t-.1,t+.1),undefined)
+  })
+  assert.equal(signage(id,endTime).current,'旅程结束')
+ }
+})
+test('only a welcome and short courtesy message on the active playback clock',()=>{
+ const messages=[]
+ for(let t=0;t<172;t++) {
+  const item=reminderBetween(t,t+1)
+  if(item)messages.push(item)
+ }
+ assert.deepEqual(messages.map(m=>m.at),[18,108])
+ assert.ok(messages[0].zh.includes('欢迎搭乘'))
+ assert.ok(messages[0].en.includes('welcome aboard'))
+ assert.equal(reminderBetween(18,18),undefined)
 })
 function camera(){
  const element=()=>({animate(){},setPointerCapture(){},setAttribute(){},getAttribute(){},querySelector(){return {}},addEventListener(){},classList:{toggle(){}}})
@@ -86,12 +98,25 @@ test('the cabin builds with two window banks, 18 rows, people and synchronized d
  const people=parts.filter(m=>m.geometry===portrait.near||m.geometry===portrait.far)
  const count=people.reduce((n,m)=>n+m.count,0)
  assert.ok(count>30&&count<=91)
- assert.equal(people.filter(m=>m.instanceMatrix.array[13]>.35).reduce((sum,m)=>sum+m.count,0),2)
+ for(const batch of people)for(let i=0;i<batch.count;i++){
+  const matrix=new T.Matrix4()
+  batch.getMatrixAt(i,matrix)
+  assert.ok(matrix.elements[13]<.14)
+  assert.ok(Math.abs(matrix.elements[14]-1.434)>.24)
+ }
  assert.ok(portrait.far.index.count<portrait.near.index.count/2)
- update(0);update(14);update(15);update(75);update(125);update(endTime)
+ const capture=()=>people.flatMap(m=>Array.from(m.instanceMatrix.array))
+ update(0)
+ const initial=capture()
+ update(2)
+ assert.notDeepEqual(capture(),initial)
+ update(0)
+ assert.deepEqual(capture(),initial)
+ update(14);update(15);update(75);update(125);update(endTime);update(0,'coast')
  const signs=messages.filter(t=>t.startsWith('02 车    '))
- assert.equal(signs.length,5)
- assert.deepEqual(signs.map(t=>t.slice(-4)),['河畔石桥','跨江交会','稻田村落','稻田村落','旅程结束'])
+ assert.equal(signs.length,6)
+ assert.deepEqual(signs.map(t=>t.slice(-4)),['河畔石桥','山脊林海','稻田村落','鱼塘镇街','一路相伴','风车山岬'])
+ assert.ok(messages.includes('长山尾灯塔'))
  assert.ok(!messages.some(t=>t.includes('下一站')))
 })
 
@@ -104,15 +129,22 @@ test('a new cue replaces the old voice, mute cancels it and missing voices are s
  }
  globalThis.window={speechSynthesis:synth,SpeechSynthesisUtterance:class{constructor(s){this.text=s}}}
  const audio=announcer()
- audio.say('河畔石桥')
- audio.say('跨江交会')
+ const first=reminderBetween(17,18)
+ audio.say(first)
  assert.equal(queue.length,1)
  assert.equal(queue[0].lang,'zh-CN')
- assert.equal(queue[0].text,'跨江交会')
+ assert.equal(queue[0].text,first.zh)
+ queue[0].onend()
+ assert.equal(queue[1].lang,'en-US')
+ assert.equal(queue[1].text,first.en)
+ audio.say(first)
+ assert.equal(queue.length,1)
+ const stale=queue[0]
  audio.cancel()
+ stale.onend()
  assert.equal(queue.length,0)
  synth.getVoices=()=>[{lang:'de-DE'}]
- audio.say('下一景')
+ audio.say(first)
  assert.equal(queue.length,0)
 })
 

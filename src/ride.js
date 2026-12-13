@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import {gorge} from './gorge.js?v=blue1'
-import {halfView} from './lens.js?v=blue1'
-import {loadPortrait} from './travellers.js?v=blue1'
-import {coach} from './coach.js?v=blue1'
+import {gorge} from './gorge.js?v=coast1'
+import {halfView} from './lens.js?v=coast1'
+import {loadPortrait} from './travellers.js?v=coast1'
+import {coach} from './coach.js?v=coast1'
 
-export async function createRide(canvas){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,2,35000)
+export async function createRide(canvas,initial='east'){
+ const cam=new T.PerspectiveCamera(56,1,2,35000)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const chase=new T.PerspectiveCamera(46,1,.45,35000)
  const inner=new T.Scene(),eye=new T.PerspectiveCamera(56,1,.01,24)
@@ -48,9 +48,21 @@ const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
 wall.position.z=-10.5;rail.add(wall)
 const plateau=location.pathname.split('/').pop().startsWith('plateau-')
 const fields=location.pathname.split('/').pop().startsWith('fields')
-const draw=plateau ? await (await import('./lake.js')).mountains(scene)
- :fields ? await (await import('./lingnan.js')).lingnan(scene) :await gorge(scene)
-
+ const routes=new Map()
+ let draw,selected
+ async function select(id){
+  if(!routes.has(id)){
+   const scene=new T.Scene()
+   const render=plateau ? await (await import('./lake.js')).mountains(scene)
+    :fields ? await (await import('./lingnan.js')).lingnan(scene)
+    :id==='coast'?await (await import('./coast.js?v=coast1')).coast(scene)
+    :await gorge(scene)
+   routes.set(id,render)
+  }
+  draw=routes.get(id)
+  selected=id
+ }
+ await select(initial)
  const updateLight=coach(inner,across.texture,await portrait)
  function resize(w,h){
   chase.aspect=cam.aspect=eye.aspect=w/h
@@ -77,7 +89,7 @@ const draw=plateau ? await (await import('./lake.js')).mountains(scene)
   eye.position.set(0,.137,0)
   eye.updateMatrixWorld()
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
-  updateLight(time)
+  updateLight(time,selected)
   // Project a reverse traversal of the same 3D valley through the far windows.
   // The opposite gaze and direction of travel both reverse. Never pay for an
   // additional terrain pass when those windows are outside the field of view.
@@ -98,5 +110,5 @@ const draw=plateau ? await (await import('./lake.js')).mountains(scene)
   renderer.render(inner,eye)
   renderer.autoClear=true
  }
- return {resize,render}
+ return {resize,render,select}
 }

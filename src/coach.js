@@ -1,4 +1,4 @@
-import {saloon} from './saloon.js?v=blue1'
+import {saloon} from './saloon.js?v=coast1'
 import * as T from './three.module.min.js'
 
 
@@ -148,8 +148,8 @@ export function coach(scene,otherSide,portrait){
  const sunlight=new T.DirectionalLight(0xfff3e4,.8)
  sunlight.position.set(2,4,-3)
  scene.add(sunlight)
- return t=>{
-  updateDisplay(t)
+ return (t,id)=>{
+  updateDisplay(t,id)
   const x=(t*47+5)%68-34
   daylight.value=.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5)
  }

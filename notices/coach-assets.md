@@ -7,7 +7,7 @@
 - [Arrival announcement of G80 at Beijingxi Railway Station](https://commons.wikimedia.org/wiki/File:Arrival_announcement_of_G80_at_Beijingxi_Railway_Station.ogg) 取自 4.470 至 6.040 秒的车内提示铃。经截取、滤波、音量调整、边缘淡化和重采样，输出为 [g80-bell.wav](../assets/audio/g80-bell.wav)，单声道 24 kHz。
 - [Train announcement of G80 after leaving Hong Kong West Kowloon Station](https://commons.wikimedia.org/wiki/File:Train_announcement_of_G80_after_leaving_Hong_Kong_West_Kowloon_Station.ogg) 取自 181 至 238 秒。保留低频行车起伏，用录音的背景频谱重建中高频噪声以抑制原有广播，均衡、交叉淡化和压缩后输出为 [g80-ride.mp3](../assets/audio/g80-ride.mp3)，立体声 24 kHz，约 55 秒。
 
-本项目与铁路运营方无隶属关系。报景文案为原创，中文语音由用户设备朗读。录音作者和铁路运营方均未为本项目背书。
+本项目与铁路运营方无隶属关系。乘车提醒为项目自拟文案，中英文由用户设备朗读。录音作者和铁路运营方均未为本项目背书。
 
 ## 人物头部网格
 

@@ -47,30 +47,42 @@ function profile(rings){
 
 const jackets=[0x78695e,0x414a5c,0x778a98,0x6e8277,0xac634b,0x27293b,0xebe3d6,0xab9cae,0xd1b797,0x4f585a,0x8d3a48,0x344c60]
 const hairs=[0x211e24,0x302229,0x433537,0x1c1b20,0x2b2426,0x656063,0x25202a,0x322425]
-const skins=[0xe3ae90,0xcf997e,0xeebda1,0xe3b69b,0xbb8365,0xe3a98b]
-const compact=0x242533,navy=0x242948,gold=0xd9b575,scarf=0xb6223c
+const skins=[0xf1c4a4,0xe4ad90,0xf1c4a8,0xecc1a5,0xdca383,0xeeb796]
+const compact=0x242533,gold=0xd9b575
 
-export function travellers(scene,portrait,seats,pitch,aisle){
+export function travellers(scene,portrait,seats,pitch){
  const rng=randomStream(902)
  const choose=items=>items[Math.floor(rng()*items.length)]
  const sphere=new T.SphereGeometry(1,14,10)
  const small=new T.SphereGeometry(1,9,7)
  const distant=new T.SphereGeometry(1,8,5)
  const cube=new T.BoxGeometry()
- const cap=new T.CylinderGeometry(1,.94,1,24)
  const glasses=new T.TorusGeometry(1,.048,5,24)
  const coat=profile([[-.5,.07,.111,.04],[-.466,.115,.15,.024],[-.38,.122,.154,.008],
   [-.27,.123,.17,0],[-.2,.108,.194,-.016],[-.167,.086,.174,-.016],
   [-.13,.068,.083,-.009],[-.126,.058,.055,-.004]])
  const groups=new Map(),m=new T.Object3D(),orient=new T.Object3D()
- let parent=new T.Matrix4(),section=0,far=false
+ let parent=new T.Matrix4(),section=0,far=false,motion=null
+ // Local pivots keep hands and pages attached while retaining one instanced
+ // draw per mesh. Pose is a pure function of the same clock as the landscape.
+ const joints=[]
+ function pivot(x,y,z,angles){
+  const centre=new T.Vector3(x,y,z).applyMatrix4(parent)
+  const inverse=new T.Matrix4().makeTranslation(-centre.x,-centre.y,-centre.z)
+  const delta=new T.Matrix4(),euler=new T.Euler()
+  joints.push(t=>{
+   angles(t,euler)
+   delta.makeRotationFromEuler(euler).setPosition(centre).multiply(inverse)
+  })
+  return delta
+ }
  function item(g,c,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
   if(far&&(g===sphere||g===small))g=distant
   m.position.set(x,y,z);m.scale.set(sx,sy,sz)
   m.rotation.set(rx,ry,rz,'YXZ');m.updateMatrix()
   const key=g.uuid+'/'+section
-  if(!groups.has(key))groups.set(key,{g,items:[],crew:section===3})
-  groups.get(key).items.push([parent.clone().multiply(m.matrix),new T.Color(c)])
+  if(!groups.has(key))groups.set(key,{g,items:[]})
+  groups.get(key).items.push([parent.clone().multiply(m.matrix),new T.Color(c),motion])
  }
  function oval(c,x,y,z,w,h,d,rz=0,rx=0,ry=0){
   item(Math.max(w,h,d)<.075?small:sphere,c,x,y,z,w,h,d,rx,ry,rz)
@@ -89,7 +101,7 @@ export function travellers(scene,portrait,seats,pitch,aisle){
   orient.rotation.set(roll,facing,tilt,'YXZ');orient.updateMatrix()
   return orient.matrix.clone()
  }
- function head(style,skin,hair,staff,specs){
+ function head(style,skin,hair,specs){
   const scale=.96+rng()*.072
   if(portrait)item(far?portrait.far:portrait.near,skin,0,0,0,1,scale,scale)
   else oval(skin,.024,0,0,.1,.12,.075)
@@ -113,7 +125,7 @@ export function travellers(scene,portrait,seats,pitch,aisle){
    oval(hair,.037,.055,s*.057,.062,.032,.025,.39)
    oval(hair,.042,.031,s*.067,.022,.046,.012,-.18)
   }
-  if(style===1||staff===1){
+  if(style===1){
    oval(hair,-.093,-.039,0,.048,.049,.049)
    oval(hair,-.048,.027,0,.064,.09,.081,.04)
   }else if(style===2){
@@ -135,83 +147,97 @@ export function travellers(scene,portrait,seats,pitch,aisle){
     oval(hair,.003+.067*Math.sin(phi),.094+rng()*.025,.052*Math.cos(phi),.046,.038,.037)
    }
   }
-  if(staff){
-   item(cap,navy,.007,.123,0,.109,.073,.09,staff===1?.14:0,0,.055)
-   item(cap,gold,.007,.103,0,.11,.006,.091,staff===1?.14:0,0,.055)
-   oval(gold,.116,.122,0,.004,.009,.017)
-   if(staff===2)oval(compact,.084,.081,0,.07,.008,.084,-.1)
-  }
  }
  const newBand=new T.TubeGeometry(new T.CatmullRomCurve3([[0,0,-.102],[0,.095,-.077],[0,.128,0],[0,.095,.077],[0,0,.102]].map(p=>new T.Vector3(...p))),17,.008,6,false)
- function rider(j,k,staff=0){
-  const standing=!!staff
-  far=Math.abs(j)>2.4
-  section=standing?3:Math.floor((j+1)/4)
+ function rider(j,k,pose){
+  far=Math.abs(j)>2
+  section=Math.floor((j+1)/4)
   const near=j===0&&k===3
-  const skin=choose(skins),hair=staff?0x242027:choose(hairs)
-  const shirt=staff?navy:near?0x719394:choose(jackets)
-  const pants=staff?navy:choose([0x2c2e37,0x424860,0x49484a,0x272631,0x2e4059])
-  const pose=standing?0:near?2:Math.floor(rng()*5)
-  const reading=pose===1||pose===2
-  const lift=staff?(staff===1?.415:.455):near?-.036:j===1?.035:rng()*.118-.042
-  const x=standing?j:j*pitch+.045
-  const z=standing?aisle:seats[k]+.042*(rng()-.5)
-  const facing=staff===1?4.01:staff===2?.36:0
-  parent=locate(x,lift,z,facing)
-  item(coat,shirt,0,0,0,1,standing?1.23:1,standing?.924:1)
+  const skin=choose(skins),hair=choose(hairs)
+  const shirt=near?0x719394:choose(jackets)
+  const pants=choose([0x2c2e37,0x424860,0x49484a,0x272631,0x2e4059])
+  const reading=pose==='book'||pose==='phone',snack=pose==='snack',nap=pose==='sleep'
+  const lift=near?-.024:j===1?.033:rng()*.099-.039
+  const phase=rng()*6.28
+  const bite=t=>smooth(0,.98,Math.cos(t*.57+phase))
+  parent=locate(j*pitch+.045,lift,seats[k]+.036*(rng()-.5))
+  item(coat,shirt,0,0,0)
   oval(skin,.008,-.128,0,.045,.076,.047,-.14)
-  oval(shirt,0,standing?-.16:-.144,0,.079,.038,.089)
-  if(standing){
-   oval(0xf3f0ed,.084,-.228,0,.027,.098,.065,.2)
-   oval(scarf,.073,-.172,0,.038,.026,.067,-.04)
-   oval(scarf,.106,-.236,.028,.017,.077,.024,.22,.35)
-   item(cube,gold,.093,-.283,.098,.009,.019,.064)
-   for(let i=0;i<3;i++)oval(gold,.122,-.355-i*.072,0,.005,.007,.007)
-   oval(navy,.035,-.625,0,.121,.137,.168)
-  }else{
-   oval(0xd8d0bc,.056,-.151,0,.043,.032,.068,-.44)
-   for(const s of [-1,1])oval(shirt,.057,-.159,s*.055,.041,.043,.028,-.28,.48*s)
-   oval(pants,0,-.576-lift,0,.138,.087,.177)
-  }
+  oval(shirt,0,-.144,0,.079,.038,.089)
+  oval(0xd8d0bc,.056,-.151,0,.043,.032,.068,-.44)
+  for(const s of [-1,1])oval(shirt,.057,-.159,s*.055,.041,.043,.028,-.28,.48*s)
+  oval(pants,0,-.576-lift,0,.138,.087,.177)
   for(const s of [-1,1]){
-   const reach=standing?.134:reading?.31:.228
-   const handY=standing?-.493:reading?-.351:-.51
-   const elbow=[.039,standing?-.476:-.434,s*.187]
-   const wrist=[reach,handY,s*(reading?.081:.039)]
-   link(shirt,[-.017,standing?-.237:-.199,s*.157],elbow,.061,.86)
+   const eating=snack&&s===-1
+   const reach=eating?.321:reading?.299:.228
+   const handY=eating?-.36:reading?-.337:-.51
+   const elbow=eating?[.089,-.337,-.122]:[.039,-.434,s*.187]
+   const wrist=[reach,handY,s*(pose==='book'?.085:.038)]
+   link(shirt,[-.017,-.199,s*.157],elbow,.061,.86)
+   if(eating&&!far)motion=pivot(...elbow,(t,r)=>r.set(0,-.08*bite(t),1.34*bite(t)))
+   if(pose==='phone'&&s<0&&!far)motion=pivot(...elbow,(t,r)=>r.set(0,0,.055*Math.sin(t*2.4+phase)))
    link(shirt,elbow,wrist,.049,.84)
-   oval(skin,reach+.021,handY+.009,wrist[2],.054,.022,.032,reading?.4:.1)
-   // Foreground seats permanently occlude the distant footwells.
-   if(far&&!standing)continue
-   const knee=[standing?.035:.408,standing?-.91:-.578-lift,s*.094]
-   const foot=[standing?.029:.478,-1.12-lift,s*.094]
-   link(pants,[.017,standing?-.59:-.57-lift,s*.085],knee,.093,.87)
+   oval(skin,reach+.021,handY+.009,wrist[2],.043,.021,.029,reading?.4:.1)
+   if(eating)oval(0xe6ab53,.344,-.336,-.037,.024,.019,.015)
+   if(pose==='phone'&&s<0)oval(skin,.314,-.307,-.019,.009,.029,.009,-.25)
+   motion=null
+   if(far)continue
+   const knee=[.408,-.578-lift,s*.094],foot=[.478,-1.12-lift,s*.094]
+   link(pants,[.017,-.57-lift,s*.085],knee,.093,.87)
    link(pants,knee,foot,.07,.85)
    oval(compact,foot[0]+.052,-1.143-lift,foot[2],.118,.052,.053)
   }
-  if(reading){
-   if(pose===1){
-    item(cube,compact,.336,-.315,0,.012,.161,.079,0,0,-.35)
-    item(cube,0x9cb2be,.33,-.313,0,.004,.147,.074,0,0,-.35)
-   }else for(const s of [-1,1]){
-    item(cube,0x624337,.343,-.315,s*.055,.014,.161,.112,0,-s*.32,-.59)
-    item(cube,0xf4e7d2,.334,-.311,s*.055,.012,.155,.108,0,-s*.32,-.59)
+  if(pose==='phone'){
+   item(cube,compact,.336,-.302,0,.012,.149,.074,0,0,-.35)
+   item(cube,0xafcfdf,.33,-.30,0,.004,.138,.069,0,0,-.35)
+  }else if(pose==='book'){
+   for(const s of [-1,1]){
+    item(cube,0x624337,.343,-.312,s*.055,.014,.161,.112,0,-s*.32,-.59)
+    item(cube,0xf4e7d2,.334,-.308,s*.055,.012,.155,.108,0,-s*.32,-.59)
    }
+   if(!far){
+    const rest=parent
+    parent=rest.clone().multiply(locate(.337,-.303,0,0,-.59))
+    const spine=new T.Vector3(Math.sin(.59),Math.cos(.59),0)
+    const origin=new T.Vector3().setFromMatrixPosition(parent)
+    const undo=new T.Matrix4().makeTranslation(-origin.x,-origin.y,-origin.z)
+    const page=new T.Matrix4()
+    joints.push(t=>{
+     const progress=smooth(0,1.38,(t+phase)%10)
+     page.makeRotationAxis(spine,-.35-2.47*progress).setPosition(origin).multiply(undo)
+    })
+    motion=page
+    item(cube,0xfff3db,0,0,.054,.002,.154,.108)
+    parent=rest;motion=null
+   }
+  }else if(snack){
+   item(cube,0xc55b37,.239,-.452,.022,.088,.124,.131,0,.06,.12)
+   item(cube,0xffdc92,.241,-.389,.021,.085,.008,.123)
   }
-  const tilt=standing?-.165:reading?-.375:pose===3?.14:-.06
-  const turn=standing?.29:pose===4?(k<3?.69:-.6):rng()*.36-.18
-  parent.multiply(locate(reading?.086:.007,-.003,0,turn,tilt,pose===3?.151:0))
-  head(near?4:staff?0:j===1?4:Math.floor(rng()*6),skin,hair,staff,!staff&&rng()<.22)
+  const tilt=reading?-.36:nap?-.25:-.063
+  const turn=pose==='window'?(k<3?.69:-.6):rng()*.36-.18
+  if(!far)motion=pivot(.015,-.112,0,(t,r)=>{
+   const nod=nap?.24*Math.pow(Math.max(0,Math.sin(.72*t+phase)),3):.024*Math.sin(1.25*t+phase)
+   r.set(.015*Math.cos(t*.81+phase),.061*Math.sin(.69*t+phase),-nod-(snack?.11*bite(t):0))
+  })
+  parent.multiply(locate(reading?.085:.007,-.003,0,turn,tilt,nap?.208:0))
+  head(near?4:j===1?1:Math.floor(rng()*6),skin,hair,!nap&&rng()<.19)
+  motion=null
  }
+ function smooth(a,b,x){
+  const f=Math.min(1,Math.max(0,(x-a)/(b-a)))
+  return f*f*(3-2*f)
+ }
+ // Deliberate sight lines from 10A. Leave 10B, 10C and the aisle unobstructed.
+ const adjacent={'0/3':'book','0/4':'phone','1/1':'sleep','-1/2':'snack','1/3':'phone','-2/3':'book'}
  for(let j=-8;j<=9;j++)for(let k=0;k<seats.length;k++){
-  if(j===0&&k!==3||j===1&&k!==1||j===-1&&k<2)continue
-  if(j===0||j===1||rng()<.64)rider(j,k)
+  if(j===0&&k<3||j===1&&k===0||j===-1&&k<2)continue
+  const action=adjacent[j+'/'+k]
+  if(action||rng()<.61)rider(j,k,action||choose(['book','sleep','window','phone','snack']))
  }
- rider(2.16,0,1)
- rider(-4.95,0,2)
  const fabric=new T.MeshStandardMaterial({roughness:.87})
  const face=new T.MeshStandardMaterial({vertexColors:true,roughness:.76})
- // Subtle anisotropy and tonal variation on curved hair, wool and uniforms.
+ // Subtle anisotropy and tonal variation on curved hair and clothing.
  fabric.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 P; varying vec3 tint;\n'+s.vertexShader.replace('#include <project_vertex>',`
    P=(instanceMatrix*vec4(transformed,1.)).xyz;
@@ -226,14 +252,28 @@ export function travellers(scene,portrait,seats,pitch,aisle){
    outgoingLight*=.71+.29*smoothstep(-.65,.21,P.y);
    #include <opaque_fragment>`)
  }
- const staff=[]
- for(const {g,items,crew} of groups.values()){
+ const animated=[],temp=new T.Matrix4()
+ for(const {g,items} of groups.values()){
   const batch=new T.InstancedMesh(g,g.attributes.color?face:fabric,items.length)
-  items.forEach(([matrix,color],i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,color)})
+  const moving=[]
+  items.forEach(([matrix,color,joint],i)=>{
+   batch.setMatrixAt(i,matrix);batch.setColorAt(i,color)
+   if(joint)moving.push([i,matrix,joint])
+  })
   scene.add(batch)
-  if(crew)staff.push(batch)
+  if(moving.length){
+   batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   animated.push({batch,moving})
+  }
  }
+ let last=-1
  return time=>{
-  for(const batch of staff)batch.position.z=.005*Math.sin(time*1.38)+.002*Math.sin(time*3.06)
+  if(time===last)return
+  last=time
+  for(const rotate of joints)rotate(time)
+  for(const {batch,moving} of animated){
+   for(const [i,rest,delta] of moving)batch.setMatrixAt(i,temp.multiplyMatrices(delta,rest))
+   batch.instanceMatrix.needsUpdate=true
+  }
  }
 }
