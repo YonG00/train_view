@@ -1,14 +1,19 @@
 import * as T from './three.module.min.js'
-import {gorge} from './gorge.js'
-import {halfView} from './lens.js'
-import {coach} from './coach.js'
+import {gorge} from './gorge.js?v=stations2'
+import {halfView} from './lens.js?v=stations2'
+import {coach} from './coach.js?v=stations2'
 
 export async function createRide(canvas){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,2,35000)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const chase=new T.PerspectiveCamera(46,1,.45,35000)
- const inner=new T.Scene(),eye=new T.PerspectiveCamera(56,1,.01,10)
- const updateLight=coach(inner)
+ const inner=new T.Scene(),eye=new T.PerspectiveCamera(56,1,.01,24)
+ const across=new T.WebGLRenderTarget(1,1)
+ const back=new T.PerspectiveCamera()
+ const updateLight=coach(inner,across.texture)
+ const frustum=new T.Frustum(),clip=new T.Matrix4()
+ const openings=z=>new T.Box3(new T.Vector3(-10,-.34,z-.03),new T.Vector3(10,.34,z+.03))
+ const left=openings(-.461),right=openings(2.76)
 // Rail-side objects occupy a separate near pass. Integrate the post silhouettes
 // over a short shutter interval so that fast movement remains easy on the eyes.
 const rail=new T.Scene()
@@ -51,6 +56,8 @@ const draw=plateau ? await (await import('./lake.js')).mountains(scene)
   eye.updateProjectionMatrix();cam.updateProjectionMatrix()
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2200000/w/h)))
   renderer.setSize(w,h,false)
+  const density=Math.min(1.25,Math.sqrt(600000/(w*h)))
+  across.setSize(Math.round(w*density),Math.round(h*density))
  }
  function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null){
   if(outside&&!plateau&&!fields){draw(renderer,chase,time,moving,outside);return}
@@ -64,16 +71,30 @@ const draw=plateau ? await (await import('./lake.js')).mountains(scene)
   const sway=.003*Math.sin(time*.51)+.00034*Math.sin(time*24.)+.00083*Math.sin(time*2.69)
   cam.position.set(dist-3070,120,-200)
   cam.rotation.set(tilt+sway/zoom,gaze+.005*Math.sin(time*.35)/zoom,0,'YXZ')
-  draw(renderer,cam,time,moving)
   eye.rotation.copy(cam.rotation)
-  eye.position.set(.04*Math.sin(yaw),.014*Math.sin(pitch),.063*Math.sin(yaw))
+  eye.position.set(0,0,0)
+  eye.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
   updateLight(time)
-  wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
-  wall.material.uniforms.metres.value=dist
-  wall.material.uniforms.blur.value=moving?.36:.012
-  renderer.autoClear=false
-  renderer.render(rail,cam)
-  renderer.clearDepth();renderer.render(inner,eye);renderer.autoClear=true
+  // Project a reverse traversal of the same 3D valley through the far windows.
+  // The opposite gaze and direction of travel both reverse. Never pay for an
+  // additional terrain pass when those windows are outside the field of view.
+  if(!plateau&&!fields&&frustum.intersectsBox(right)){
+   back.copy(cam)
+   back.rotation.y+=Math.PI
+   draw(renderer,back,8100/47-time,moving,null,across)
+  }
+  if(frustum.intersectsBox(left)){
+   draw(renderer,cam,time,moving)
+   wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
+   wall.material.uniforms.metres.value=dist
+   wall.material.uniforms.blur.value=moving?.36:.012
+   renderer.autoClear=false
+   renderer.render(rail,cam)
+   renderer.clearDepth()
+  }
+  renderer.render(inner,eye)
+  renderer.autoClear=true
  }
  return {resize,render}
 }

@@ -1,3 +1,4 @@
+import {tapSequence} from './taps.js'
 import {exteriorFrame} from './framing.js'
 // Lens and head angles share a vertical field of view with both Three.js cameras.
 export function halfView(aspect){
@@ -15,7 +16,13 @@ export function lookAround(el,params,wake,play){
  if(params.get('view')==='village'){yaw=neutral()-.257;pitch=.085}
  if(params.get('view')==='floor'){yaw=-.64;pitch=-1.055}
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}
+ const aisle=document.querySelector('#aisle')
+ const across=()=>neutral()-2.94
+ if(params.get('view')==='aisle'){yaw=across();pitch=.239}
  const eye={yaw,pitch,zoom}
+ const circle=Math.PI*2
+ const nearest=a=>a+circle*Math.round((eye.yaw-a)/circle)
+ const home=()=>{yaw=nearest(0);pitch=0;zoom=1;forget();indicate();wake()}
  const train=document.querySelector('#train')
  let outside=Boolean(train&&params.get('view')==='train')
  const defaultOrbit=()=>({angle:1.45,lift:.073,zoom:1,offset:{x:0,y:0}})
@@ -27,8 +34,25 @@ export function lookAround(el,params,wake,play){
  }
  const activeZoom=()=>outside?orbit.zoom:zoom
  let changed=false
+ let previous=null,lastTouch=-Infinity
+ function snapshot(){
+  return {yaw,pitch,zoom:activeZoom(),offset:{...orbit.offset},previous}
+ }
+ function restore(view){
+  if(outside){orbit.zoom=view.zoom;orbit.offset={...view.offset}}
+  else {yaw=view.yaw;pitch=view.pitch;zoom=view.zoom}
+ }
+ const taps=tapSequence(snapshot,(start,level,x,y)=>{
+  // A triple tap promotes the original 1× framing, never the interim 2×.
+  restore(start)
+  if(start.previous){restore(start.previous);previous=null}
+  else if(start.zoom>=level){magnify(1);previous=null}
+  else {magnify(level,x,y);previous=start}
+  indicate();wake()
+ })
+ function forget(){previous=null;taps.cancel()}
  function switchView(next){
-  outside=next;changed=true
+  outside=next;changed=true;forget()
   train.textContent=outside?'车内':'整列'
   train.title=outside?'回到车内靠窗座位':'查看整列高铁，拖动环绕，滚轮放大'
   train.setAttribute('aria-pressed',String(outside))
@@ -43,6 +67,11 @@ export function lookAround(el,params,wake,play){
  }
 
  function indicate(){
+  if(aisle){
+   const facing=!outside&&Math.cos(yaw-across())>.82
+   aisle.setAttribute('aria-pressed',String(facing))
+   aisle.querySelector('span').textContent=facing?'回正':'车厢'
+  }
   if(!badge)return
   const text=Number(activeZoom().toFixed(1))+'×'
   badge.textContent=text
@@ -51,13 +80,13 @@ export function lookAround(el,params,wake,play){
  }
  function showWindow(immediate=false,forest=false){
   if(outside)switchView(false)
-  yaw=forest?neutral():side();pitch=forest?.317:.097;zoom=forest?3:1
+  forget();yaw=nearest(forest?neutral():side());pitch=forest?.317:.097;zoom=forest?3:1
   if(immediate)Object.assign(eye,{yaw,pitch,zoom})
   indicate()
  }
  function turn(x,y){
-  yaw=clamp(x,-1.06,neutral()+.94)
-  pitch=clamp(y,-1.06,.71)
+  yaw=x
+  pitch=clamp(y,-1.35,1.63)
  }
  // Intersect a screen ray with the viewing sphere before and after a focal
  // length change. Solve the new pitch and yaw that keep that ray in place.
@@ -90,19 +119,26 @@ export function lookAround(el,params,wake,play){
   zoom=next;indicate();wake()
  }
  indicate()
- if(badge)badge.onclick=()=>magnify(activeZoom()>=3.95?1:Math.floor(activeZoom()+.05)+1)
+ if(badge)badge.onclick=()=>{forget();magnify(activeZoom()>=3.95?1:Math.floor(activeZoom()+.05)+1)}
+ if(aisle)aisle.onclick=()=>{
+  if(aisle.getAttribute('aria-pressed')==='true'){home();return}
+  if(outside)switchView(false)
+  forget();yaw=nearest(across());pitch=.239;zoom=1;indicate();wake()
+ }
  document.querySelector('#view').onclick=()=>{
   if(outside){showWindow();return}
-  if(yaw>.34){yaw=pitch=0;zoom=1;indicate()}else showWindow()
+  if(Math.cos(yaw-neutral())>.91)home();else showWindow()
   wake()
  }
- el.ondblclick=()=>{
+ el.ondblclick=e=>{
+  if(e.pointerType==='touch'||performance.now()-lastTouch<720){e.preventDefault();return}
+  forget()
   if(activeZoom()>1)magnify(1)
   else if(outside)Object.assign(orbit,defaultOrbit())
-  else {yaw=pitch=0;wake()}
+  else home()
  }
  el.addEventListener('wheel',e=>{
-  e.preventDefault()
+  e.preventDefault();forget()
   const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
   magnify(activeZoom()*Math.exp(-clamp(dy*(e.ctrlKey?.011:.0024),-.42,.42)),e.clientX,e.clientY)
  },{passive:false})
@@ -115,11 +151,20 @@ export function lookAround(el,params,wake,play){
  }
  el.onpointerdown=e=>{
   if(e.button!==0||points.size===2)return
+  if(e.pointerType==='touch'){
+   lastTouch=performance.now()
+   if(points.size===0)taps.down(e)
+   else forget()
+  }else taps.cancel()
   el.setPointerCapture(e.pointerId);points.set(e.pointerId,e)
  }
  el.onpointermove=e=>{
   const prev=points.get(e.pointerId)
   if(!prev)return
+  if(e.pointerType==='touch'&&points.size===1){
+   if(!taps.moved(e))return
+   taps.cancel()
+  }
   if(points.size===2){
    const [x,y,r]=pair()
    points.set(e.pointerId,e)
@@ -139,19 +184,27 @@ export function lookAround(el,params,wake,play){
    }else turn(yaw+(e.clientX-prev.clientX)*1.55/(innerWidth*zoom),
         pitch+(e.clientY-prev.clientY)*1.1/(innerHeight*zoom))
    points.set(e.pointerId,e)
+   if(aisle&&!outside&& (Math.cos(yaw-across())>.82)!==(aisle.getAttribute('aria-pressed')==='true'))indicate()
   }
  }
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>points.delete(e.pointerId)
- window.addEventListener('blur',()=>points.clear())
+ el.onpointerup=e=>{
+  if(!points.delete(e.pointerId))return
+  if(e.pointerType==='touch'){lastTouch=performance.now();taps.up(e)}
+ }
+ el.onpointercancel=el.onlostpointercapture=e=>{
+  if(points.delete(e.pointerId))taps.cancel()
+ }
+ window.addEventListener('blur',()=>{points.clear();taps.cancel()})
  // Safari on a Mac emits gesture events for trackpads, phones use pointers.
  let initial=1
  el.addEventListener('gesturestart',e=>{e.preventDefault();initial=activeZoom()})
  el.addEventListener('gesturechange',e=>{
   e.preventDefault()
-  if(points.size<2)magnify(initial*e.scale,e.clientX,e.clientY)
+  if(points.size<2&&performance.now()-lastTouch>720){forget();magnify(initial*e.scale,e.clientX,e.clientY)}
  })
  document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(['+','=','-','0'].includes(e.key))forget()
   if(e.code==='KeyT'&&train&&!e.repeat)switchView(!outside)
   else if(e.key==='+'||e.key==='=')magnify(activeZoom()*1.25)
   else if(e.key==='-')magnify(activeZoom()/1.25)

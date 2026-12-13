@@ -77,7 +77,7 @@ export async function gorge(scene){
  const updateForest=east?woodland(scene,land,uniforms):null
  const mirrored=new T.PerspectiveCamera()
  let train
- return (renderer,cam,t,moving,outside=null)=>{
+ return (renderer,cam,t,moving,outside=null,target=null)=>{
    if(portrait!==(cam.aspect<1)){
     portrait=cam.aspect<1
     reflection.setSize(portrait?360:640,portrait?640:360)
@@ -89,7 +89,8 @@ export async function gorge(scene){
    uniforms.shutter.value=moving?1:0
    dome.position.copy(cam.position)
    uniforms.clock.value=t
-   renderer.getDrawingBufferSize(uniforms.screen.value)
+   if(target)uniforms.screen.value.set(target.width,target.height)
+   else renderer.getDrawingBufferSize(uniforms.screen.value)
    update(x,t)
    updateForest?.(x)
    // Water is a horizontal mirror. Render it from the reflected eye, reversing
@@ -100,8 +101,9 @@ export async function gorge(scene){
    glass.visible=false
    renderer.setRenderTarget(reflection)
    renderer.render(scene,mirrored)
-   renderer.setRenderTarget(null)
+   renderer.setRenderTarget(target)
    glass.visible=true
    renderer.render(scene,cam)
+   if(target)renderer.setRenderTarget(null)
  }
 }

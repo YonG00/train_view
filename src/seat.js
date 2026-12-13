@@ -1,45 +1,109 @@
-import {trainSound} from './soundscape.js'
-import {lookAround} from './lens.js'
-import {createRide} from './ride.js'
+import {trainSound} from './soundscape.js?v=stations2'
+import {lookAround} from './lens.js?v=stations2'
+import {createRide} from './ride.js?v=stations2'
+import {endTime,stationAt,stationMenu,stops,notice} from './stations.js'
+import {announcer} from './announcer.js'
+
+const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
 document.body.append(el)
-const route=document.querySelector('#route')
-const caption=document.querySelector('#start span')
+const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
+const banner=$('#notice'),speech=announcer()
+const mark=banner?stationMenu($('#route section')):null
+const params=new URLSearchParams(location.search)
+let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
+let running=false,enabled=!!banner,sound,blocked=false,last=performance.now(),dirty=true
+let timer,hideNotice,checkAudio,announced=-1
+mark?.(stationAt(time))
+function wake(){
+ document.body.classList.remove('idle');clearTimeout(timer)
+ if(running&&!route?.open)timer=setTimeout(()=>document.body.classList.add('idle'),3600)
+}
+const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
+function soundLabel(){
+ const on=enabled&&!blocked
+ soundButton.innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(on?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5'))+
+   (banner?'<span>'+(blocked?'重试声音':on?'声音开':'声音关')+'</span>':'')
+ soundButton.title=blocked?'轻触重试声音':on?'关闭声音':'开启声音'
+ soundButton.setAttribute('aria-pressed',String(on))
+ soundButton.setAttribute('aria-label',soundButton.title)
+}
+function audio(chime=false){
+ const audible=enabled&&!document.hidden
+ const fail=()=>{blocked=enabled;soundLabel()}
+ try{
+  if(audible&&(running||chime)&&!sound){
+   sound=trainSound()
+   sound.onstate(()=>{
+    if(sound.state==='running')blocked=false
+    else if(running&&enabled&&!document.hidden)blocked=true
+    soundLabel()
+   })
+  }
+  clearTimeout(checkAudio)
+  sound?.enable(audible&&running)?.catch(fail)
+  if(audible&&(running||chime)&&sound){
+   checkAudio=setTimeout(()=>{if(sound.state!=='running')fail()},1400)
+  }
+  if(!audible){sound?.silence();speech.cancel()}
+  else if(chime)sound?.chime()?.catch(fail)
+ }catch{fail()}
+ soundLabel()
+}
+soundLabel()
+soundButton.onclick=()=>{
+ enabled=blocked||!enabled;blocked=false
+ audio(enabled)
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();audio()})
+$('#full').innerHTML=icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+if(!document.fullscreenEnabled)$('#full').hidden=true
+
+function report(i){
+ if(!banner)return
+ announced=i;mark(i)
+ const info=notice(i)
+ banner.querySelector('b').textContent=info.title
+ banner.querySelector('span').textContent=info.detail
+ banner.classList.add('visible')
+ clearTimeout(hideNotice)
+ hideNotice=setTimeout(()=>banner.classList.remove('visible'),4800)
+ if(enabled&&!document.hidden){
+  audio(true)
+  speech.say(info.speech)
+ }
+}
+function controls(){
+ const toggle=$('#pause')
+ toggle.innerHTML=icon(running?'M8 5v14M16 5v14':'M7 4v16l13-8Z')
+ toggle.title=running?'暂停':time>=endTime?'从头播放':'继续'
+ toggle.setAttribute('aria-label',toggle.title)
+ if(!running&&time>=endTime&&caption)caption.textContent='从头播放'
+ else if(caption)caption.textContent='开始旅程'
+ dirty=true;last=performance.now()
+ audio();wake()
+}
+function play(){
+ document.body.classList.add('inside')
+ if(!running&&time>=endTime){time=0;announced=-1}
+ running=!running
+ if(!running){speech.cancel();sound?.silence()}
+ controls()
+ if(running&&announced<0){
+  const i=stationAt(time)
+  // A deep link partway through a scene must not announce a past arrival.
+  if(Math.abs(time-stops[i].time)<.01)report(i)
+ }
+}
 const ride=await createRide(el).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
 })
 ride.resize(innerWidth,innerHeight)
-window.addEventListener('resize',()=>ride.resize(innerWidth,innerHeight))
-const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
-const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
-const $=s=>document.querySelector(s)
-let running=false,enabled=false,sound,time=0,last=performance.now()
-function audio(){
- if(enabled&&!sound)sound=trainSound()
- sound?.enable(enabled&&running&&!document.hidden)
- $('#sound').innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(enabled?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5'))
- $('#sound').title=enabled?'关闭声音':'开启声音'
-}
-audio()
-document.addEventListener('visibilitychange',()=>{last=performance.now();audio()})
-$('#sound').onclick=()=>{enabled=!enabled;audio()}
-$('#full').innerHTML=icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
-$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
-if(!document.fullscreenEnabled)$('#full').hidden=true
-let dirty=true
-function play(){
- document.body.classList.add('inside');if(!running&&time*47>=8099.99)time=0
- running=!running;dirty=true
- $('#pause').innerHTML=icon(running?'M8 5v14M16 5v14':'M7 4v16l13-8Z')
- $('#pause').title=running?'暂停':'继续';audio();wake()
-}
+window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=true})
+const lens=lookAround(el,params,wake,play)
 $('#start').onclick=$('#pause').onclick=play
-let timer
-function wake(){
- document.body.classList.remove('idle');clearTimeout(timer)
- if(running&&!route?.open)timer=setTimeout(()=>document.body.classList.add('idle'),3600)
-}
 window.onpointermove=window.onpointerdown=wake
 if(route){
  route.ontoggle=wake
@@ -50,29 +114,31 @@ if(route){
    if(!stop)return
    route.open=false
    time=Number(stop.dataset.time)
-   // Keep pause/play state. Each waypoint starts with a clear view of the landmark.
-   lens.showWindow(true,stop.dataset.view==='forest')
-   dirty=true;last=performance.now()
+   if(time>=endTime)running=false
+   lens.showWindow(true,stops[stop.dataset.stop]?.view==='forest')
+   controls();report(stationAt(time))
    el.animate([{opacity:.15},{opacity:1}],{duration:460,easing:'ease-out'})
-   wake()
  })
 }
-const params=new URLSearchParams(location.search)
-time=clamp(Number(params.get('t'))||0,0,8100/47)
-const lens=lookAround(el,params,wake,play)
-window.addEventListener('resize',()=>dirty=true)
 function frame(now){
  requestAnimationFrame(frame)
- const dt=Math.min(.12,(now-last)/1000);last=now
+ const dt=Math.max(0,Math.min(.12,(now-last)/1000));last=now
  const changing=lens.step(dt)
  if(!running&&!dirty&&!changing)return
  dirty=false
  const {yaw,pitch,zoom}=lens.eye
- if(running)time+=dt
- if(time*47>=8100&&running){time=8100/47;play()}
- if(enabled&&running)sound.move(time,yaw)
+ if(running&&!document.hidden){
+  const from=stationAt(time)
+  time=Math.min(endTime,time+dt)
+  if(time>=endTime){running=false;controls()}
+  const to=stationAt(time)
+  if(to!==from)report(to)
+ }
+ if(enabled&&running)sound?.move(time,yaw)
  ride.render(time,yaw,pitch,running,zoom,lens.exterior())
- if(caption&&$('#start').disabled){caption.textContent='开始旅程';$('#start').disabled=false}
- if(caption&&time*47>=8099.99)$('#pause').title='从头播放'
+ if(caption&&$('#start').disabled){
+  caption.textContent=time>=endTime?'从头播放':'开始旅程'
+  $('#start').disabled=false
+ }
 }
 requestAnimationFrame(frame)

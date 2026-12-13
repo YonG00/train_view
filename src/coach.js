@@ -1,8 +1,9 @@
+import {saloon} from './saloon.js'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
 
 // Passenger looks down +X, left window faces -Z. Dimensions are metres.
-export function coach(scene){
+export function coach(scene,otherSide){
  const daylight={value:0}
  function finish(hex,type=0){
   const mat=new T.MeshStandardMaterial({color:hex,roughness:.67,side:T.DoubleSide})
@@ -10,11 +11,16 @@ export function coach(scene){
   mat.onBeforeCompile=s=>{
    s.uniforms.shift=daylight
    s.vertexShader='varying vec3 P;\n'+s.vertexShader.replace('#include <project_vertex>',`
-     P=(modelMatrix*vec4(transformed,1.)).xyz;
+     vec4 item=vec4(transformed,1.);
+     #ifdef USE_INSTANCING
+       item=instanceMatrix*item;
+     #endif
+     P=(modelMatrix*item).xyz;
      #include <project_vertex>`)
    s.fragmentShader='uniform float shift; varying vec3 P;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     // Project the solar beam through the rounded opening onto the furniture.
     vec2 projected=P.xy+vec2(1.32,.48)*(P.z+.48);
+    projected.x=mod(projected.x+.94,1.88)-.94;
     vec2 d=abs(projected-vec2(.035,.0))-vec2(.523,.174);
     float edge=length(max(d,0.))+min(max(d.x,d.y),0.)-.141;
     float sun=1.-smoothstep(-.012,.037,edge);
@@ -27,15 +33,19 @@ export function coach(scene){
     outgoingLight+=vec3(1.13,.92,.66)*diffuseColor.rgb*light;
     outgoingLight+=light*vec3(.039,.033,.023);
     // Soft, warm spill from the lit window surround.
-    float spill=exp(-4.*abs(P.z+.355))*smoothstep(-.72,.22,P.y);
+    float spill=exp(-4.*min(abs(P.z+.355),abs(P.z-2.65)))*smoothstep(-.72,.22,P.y);
     outgoingLight+=diffuseColor.rgb*vec3(.66,.45,.17)*spill*(1.-shift*.8);
+    float wash=exp(-abs(P.y-.59)*4.);
+    outgoingLight+=diffuseColor.rgb*vec3(.55,.49,.375)*(.32+.53*wash);
     outgoingLight*=1.-.23*exp(-abs(P.x-.61)*26.)*exp(-abs(P.y+.31)*12.);
     #if ${type} == 1
-      vec2 cloth=mix(vec2(P.z+.4*P.x,P.y),P.zx,smoothstep(.52,.94,abs(n.y)))*vec2(78.,102.);
+      vec2 cloth=vec2(abs(n.z)>.67?P.x:P.z,P.y);
+      if(abs(n.y)>.68)cloth=P.zx;
+      cloth*=vec2(92.,118.);
       cloth.x+=.5*mod(floor(cloth.y),2.);
       vec2 tile=abs(fract(cloth)-.5);
       float dotMask=1.-smoothstep(.054,.126,max(tile.x,tile.y));
-      outgoingLight+=dotMask*mix(vec3(.14,.24,.28),vec3(.48,.31,.1),step(1.8,mod(floor(cloth.x)+floor(cloth.y),3.)))*(.45+light);
+      outgoingLight+=dotMask*(1.-smoothstep(.5,1.05,fwidth(cloth.y)))*mix(vec3(.14,.24,.28),vec3(.48,.31,.1),step(1.8,mod(floor(cloth.x)+floor(cloth.y),3.)))*(.45+light);
       outgoingLight*=.69+.62*grain;
     #elif ${type} == 2
       outgoingLight*=.945+.04*sin(87.*P.z+12.*P.y)+.025*cos(184.*P.z+24.*P.y)+grain*.04;
@@ -45,12 +55,12 @@ export function coach(scene){
       float thread=sin(uv.x*740.)*sin(uv.y*755.);
       float fibers=fract(sin(dot(floor(uv*180.),vec2(33.23,91.725)))*14721.51);
       float seam=1.-smoothstep(.001,.004,abs(mod(uv.y+.362,.488)-.244));
-      float under=1.-smoothstep(.22,.55,abs(P.x-.88));
-      float feet=1.-smoothstep(.035,.246,length(vec2((P.x-.865)*.66,abs(mod(P.z+.253,.488)-.244))));
+      float under=1.-smoothstep(.22,.55,abs(mod(P.x+.53,.94)-.47));
+      float feet=1.-smoothstep(.035,.246,length(vec2((mod(P.x+.53,.94)-.47)*.66,abs(mod(P.z+.253,.488)-.244))));
       float edgeShade=smoothstep(-.36,-.21,P.z);
       outgoingLight*=(.79+.22*fibers+.16*grain+.075*thread-.30*seam)
                       *(.45+.55*edgeShade)*(1.-.46*under)*(1.-.64*feet)
-                      *(.51+.49*smoothstep(.08,.46,P.x));
+                      *(.61+.39*smoothstep(.08,.46,abs(P.x)));
     #else
       outgoingLight*=.98+grain*.04;
     #endif
@@ -67,67 +77,30 @@ export function coach(scene){
  }
  const box=(x,y,z,w,h,l,r,mat)=>put(new RoundedBoxGeometry(w,h,l,4,r),mat,x,y,z)
  // Continuous curved wall, recessed window reveals and rubber gasket.
+ const windowParts=[]
  let prior
  for(const [a,b,z,c] of [
-  [4,2,-.367,0xd8d5c9],[.759,.414,-.367,0xc8c4b7],[.748,.403,-.361,0x938d82],
+  [.94,1.165,-.367,0xd8d5c9],[.759,.414,-.367,0xc8c4b7],[.748,.403,-.361,0x938d82],
   [.745,.400,-.359,0x504e49],[.741,.396,-.357,0xf4eee1],[.73,.385,-.356,0xfffcf2],
   [.715,.37,-.363,0xeae6dc],[.698,.353,-.387,0xcdc7b8],[.678,.333,-.438,0xc4c1b4],
   [.671,.326,-.443,0x83807b],[.665,.32,-.445,0x242427],[.661,.316,-.449,0x101316],[.655,.31,-.459,0x454346]
  ]){
-   const ring=[],r=Math.min(.235,b-.169)
+   const ring=[],r=prior?Math.min(.235,b-.169):0
    for(let i=0;i<4;i++)for(let j=0;j<=24;j++){
     const t=(i+j/24)*Math.PI/2
-    ring.push([.035+((i===0||i===3)?1:-1)*(a-r)+Math.cos(t)*r,(i<2?1:-1)*(b-r)+Math.sin(t)*r,z])
+    ring.push([(prior ? .035 : 0)+((i===0||i===3)?1:-1)*(a-r)+Math.cos(t)*r,(i<2?1:-1)*(b-r)+Math.sin(t)*r,z])
    }
    if(prior){
     const v=[]
     ring.forEach((p,i)=>{const k=(i+1)%ring.length;v.push(...p,...prior[i],...prior[k],...p,...prior[k],...ring[k])})
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals()
-    put(g,finish(c),0,0,0)
+    windowParts.push([g,finish(c)])
    }
    prior=ring
  }
- box(0,-.459,-.334,4,.048,.146,.018,shell)
- box(0,-.499,-.346,4,.019,.092,.005,dark)
- // Overlapping closed hull: the exterior pass must never show below the sill.
- const carpet=finish(0x556574,3), base=finish(0x343a40), edging=finish(0x666763)
- box(0,-1.195,1.15,6.2,.1,3.26,.004,carpet)
- box(0,-1.094,-.347,6.2,.139,.085,.012,base)
- box(0,-1.025,-.328,6.2,.016,.045,.005,edging)
- box(0,-.951,-.341,6.2,.153,.07,.016,shell)
- for(let j=0;j<6;j++)box(0,-.914-j*.016,-.304,5.9,.006,.008,.002,dark)
- box(0,.63,1.15,6.2,.08,3.26,.024,ivory)
- box(0,-.31,2.68,6.2,1.9,.1,.02,ivory)
- for(const x of [-2.94,2.94])box(x,-.3,1.15,.12,1.9,3.26,.02,shell)
- // Metal seat sleds bolted through the carpet; include the occupant's own row.
- for(const x of [-.075,.865]){
-  box(x,-.858,.477,.13,.071,1.42,.012,base)
-  for(const z of [-.009,.479,.967]){
-   box(x,-.994,z,.111,.29,.095,.013,edging)
-   box(x,-1.126,z,.413,.038,.134,.012,base)
-   for(const offset of [-.158,.158])
-    put(new T.CylinderGeometry(.012,.012,.006,10),steel,x+offset,-1.105,z)
-   if(x<0){
-    box(x,-.75,z,.51,.196,.462,.071,blue)
-    box(x-.301,-.236,z,.15,1.086,.455,.057,blue)
-   }
-  }
- }
- for(let j=0;j<4;j++){
-  const z=j*.488-.253
-  box(-.043,-.558,z,.292,.247,.044,.021,grey)
-  box(-.025,-.438,z,.357,.058,.058,.025,base)
- }
- // Finish the gap beyond the aisle with a facing row and overhead luggage rack.
- for(const z of [1.94,2.43]){
-  box(.78,-.235,z,.22,1.08,.47,.08,blue)
-  box(.667,.17,z,.064,.231,.35,.027,cloth)
-  box(.96,-.735,z,.531,.18,.463,.052,blue)
-  box(.89,-.985,z,.19,.32,.13,.014,base)
- }
- box(0,.535,1.8,5.7,.094,1.12,.034,shell)
- box(0,.487,1.262,5.67,.017,.038,.005,ivory)
+ const carpet=finish(0x556574,3),base=finish(0x343a40)
+ const updateDisplay=saloon(scene,{blue,cloth,ivory,grey,dark,shell,trim,steel,base,carpet},windowParts,otherSide)
  for(let i=0;i<3;i++){
   const z=-.009+i*.488
   // Upholstery, headrest piping, antimacassar and shell.
@@ -185,6 +158,7 @@ export function coach(scene){
  const bounce=new T.PointLight(0xfff2d3,1.48,2.5)
  bounce.position.set(.03,.104,-.568);scene.add(bounce)
  return t=>{
+  updateDisplay(t)
   const x=(t*47+5)%68-34
   daylight.value=.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5)
  }
