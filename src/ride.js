@@ -1,0 +1,79 @@
+import * as T from './three.module.min.js'
+import {gorge} from './gorge.js'
+import {halfView} from './lens.js'
+import {coach} from './coach.js'
+
+export async function createRide(canvas){
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,2,35000)
+ const renderer=new T.WebGLRenderer({canvas,antialias:true})
+ const chase=new T.PerspectiveCamera(46,1,.45,35000)
+ const inner=new T.Scene(),eye=new T.PerspectiveCamera(56,1,.01,10)
+ const updateLight=coach(inner)
+// Rail-side objects occupy a separate near pass. Integrate the post silhouettes
+// over a short shutter interval so that fast movement remains easy on the eyes.
+const rail=new T.Scene()
+const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,uniforms:{metres:{value:0},blur:{value:.23}},
+ vertexShader:`
+ varying vec2 pt;
+ void main(){pt=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`
+ varying vec2 pt;
+ uniform float metres,blur;
+ float band(float x,float w){
+  return clamp((min(x+blur,w)-max(x-blur,-w))/(2.*blur),0.,1.);
+ }
+ void main(){
+  float x=pt.x+metres;
+  float h=pt.y;
+  float pole=mod(x+5.,68.)-34.;
+  float post=mod(x,3.6)-1.8;
+  float base=1.-smoothstep(-3.31,-3.22,h);
+  float cap=1.-smoothstep(.025,.046,abs(h+2.36));
+  float steel=max(cap,base);
+  float bars=band(post,.052)*step(h,-2.36);
+  vec3 c=mix(vec3(.115,.146,.166),vec3(.39,.43,.45),smoothstep(-3.31,-3.20,h));
+  c+=vec3(.29)*smoothstep(-2.36,-2.30,h);
+  float p=band(pole,.075);
+  c=mix(c,vec3(.14,.16,.17)+vec3(.20,.21,.22)*smoothstep(-.22,.17,pole),p);
+  gl_FragColor=vec4(c,max(max(steel,bars),p));
+ }`
+}))
+wall.position.z=-10.5;rail.add(wall)
+const plateau=location.pathname.split('/').pop().startsWith('plateau-')
+const fields=location.pathname.split('/').pop().startsWith('fields')
+const draw=plateau ? await (await import('./lake.js')).mountains(scene)
+ :fields ? await (await import('./lingnan.js')).lingnan(scene) :await gorge(scene)
+
+ function resize(w,h){
+  chase.aspect=cam.aspect=eye.aspect=w/h
+  cam.fov=eye.fov=halfView(cam.aspect)*360/Math.PI
+  eye.updateProjectionMatrix();cam.updateProjectionMatrix()
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2200000/w/h)))
+  renderer.setSize(w,h,false)
+ }
+ function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null){
+  if(outside&&!plateau&&!fields){draw(renderer,chase,time,moving,outside);return}
+  if(cam.zoom!==zoom){
+   eye.zoom=cam.zoom=zoom
+   eye.updateProjectionMatrix();cam.updateProjectionMatrix()
+  }
+  const dist=time*47
+  const gaze=yaw-(cam.aspect<1?.994:.754)
+  const tilt=pitch-.153
+  const sway=.003*Math.sin(time*.51)+.00034*Math.sin(time*24.)+.00083*Math.sin(time*2.69)
+  cam.position.set(dist-3070,120,-200)
+  cam.rotation.set(tilt+sway/zoom,gaze+.005*Math.sin(time*.35)/zoom,0,'YXZ')
+  draw(renderer,cam,time,moving)
+  eye.rotation.copy(cam.rotation)
+  eye.position.set(.04*Math.sin(yaw),.014*Math.sin(pitch),.063*Math.sin(yaw))
+  updateLight(time)
+  wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
+  wall.material.uniforms.metres.value=dist
+  wall.material.uniforms.blur.value=moving?.36:.012
+  renderer.autoClear=false
+  renderer.render(rail,cam)
+  renderer.clearDepth();renderer.render(inner,eye);renderer.autoClear=true
+ }
+ return {resize,render}
+}

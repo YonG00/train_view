@@ -1,0 +1,19 @@
+*{box-sizing:border-box}body{margin:0;background:#222;color:white;font-family:system-ui,"PingFang SC",sans-serif;user-select:none;overflow:hidden}
+canvas,body:before{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none;cursor:grab;z-index:-2}canvas:active{cursor:grabbing}
+body:before{content:"";z-index:-1;background:linear-gradient(#12161759,transparent 24%,transparent 73%,#0c111780),radial-gradient(ellipse,#0b233942,transparent 70%);transition:opacity 1s}
+header,footer,header div,strong,button,nav,.route{display:flex;align-items:center;gap:12px}
+header,footer{position:fixed;left:3.3%;right:3.3%;top:4%;justify-content:space-between;transition:opacity .5s;pointer-events:none}
+strong{letter-spacing:3px;font-size:16px;font-weight:500;text-shadow:0 1px 6px #0006}
+button{pointer-events:auto;border:1px solid #ffffff55;background:#14222c4a;color:white;border-radius:40px;height:44px;min-width:44px;justify-content:center;cursor:pointer;font:inherit;backdrop-filter:blur(14px);transition:.3s}
+button:hover{background:#ffffff55;transform:translateY(-2px)}
+svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}strong svg{width:34px}
+main{position:fixed;top:47%;width:100%;text-align:center;transform:translateY(-50%);pointer-events:none;text-shadow:0 2px 18px #102a4259;transition:.7s}
+.route{justify-content:center;font-size:15px;letter-spacing:5px}i{width:78px;height:1px;background:#fffc;position:relative}i:after,i:before{content:"";position:absolute;top:-2px;width:5px;height:5px;background:white;border-radius:50%;right:0}i:before{left:0}
+h1{font:500 clamp(45px,min(7.5vw,12vh),112px)/1.2 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.17em;padding-left:.17em;margin:2vh 0 5vh}
+#start{margin:auto;background:#fffdf5;color:#273736;padding:0 32px;height:54px;font-weight:600;letter-spacing:3px;box-shadow:0 5px 22px #19272630}#start svg{width:16px}
+footer{top:auto;bottom:5%;justify-content:center}nav{padding:5px;border-radius:40px;background:#101b26a6;backdrop-filter:blur(18px);border:1px solid #ffffff42;gap:2px}
+nav button{background:none;border:none;backdrop-filter:none;font-size:14px;letter-spacing:1px;padding:0 19px;height:38px;gap:8px}
+nav [aria-pressed=true]{background:#fffdf5;color:#233635}
+#pause{display:none}.inside #pause{display:flex}.inside main,.idle header,.idle footer{opacity:0;visibility:hidden}.inside:before{opacity:0}
+@media(max-width:650px){nav button{padding:0 9px;font-size:12px;letter-spacing:0}nav svg{display:none}footer{gap:5px}header{top:3%}strong{font-size:14px}button{min-width:37px;height:37px}#start{height:46px;font-size:14px}}
+[hidden]{display:none}

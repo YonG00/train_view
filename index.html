@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东窗景</title><link rel="stylesheet" href="src/style.css"><style>
+body{background:#10151e}body:before{background:linear-gradient(#08101a66,transparent 15%,transparent 74%,#08101a99)}
+main{top:auto;bottom:9%;transform:none}
+#start{height:46px;font-size:14px}
+aside{position:fixed;bottom:5px;left:1%;width:98%;text-align:center;font-size:10px;color:#fff;text-shadow:0 1px 3px black}
+a{color:inherit;text-decoration:none}
+.idle button{pointer-events:none}
+@media(max-width:550px){aside{font-size:8px}footer{bottom:8%}}
+canvas{z-index:0}body:before{z-index:1;pointer-events:none}header,footer,main,aside{z-index:2}details{pointer-events:auto;position:relative}
+summary{cursor:pointer;list-style:none;padding:5px 0}
+summary::-webkit-details-marker{display:none}
+strong .arrow{width:18px;margin-left:-8px}
+details[open] .arrow{transform:rotate(180deg)}
+details section{position:absolute;max-height:73dvh;overflow:auto;top:calc(100% + 9px);width:213px;padding:6px;background:#142326d1;border:1px solid #ffffff33;backdrop-filter:blur(18px);border-radius:18px}
+section button{width:100%;justify-content:space-between;padding:0 13px;background:none;border:none;font-size:14px;letter-spacing:1px;border-radius:12px;backdrop-filter:none}
+time{opacity:.64;font-size:12px;font-variant-numeric:tabular-nums}
+section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait}
+#zoom{font-size:14px;letter-spacing:0;font-weight:500;font-variant-numeric:tabular-nums;padding:0 5px}
+#zoom.close-up{color:#122427;background:#fffdf5e6}
+@media(max-width:420px){header div{gap:6px}#zoom{font-size:13px}strong{gap:8px;letter-spacing:1px}}
+@media(max-width:350px){strong svg:first-child{display:none}}
+#train{font-size:13px;letter-spacing:1px;padding:0 14px;border-radius:24px;white-space:nowrap}
+#train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
+@media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
+@media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
+</style></head>
+<body>
+<header><details id="route"><summary title="选择沿途风景"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg>粤东窗景<svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
+<section>
+<button data-time="0"><span>惠东 · 山前水乡</span><time>00:00</time></button>
+<button data-time="15"><span>河畔石桥</span><time>00:15</time></button>
+<button data-time="41" data-view="forest"><span>山脊林海</span><time>00:41</time></button>
+<button data-time="75"><span>汕尾 · 跨江交会</span><time>01:15</time></button>
+<button data-time="125"><span>潮汕 · 稻田村落</span><time>02:05</time></button>
+<button data-time="146"><span>鱼塘与镇街</span><time>02:26</time></button>
+</section></details><div><button id="train" title="查看整列高铁">整列</button><button id="zoom" title="点击切换 1–4 倍 · 滚轮或双指缩放 · 按 0 还原">1×</button><button id="view" title="侧头看窗外或回到座位视角"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M3 16l6-6 5 5 3-3 4 4"/></svg></button><button id="sound" title="开启声音"></button><button id="full" title="全屏"></button></div></header>
+<main><button id="start" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg><span>正在加载沿途风景…</span></button></main>
+<footer><button id="pause" title="暂停"></button></footer>
+<script type="module" src="src/seat.js"></script></body></html>
