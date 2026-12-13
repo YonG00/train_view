@@ -36,6 +36,14 @@ function camera(){
  const nodes=Object.fromEntries(['#zoom','#view','#train','#aisle'].map(k=>[k,element()]))
  const el=element()
  Object.assign(globalThis,{innerWidth:390,innerHeight:844,document:{querySelector:id=>nodes[id],addEventListener(){}},window:element()})
+ const listeners={}
+ window.addEventListener=(name,fn)=>{listeners[name]=fn}
+ const rotate=()=>{
+  const w=globalThis.innerWidth
+  globalThis.innerWidth=globalThis.innerHeight
+  globalThis.innerHeight=w
+  listeners.resize()
+ }
  const lens=lookAround(el,new URLSearchParams('view=side'),()=>{},()=>{})
  let ts=0
  function send(type,x,y=440,id=1){
@@ -50,7 +58,7 @@ function camera(){
   for(let i=0;i<150;i++)lens.step(1/60)
   return JSON.parse(JSON.stringify(lens.exterior()||lens.eye))
  }
- return {send,settle,taps,nodes}
+ return {send,settle,taps,nodes,rotate}
 }
 test('double and triple tap toggle zoom and restore the exact eye or orbit',()=>{
  const {settle,taps,nodes}=camera()
@@ -65,6 +73,21 @@ test('double and triple tap toggle zoom and restore the exact eye or orbit',()=>
   }
  }
 })
+test('orientation changes preserve a 4× close-up and its pre-zoom sightline',()=>{
+ const {taps,settle,rotate}=camera()
+ const start=settle()
+ taps(3)
+ const zoomed=settle()
+ rotate()
+ const wide=settle()
+ assert.equal(wide.zoom,4)
+ assert.equal(wide.pitch,zoomed.pitch)
+ assert.ok(Math.abs((wide.yaw-.754)-(zoomed.yaw-.994))<1e-9)
+ taps(2)
+ assert.ok(Math.abs((settle().yaw-.754)-(start.yaw-.994))<1e-9)
+ assert.equal(settle().zoom,1)
+})
+
 test('pinch, cancelled touches and drag do not count as taps, rotation can exceed 360 degrees',()=>{
  const {send,settle}=camera()
  send('down',90);send('down',190,440,2);send('move',290,440,2);send('up',290,440,2)

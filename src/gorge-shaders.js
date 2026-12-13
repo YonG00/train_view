@@ -224,7 +224,9 @@ void main(){
  float t=clock;
  float wind=f(p*.019+t*.012);
  float swell=.61*f(p*vec2(.16,.64)+vec2(t*.29,t*.08))+.39*f(p*vec2(.73,1.66)+vec2(t*.37,-t*.36));
- float fine=f(p*vec2(.84,4.1)+t*.69)-.5;
+ vec2 riffles=vec2(p.x+.32*p.y,p.y*1.62-.21*p.x)+t*vec2(-.19,.47);
+ float lod=clamp(log2(.64+.29*length(fwidth(riffles))),0.,2.);
+ float fine=textureLod(grain,riffles/256.,lod).r-.5;
  vec2 slope=vec2((wind-.5)*.023+fine*.025,(swell-.5)*.128+fine*.043);
  vec2 v=clamp(vec2(uv.x,1.-uv.y)+slope*vec2(.32,.61),.002,.998);
  vec3 ref=texture2D(mirror,v).rgb;
@@ -247,6 +249,18 @@ void main(){
  float deck=abs(-p.y-32.*sun.z/sun.y-213.-.001*dx*dx);
  float shade=(1.-smoothstep(5.,10.,deck))*(1.-smoothstep(550.,620.,abs(dx)));
  c*=1.-shade*.29;
+ // In bridge coordinates the sun advances 3.22 m along and 1.32 m
+ // across the deck for each metre of rise. Project the deck and piers.
+ vec2 delta=p-vec2(666.,-52.);
+ float along=dot(delta,vec2(.51053,-.85986));
+ float across=dot(delta,vec2(.85986,.51053));
+ float slab=(1.-smoothstep(2.8,5.3,abs(across+13.3)))*
+             (1.-smoothstep(110.,114.,abs(along+32.5-112.5)));
+ float axis=along-clamp(across,-5.8,0.)*2.43;
+ float pier=(1.-smoothstep(1.18,2.5,abs(mod(axis+12.5,25.)-12.5)))*
+            (1.-smoothstep(4.7,7.4,abs(across+2.7)))*
+            (1.-smoothstep(112.5,115.,abs(axis-112.5)));
+ c*=1.-.33*max(slab,pier);
  if(clock<34.){
    vec2 w=p-launch;
    float tail=w.x+7.7;

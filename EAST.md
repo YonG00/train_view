@@ -20,14 +20,14 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 ## 选景与声音
 
-左上角有两条独立旅程。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。沿途景名只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
+左上角有两条独立旅程。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置，双语提醒仍按累计播放时间触发。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。沿途景名只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
 
 | 旅程 | 车窗外的变化 |
 | --- | --- |
 | [粤东窗景](https://yong00.github.io/train_view/) | 山前水乡、河畔石桥、山脊林海、跨江交会、稻田村落、鱼塘镇街 |
 | [南澳海岸](https://yong00.github.io/train_view/?scene=coast) | 红灯塔和礁岸、风车山、跨海长桥、渔港浮排、浅水沙湾 |
 
-南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。虚构了一条沿海高架线，地形、景点先后顺序和比例均为体验设计，不对应实际高铁路线。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
+南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。用南澳岛高程制作远处山脊。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
 
 点「开始旅程」后，行车底声、轮轨声和气流声混合播放。右下角控制总声音。左上角菜单可单独关闭双语乘车提醒，浏览器允许时会保存偏好。按实际播放时间计算，第 18 秒欢迎乘车，第 108 秒提醒手机静音。切换线路不会重播欢迎词。暂停、退到后台或关闭提醒会取消正在播的提示。重新开始完整旅程后再计时。
 
@@ -72,7 +72,9 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | src/forest.js、assets/wood/canopy.bin、tools/canopy.py | 林冠实例、光照数据和离线生成脚本 |
 | src/coach.js、src/saloon.js、src/rounded.js | 弧形车窗、玻璃反光、座椅、桌板、连续地板和车内显示屏 |
 | src/travellers.js、assets/coach/head.bin | 三维乘客及动作，远处使用精简网格。 |
-| src/coast.js | 海岛地形、海水反射、灯塔、风机、渔船、跨海桥和沙湾 |
+| src/coast.js、src/fishing.js | 南澳山体、海水反射、碎浪、灯塔、风机、渔船与尾流、跨海桥和沙湾 |
+| tools/build_coast.py、assets/coast/nanao.bin | 海岛远山高程与坡面日照 |
+| src/landscape-data.js、tools/pack_landscapes.py | 共享天空与地形读取、打包压缩资源 |
 | src/gorge.js、src/gorge-shaders.js | 分块地形、空气透视、稻田、水波与反射相机 |
 | src/grove.js、src/town.js、src/countryside.js | 树木和投影、村镇建筑、乡间道路、电杆和飞鸟 |
 | src/river-life.js、src/crossing.js | 小船、拱桥与跨江列车 |
@@ -83,6 +85,10 @@ python3 -m http.server 8176 --bind 127.0.0.1
 调整山脊或水网时修改 tools/build_east.py，在具备 NumPy、SciPy 和 Pillow 的环境中运行 `python3 tools/build_east.py`。每格存小端 int16 高度（分米）、uint8 日照、uint8 环境遮蔽。地表网格以 5 米和 20 米间距插值，原始高程采样间距约 35 米。修改网格规格要同步更新 src/gorge.js。河道改动还需要检查桥位、船位、村镇和鸟群。树木为按空间位置排列的程序化叶簇，放大时仍会呈现简化痕迹。
 
 粤东山坡的植被按实际地表高程、坡向、日照和空间分布生成。林冠的曲面网格沿坡面重叠，大尺度明暗与林冠内部透光分开计算。运行时读取 assets/wood/canopy.bin 中的天空可见度、太阳透射、叶色变化和覆盖率 4 个通道，每个通道为 uint8。离线重建时在装有 NumPy、SciPy 和 Numba 的环境运行 `python3 tools/canopy.py`。重建不是部署步骤。山林使用简化的簇状几何，田边近树仍有面片，放大时不具备每根枝条的独立几何细节。
+
+重建海岸远山时，在安装 NumPy、Pillow 和 SciPy 的环境运行 `python3 tools/build_coast.py /tmp/nanao-dem`。脚本将下载或复用该目录中的 9 张高程切片，裁出岛体，去除低于水位的数据，计算日照。输出 768 × 337 个采样点，每点两个字节，依次为以 2.25 米为单位的高度与光照强度。绘制时横纵网格间距为 16.4 米和 8 米，高度缩放系数 0.52。调整这些比例时需要同步调整山体采样、树冠和风机位置。
+
+**改动高程或树冠文件后执行 `python3 tools/pack_landscapes.py`。** 运行时优先请求同名 `.bin.gz`，旧浏览器和加载失败时回退到原始 `.bin`。发布时保留两份，并用 `node --test tests/*.mjs` 核对解压数据和桥位。
 
 只调整三维场景无需重新构建播放器。修改预览时间线后可运行以下命令。
 
@@ -95,6 +101,7 @@ npx esbuild src/preview.jsx --bundle --minify --format=esm --external:./ride.js 
 
 - [广东地理概况](https://www.gdhmo.gov.cn/gaikuang/content/post_70421.html) 和 [汕尾自然地理](https://www.shanwei.gov.cn/shanwei/swsq/swfm/zrdl/content/post_1246481.html) 说明区域内山地、丘陵和冲积平原共存。参考方向见 [广汕高铁途经地区](https://www.gdhmo.gov.cn/xwzx/hzjl/shfz/content/mpost_75579.html) 和 [厦深铁路粤东段沿线地区](https://www.progressingeography.com/EN/abstract/article/1007-6301/36591)。
 - [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 于 2026-12-13 从 AWS Open Data 读取。采用 Terrarium z12 的 10 个切片。惠东一带 x3353–3354 / y1779–1780，汕尾一带 x3360 / y1780–1781，潮汕一带 x3374–3375 / y1771–1772。局部横向压缩、平滑、拼接，重建近处平原与水网，补充小尺度地形。坐标不作导航用途。
+- 2026-12-14 从同一 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 数据集读取南澳岛及周边 Terrarium z12 瓦片，范围为 x3378–3380、y1772–1774，保留南澳岛南侧观景方向的山脊。
 - Mapzen 全球 GMTED2010 和 SRTM 数据来自美国地质调查局，全球 ETOPO1 数据来自美国国家海洋和大气管理局。见 [完整来源及许可](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。
 - 天空使用已做色调映射的 [Poly Haven · Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)，CC0。可用同投影的自有天空纹理替换 assets/lake/light.jpg。
 - Three.js 许可在 src/THREE-LICENSE，Remotion Player 和其他播放器依赖许可在 notices/。

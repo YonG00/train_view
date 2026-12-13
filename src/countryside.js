@@ -31,10 +31,14 @@ export function ruralEdges(scene,height,box,stamp){
  lines.setAttribute('position',new T.Float32BufferAttribute(wires,3))
  const wire=new T.LineBasicMaterial({color:0x323733,transparent:true,opacity:.36,depthWrite:false})
  scene.add(new T.LineSegments(lines,wire))
+ return flock(scene)
+}
+
+export function flock(scene,coastal=false){
  // Low flocks, with changing wingbeat phase and short glides. Wings are
  // hinged in 3D and visible in the reflection camera as well.
- const flock=new T.Group()
- scene.add(flock)
+ const group=new T.Group()
+ scene.add(group)
  const white=new T.MeshLambertMaterial({color:0xf7f4e6,side:T.DoubleSide})
  const birds=[]
  for(let i=0;i<6;i++){
@@ -54,15 +58,23 @@ export function ruralEdges(scene,height,box,stamp){
    bird.add(wing);wings.push({wing,side})
   }
   birds.push({bird,wings})
-  flock.add(bird)
+  group.add(bird)
  }
  return t=>{
-  flock.visible=t<18
-  if(!flock.visible)return
+  const port=coastal&&t>53
+  group.visible=coastal?t<14||Math.abs(t-110)<11:t<18
+  if(!group.visible)return
+  const phase=port?t-107:t
   for(const [i,{bird,wings}] of birds.entries()){
    const a=i*7.41
    bird.position.set(88-t*9.8+i*5.8,3.4+Math.sin(t*.74+a)*1.3+i*.73,-188-Math.cos(a)*14-5.6*t)
    bird.rotation.y=-.57
+   if(coastal){
+    // Short banking glides, first above the channel, then by the fish rafts.
+    bird.position.set((port?4990:136)+phase*7.2+5.4*i,(port?8:52)+2*Math.sin(.64*t+a)+i*.89,
+                      -136-15*Math.cos(a)-4*phase)
+    bird.rotation.set(.2*Math.cos(.72*t+a),.47,.044)
+   }
    const flap=.73*Math.sin(t*19.7+.21*t*i+a)*Math.max(0,Math.sin(.99*t+a)+.17)
    for(const {wing,side} of wings)wing.rotation.x=(.09+flap)*side
   }

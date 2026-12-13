@@ -1,17 +1,21 @@
 import * as T from './three.module.min.js'
-import {skyCode,basicVertex} from './gorge-shaders.js'
+import {flock} from './countryside.js?v=bay2'
+import {fishing} from './fishing.js'
+import {daylight,dataFile} from './landscape-data.js'
+import {coastWoodland,woodlandData} from './forest.js?v=bay2'
+import {skyCode,basicVertex} from './gorge-shaders.js?v=bay2'
 import {randomStream} from './random.js'
 import {outsideTrain} from './train.js'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
 // The beach profile is shared by the ground mesh and the moving surf.
 const coastLine=`float shore(float x){
- return 67.+29.*sin(x*.006)+14.*sin(x*.017)+12.*cos(x*.031)
+ return 67.+29.*sin(x*.006)+14.*sin(x*.017)+12.*cos(x*.031)-27.*exp(-.000093*(x-232.)*(x-232.))
  -152.*smoothstep(2420.,3130.,x)*(1.-smoothstep(4180.,4780.,x))
  +82.*smoothstep(6260.,6770.,x)*(1.-smoothstep(6880.,7450.,x));
 }`
 const smooth=(a,b,x)=>{const f=Math.min(1,Math.max(0,(x-a)/(b-a)));return f*f*(3-2*f)}
-const shore=x=>67+29*Math.sin(x*.006)+14*Math.sin(x*.017)+12*Math.cos(x*.031)
+const shore=x=>67+29*Math.sin(x*.006)+14*Math.sin(x*.017)+12*Math.cos(x*.031)-27*Math.exp(-.000093*(x-232)**2)
  -152*smooth(2420,3130,x)*(1-smooth(4180,4780,x))
  +82*smooth(6260,6770,x)*(1-smooth(6880,7450,x))
 
@@ -20,90 +24,161 @@ const ocean=coastLine+`
  uniform float clock;
  uniform sampler2D grain,mirror;
  uniform vec2 screen;
- float noise(vec2 p){return texture2D(grain,p/256.,-.8).r-.5;}
+ float noise(vec2 p){return texture2D(grain,p/256.,-.7).r-.5;}
+ // A fixed LOD turns into crawling pixels at grazing angles, while automatic
+ // isotropic mip selection turns the whole bay into a flat mirror. Integrate
+ // the long footprint only partially and fade unresolved waves to sky colour.
+ float ripple(vec2 p){
+  vec2 footprint=fwidth(p);
+  float lod=clamp(log2(.54+.24*length(footprint)),0.,1.65);
+  return textureLod(grain,p/256.,lod).r-.5;
+ }
  void main(){
   vec3 ray=normalize(P-cameraPosition);
   float t=clock,dist=distance(P,cameraPosition);
   vec2 q=P.xz;
-  float depth=-P.z-shore(P.x);
-  float chop=noise(q*vec2(1.9,3.6)+t*vec2(.4,.75))+.61*noise(q*vec2(.67,2.28)-t*.59);
-  float swell=noise(q*vec2(.056,.16)+t*vec2(.08,.33));
-  float wave=noise(q*vec2(.16,.53)+vec2(.14,-.56)*t)+.52*noise(vec2(.79*q.x,q.y*2.12)+t*.97);
-  float r=noise(q.yx*vec2(.43,.085)+t*.13);
-  vec3 n=normalize(vec3(r*.153+.062*chop,1.,.195*wave+.061*swell+.112*chop));
+  float depth=-q.y-shore(q.x);
+  mat2 rotate=mat2(.82,.572,-.572,.82);
+  vec2 swellUV=rotate*q;
+  float swell=noise(swellUV*vec2(.052,.121)+t*vec2(.085,.25));
+  float wind=noise(q*.013+t*.022)+.6*noise(swellUV*.035);
+  float wave=ripple((q+.29*swellUV)*vec2(.19,.52)+t*vec2(-.11,.66));
+  float chop=ripple((q-.42*swellUV)*vec2(.91,1.88)-t*vec2(.5,1.13));
+  float crossSea=ripple(swellUV*vec2(.48,1.17)+vec2(t*.4,-.58*t));
+  float fleck=ripple(q*vec2(2.75,3.21)+swellUV.yx-.79*t);
+  float gust=clamp(.86+.48*wind,.51,1.14);
+  vec2 slope=vec2(.128*crossSea+.076*chop-.043*wave,
+                  .146*wave+.072*swell+.092*chop+.056*crossSea);
+  slope=gust*(slope+fleck*vec2(.057,.085));
+  vec3 n=normalize(vec3(slope.x,1.,slope.y));
   vec3 ref=reflect(ray,n);
   vec2 uv=gl_FragCoord.xy/screen;uv.y=1.-uv.y;
-  uv+=n.xz*vec2(.12,.61)*smoothstep(.01,.17,-ray.y);
-  vec3 reflected=texture2D(mirror,clamp(uv,.002,.998)).rgb;
-  float fine=noise(q*.005+vec2(t*.008,0.))+.44*noise(q*.016);
-  vec3 shallow=mix(vec3(.455,.728,.68),vec3(.118,.534,.582),smoothstep(-6.,74.,depth+26.*fine));
-  vec3 deep=mix(vec3(.105,.36,.49),vec3(.085,.249,.388),smoothstep(200.,1640.,dist));
-  vec3 base=mix(shallow,deep,smoothstep(58.,475.,depth+116.*fine));
-  base+=vec3(.054,.086,.093)*(fine+.63*wave+swell*.25);
-  float fres=pow(1.-max(0.,-dot(n,ray)),4.);
-  vec3 color=mix(base,reflected,clamp(.08+.35*fres,.08,.46));
-  float ridges=sin(.56*depth+1.63*t+3.7*swell+wave+chop+.93*sin(.07*P.x));
-  color+=vec3(.072,.098,.113)*chop;
-  color-=vec3(.07,.052,.053)*smoothstep(.18,.45,fine+swell*.3);
-  float reef=length((vec2(P.x,-P.z)-vec2(238.,215.))/vec2(89.,109.));
-  float wash=1.-smoothstep(.017,.165,abs(reef-1.+swell*.13));
-  color*=1.-.24*wash;
-  float foam=(1.-smoothstep(1.,49.,abs(depth)))*smoothstep(.32,1.16,ridges+wave*.8+fine*.45);
-  foam+=1.-smoothstep(.6,5.9,abs(depth+wave*3.));
-  foam+=wash*smoothstep(.01,.43,chop+wave+.08*sin(t*1.62));
-  foam+=smoothstep(.49,.91,wave+swell*.24+chop*.46)*.52;
-  color=mix(color,vec3(.925,.986,.977),clamp(foam,0.,.92));
+  uv+=slope*vec2(.17,.64)*smoothstep(.0,.15,-ray.y);
+  vec3 reflection=texture2D(mirror,clamp(uv,.002,.998)).rgb;
+
+  float shelf=noise(q*.0038)+.56*noise(q*.0096)+.4*wind;
+  float basin=smoothstep(-7.,118.,depth+28.*shelf+8.*swell);
+  vec3 shallows=mix(vec3(.54,.764,.668),vec3(.104,.511,.539),basin);
+  vec3 blue=mix(vec3(.071,.329,.425),vec3(.056,.234,.364),smoothstep(240.,1200.,dist));
+  vec3 color=mix(shallows,blue,smoothstep(44.,386.,depth+139.*shelf));
+  color+=vec3(.029,.077,.075)*(shelf+.35*swell);
+  float fres=pow(clamp(1.+dot(n,ray),0.,1.),4.);
+  color=mix(color,reflection,.094+.344*fres);
+  color+=vec3(.078,.114,.126)*(wave*.52+chop*.42+crossSea*.42+fleck*.49)*gust;
+
+  // Overlapping breakers roll towards the beach. Foam decays in patches
+  // after each crest. The local shoreline normal sets their actual spacing.
+  float dx=(shore(q.x+1.)-shore(q.x-1.))*.5;
+  float beach=depth*inversesqrt(1.+dx*dx);
+  float advance=beach+1.67*t+3.8*swell+.87*wave+2.1*wind+chop;
+  float phase=fract(advance/14.5+.118*sin(q.x*.077+swell));
+  float crest=smoothstep(.38,.68,phase)*(1.-smoothstep(.71,.97,phase));
+  float air=1.21*chop+.9*fleck+.66*crossSea+.62*wave+.23*wind;
+  float foam=smoothstep(.28,.98,crest+.77*air)*(1.-smoothstep(0.,36.+14.*wind,abs(beach)));
+  foam+=1.-smoothstep(.18,3.6,abs(beach+1.6*swell+.76*chop));
+  float reef=length((vec2(q.x,-q.y)-vec2(238.,215.))/vec2(89.,109.));
+  float wash=1.-smoothstep(.02,.186,abs(reef-1.+swell*.17));
+  color*=1.-.36*wash;
+  foam+=wash*smoothstep(-.32,.57,air+.17*sin(t*1.33+q.x*.33));
+  foam+=.53*smoothstep(.7,1.14,air+swell*.45);
+  color=mix(color,vec3(.951,.992,.982),clamp(foam,0.,.91));
+  // The shadow follows the curved, rising road deck.
+  float y=21.+19.*exp(-pow(abs(q.x-3610.)*.00291,2.));
+  float distBridge=abs(-q.y+.99*y-356.-.00024*(q.x+.76*y-3660.)*(q.x+.76*y-3660.));
+  color*=1.-.24*(1.-smoothstep(4.,14.,distBridge))*(1.-smoothstep(1015.,1130.,abs(q.x-3585.)));
   float b=max(0.,dot(ref,normalize(vec3(.55,.248,-.797))));
-  float sparkle=smoothstep(.04,.39,-ray.y);
-  color+=vec3(1.,.852,.61)*(.115*pow(b,43.)+sparkle*(1.54*pow(b,1390.)+.34*pow(b,183.)));
-  color=mix(color,vec3(.77,.866,.925),1.-exp(-dist*.00032));
+  float sparkle=smoothstep(.02,.21,-ray.y);
+  color+=vec3(1.,.86,.62)*(.092*pow(b,49.)+sparkle*(1.97*pow(b,2090.)+.21*pow(b,207.)));
+  color=mix(color,vec3(.77,.866,.925),1.-exp(-dist*.00031));
   gl_FragColor=vec4(color,1.);
  }`
 
 const stone=`
  uniform sampler2D grain;
  varying vec3 pos,norm;
- varying float beach;
- float n(vec2 q){return texture2D(grain,q/256.,-.38).r-.5;}
+ varying float beach,light;
+ float n(vec2 q){return texture2D(grain,q/256.,-.52).r-.5;}
  void main(){
+  if(pos.y<-.015)discard;
   vec3 N=normalize(norm);
   vec2 u=vec2(pos.x+.37*pos.z,pos.z*.77+pos.y);
-  vec2 v=vec2(-pos.z+.053*pos.y,pos.y*1.4+pos.x*.86);
+  vec2 v=vec2(pos.x-.25*pos.z+.38*pos.y,.47*pos.z+pos.y*1.4-pos.x*.86);
+  float broad=n(u*.014)+.48*n(v*.031);
   float moss=n(u*.051)+.59*n(v*.16)+.38*n(u*.77)+.26*n(v*1.96);
   float flecks=n(v*.88)+n(u*1.77)*.53;
-  vec3 green=mix(vec3(.047,.123,.103),vec3(.41,.531,.254),clamp(.39+.62*moss+.23*flecks,0.,1.));
-  vec3 rock=mix(vec3(.247,.247,.226),vec3(.717,.679,.58),clamp(.73+moss*.5+.38*flecks,0.,1.));
-  float plants=smoothstep(.47,.835,N.y+.29*moss)*smoothstep(3.,13.,pos.y+moss*7.);
+  float ridges=n(u*.29)+n(v*.58)*.52;
+  vec3 green=mix(vec3(.042,.113,.088),vec3(.329,.427,.196),clamp(.37+.37*broad+.67*moss+.17*flecks,0.,1.));
+  vec3 rock=mix(vec3(.192,.168,.153),vec3(.676,.641,.57),clamp(.65+moss*.47+.51*flecks+.34*ridges,0.,1.));
+  float plants=smoothstep(.42,.79,N.y+.25*moss)*smoothstep(2.4,9.,pos.y+moss*5.);
   vec3 c=mix(rock,green,plants);
-  vec3 sand=mix(vec3(.788,.665,.49),vec3(1.,.922,.745),smoothstep(0.,1.17,pos.y+flecks*.17));
-  sand+=vec3(.06,.08,.09)*moss+flecks*.068;
-  c=mix(c,sand,beach*(1.-smoothstep(2.52,4.06,pos.y+moss*.42)));
-  c*=.728+.32*max(dot(N,normalize(vec3(.55,.78,-.39))),0.)+.096*flecks;
-  c=mix(vec3(.856,.95,.946),c,smoothstep(.02,.56,pos.y+flecks*.19));
+  float beachSand=beach*(1.-smoothstep(2.85,4.36,pos.y+moss*.55));
+  vec3 sand=mix(vec3(.55,.476,.36),vec3(.886,.778,.612),smoothstep(-.05,.79,pos.y+flecks*.09));
+  sand+=vec3(.044,.05,.052)*moss+flecks*.043;
+
+  vec3 sun=vec3(.55,.248,-.797);
+  float direct=light*smoothstep(-.12,.77,dot(N,sun)+.11*ridges);
+  c*=vec3(.61,.683,.78)+vec3(.79,.68,.49)*direct+.088*flecks+.158*ridges;
+  c*=.81+.19*smoothstep(.14,1.64,pos.y+.43*moss);
+  // Contact shade and the taper of the light tower on the sloping ground.
+  vec2 delta=pos.xz-vec2(238.,-214.);
+  float along=clamp(dot(delta,-sun.xz),0.,52.);
+  float penumbra=length(delta+along*sun.xz);
+  c*=.99-.41*(1.-smoothstep(3.1,6.6+along*.059,penumbra));
+  c*=.75+.25*smoothstep(5.,11.,length(delta));
   float dist=distance(pos,cameraPosition);
-  c=mix(c,vec3(.659,.803,.88),1.-exp(-dist*.00065));
+  float alignment=max(0.,dot(normalize(pos-cameraPosition),sun));
+  vec3 mist=mix(vec3(.52,.68,.791),vec3(.96,.916,.805),pow(alignment,5.)*.72);
+  float humidity=exp(-pos.y*.006);
+  float canopy=n(pos.xy*.159+pos.z*vec2(.089,-.13))+.74*n(pos.xy*.301);
+  c+=(.12*canopy+.046*broad)*smoothstep(22.,64.,pos.y);
+  c*=mix(.82+.32*N.y+.25*direct,.958,beach);
+  // A dry sand gradient and moist bands parallel to the high-water mark.
+  sand*=.973+.11*broad+.12*moss+.027*sin(pos.y*14.+5.*moss);
+  c=mix(c,sand,beachSand);
+  // The viaduct lies at z=-2.5. Project the deck and the feet of the piers.
+  float shadow=1.-smoothstep(5.,9.7,abs(pos.z+2.5-(30.-pos.y)*1.52));
+  float column=length(vec2(mod(pos.x+16.,32.)-16.,(pos.z+2.5)*.74));
+  c*=1.-.31*shadow-.45*(1.-smoothstep(1.5,5.3,column));
+  float haze=1.-exp(-dist*(.00041+.00027*humidity));
+  c=mix(c,mist,haze);
+  c+=vec3(.86,.91,.89)*.057*smoothstep(620.,2400.,dist)*exp(-abs(pos.y-44.-broad*40.)*.022);
   gl_FragColor=vec4(c,1.);
  }`
-
 function shoreHeight(x,d){
  const offset=shore(x)-d,high=Math.max(0,offset-26)
- const y=.105*Math.min(offset,32)+Math.min(9,high*.139)*(.74+.2*Math.cos(x*.035)+.11*Math.sin(d*.23))
+ const y=.105*Math.min(offset,32)+Math.min(9,high*.115)*(.67+.12*Math.cos(x*.035)+.08*Math.sin(d*.23))
  return y+.1*Math.sin(x*.53+d*.09)
 }
 
 // Gridded landforms with independent slopes, coves and eroded granite edges.
-function terrain(scene,uniforms){
+function terrain(scene,uniforms,relief){
  const material=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:`
-  attribute float sand;varying vec3 pos,norm;varying float beach;
-  void main(){beach=sand;pos=position;norm=normal;
+  attribute float sand,exposure;varying vec3 pos,norm;varying float beach,light;
+  void main(){beach=sand;light=exposure;pos=position;norm=normal;
    gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,fragmentShader:stone})
  function grid(nx,ny,coords,sand){
   const g=new T.PlaneGeometry(1,1,nx,ny),p=g.attributes.position
-  for(let i=0;i<p.count;i++)p.setXYZ(i,...coords((i%(nx+1))/nx,Math.floor(i/(nx+1))/ny))
+  const light=new Float32Array(p.count)
+  for(let i=0;i<p.count;i++){
+   const [x,y,z,sun=1]=coords((i%(nx+1))/nx,Math.floor(i/(nx+1))/ny)
+   p.setXYZ(i,x,y,z);light[i]=sun
+  }
+  g.setAttribute('exposure',new T.BufferAttribute(light,1))
   g.setAttribute('sand',new T.BufferAttribute(new Float32Array(p.count).fill(sand),1))
   g.computeVertexNormals()
   const normal=g.attributes.normal
   for(let i=0;i<p.count;i++)if(normal.getY(i)<0)normal.setXYZ(i,-normal.getX(i),-normal.getY(i),-normal.getZ(i))
+  // Fully submerged triangles cannot contribute in either the main view
+  // or the mirror. Preserve the original normals at the trimmed shoreline.
+  const index=g.index.array
+  let count=0
+  for(let i=0;i<index.length;i+=3){
+   const a=index[i],b=index[i+1],c=index[i+2]
+   if(p.getY(a)<0&&p.getY(b)<0&&p.getY(c)<0)continue
+   index[count++]=a;index[count++]=b;index[count++]=c
+  }
+  if(!count){g.dispose();return}
+  g.setDrawRange(0,count)
   scene.add(new T.Mesh(g,material))
  }
  for(let chunk=-1;chunk<10;chunk++){
@@ -113,6 +188,45 @@ function terrain(scene,uniforms){
    return [x,shoreHeight(x,d),-d]
   },1)
  }
+ // Compressed south-facing relief of Nan'ao. Keep a single connected DEM
+ // and bake terrain shadows in the same coordinates as this mesh.
+ const sample=(i,j)=>2*(j*768+i)
+ const elevation=(i,j)=>relief[sample(i,j)]*1.17-1.1
+ for(let start=0;start<767;start+=96){
+  const width=Math.min(96,767-start)
+  grid(width,336,(u,v)=>{
+   const col=start+Math.round(u*width),row=Math.round(v*336)
+   return [1880+(col-216)*16.4,elevation(col,row),-234-row*8,relief[sample(col,row)+1]/255]
+  },0)
+ }
+ // Walk visible mountain faces using the actual diagonal of PlaneGeometry.
+ // Each stand follows its triangle, including the shaded side of a ridge.
+ function highland(plant,rand){
+  for(let row=1;row<176;row++)for(let col=1;col<767;col++){
+   const y=elevation(col,row),dy=elevation(col+1,row+1)
+   if(Math.max(y,dy)<3)continue
+   const b=elevation(col,row+1),a=elevation(col+1,row)
+   const density=row<112?4:3
+   for(let n=0;n<density;n++){
+    const u=(n+rand())/density,v=rand()
+    const x=1880+(col-216+u)*16.4,d=234+(row+v)*8
+    const front=u+v<1,h=front?y+(a-y)*u+(b-y)*v:dy+(b-dy)*(1-u)+(a-dy)*(1-v)
+    const sx=(front?a-y:dy-b)/16.4,sz=(front?y-b:a-dy)/8
+    if(h<4||Math.abs(sx)>1.7||sz>.5||sz< -2.1)continue
+    const thicket=.81+.14*Math.cos(x*.032+d*.091)+.14*Math.sin(x*.062-d*.021)
+    if(rand()>thicket)continue
+    const tree=(8.1+rand()*9.8)*thicket*smooth(1,14,h)
+    plant(x,d,h,tree,sx,sz,relief[sample(col,row)+1]/255)
+   }
+  }
+ }
+ function crest(x){
+  const col=Math.round(216+(x-1880)/16.4)
+  let row=90
+  for(let j=91;j<=203;j++)if(elevation(col,j)>elevation(col,row))row=j
+  return [1880+(col-216)*16.4,234+8*row,elevation(col,row)]
+ }
+ const islets=[]
  function island(cx,cd,rx,rd,h,phase=0){
   function height(x,d){
    const a=(x-cx)/rx,b=(d-cd)/rd
@@ -120,26 +234,24 @@ function terrain(scene,uniforms){
    const crest=1-ridge*ridge+.12*Math.sin(9*a+phase+3*b)+.089*Math.cos(14*b+5*a)+.055*Math.sin(21*a+19*b)+.025*Math.sin(36*a-13*b+phase)
    return h*(.95*crest+.02*Math.sin(.13*x+.06*d)+.016*Math.cos(.073*x-.15*d))
   }
-  grid(h>45?98:44,h>45?51:28,(u,v)=>{
+  islets.push({cx,cd,rx,rd,height})
+  grid(h>45?136:82,h>45?84:62,(u,v)=>{
    const x=cx+(u-.5)*2.57*rx,d=cd+(v-.5)*2.62*rd
    return [x,height(x,d),-d]
   },0)
   return height
  }
- for(const [i,x] of [-800,540,1750,3450,4900,6240,8050,9300].entries()){
-  island(x,2070+570*Math.sin(i*3.97),830+235*Math.cos(i*3),540,147+104*Math.sin(i*1.67),i*5)
- }
  const cape=island(238,215,85,105,13)
- const wind=island(1880,620,697,318,113,2.4)
- island(1120,1014,313,184,69,2)
- island(3180,1390,232,116,44,1)
+ island(1120,725,283,147,58,2)
+ island(2130,677,362,166,52,1)
  island(4650,442,404,207,78,5)
- island(5870,990,507,283,119,3.7)
+ island(5870,602,352,164,65,3.7)
  island(6800,242,223,143,39,4)
  island(7920,556,265,175,88,6)
  island(375,749,117,89,28,3)
  island(7260,838,125,74,27,2)
- return {cape,wind}
+ island(-760,1580,504,297,97,1)
+ return {cape,crest,islets,highland}
 }
 
 function landmarks(scene,heights){
@@ -153,13 +265,6 @@ function landmarks(scene,heights){
   rockPos.setXYZ(i,x+.26*y,Math.min(.52+.1*z,y+.11*Math.sin(7*x+z)),z+.28*Math.sin(x*3+y*2))
  }
  boulder.computeVertexNormals()
- const scrub=new T.IcosahedronGeometry(1,0)
- const leaves=scrub.attributes.position
- for(let i=0;i<leaves.count;i++){
-  const x=leaves.getX(i),y=leaves.getY(i),z=leaves.getZ(i)
-  leaves.setXYZ(i,x+y*.26,y*.77+z*.22,z+x*.27)
- }
- scrub.computeVertexNormals()
  const bark=new T.MeshLambertMaterial({flatShading:true})
  bark.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 wp; varying vec3 local;\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -169,7 +274,7 @@ function landmarks(scene,heights){
     vec3 p=floor(wp*12.);
     float grain=fract(sin(dot(p,vec3(.172,8.368,2.58)))*43675.238);
     float stratum=sin(7.*wp.y+.26*wp.z+2.*sin(3.*wp.x));
-    outgoingLight*=(.61+.52*grain+.1*stratum)*(.52+.65*smoothstep(-.92,.54,local.y));
+    outgoingLight*=(.74+.23*grain+.094*stratum)*(.52+.65*smoothstep(-.92,.54,local.y));
     outgoingLight*=.54+.46*smoothstep(.31,1.88,wp.y);
     #include <opaque_fragment>`)
  }
@@ -181,16 +286,22 @@ function landmarks(scene,heights){
   batches.get(g).push([matrix.matrix.clone(),new T.Color(c)])
  }
  function beacon(x,d,h){
-  const y=h(x,d),red=0xdc3e2a,cream=0xffebcd
+  const y=h(x,d),red=0xe43b21,cream=0xffebcd
   const drum=(offset,r,height,c,g=pole)=>place(g,c,x,y+offset,d,r,height,r)
   drum(-1,8,5,0x9c9689)
   drum(1.65,6.3,.61,cream)
   drum(16.7,4.89,30,red,tower)
+  drum(2.37,5.09,1.3,0xa83221)
+  drum(30.63,4.28,.36,cream)
+  drum(31.01,4.63,.38,0xb3321f)
+  drum(36.97,3.41,.19,0xd3c6b4)
   for(const i of [4,10,16,22,28]){
    const r=4.89-1.39*i/30
    for(let j=0;j<6;j++){
     const a=j*Math.PI/3
-    place(box,0x3c4846,x+r*Math.sin(a),y+i,d-r*Math.cos(a),.73,1.41,.35,0,a)
+    for(const [offset,w,h,c] of [[.02,1.12,1.81,0xeaa875],[.13,.79,1.48,0x202d34]]){
+     place(box,c,x+(r+offset)*Math.sin(a),y+i,d-(r+offset)*Math.cos(a),w,h,.24,0,a)
+    }
    }
   }
   drum(31.7,5.13,1,cream);drum(32.5,4.83,.6,red)
@@ -204,47 +315,54 @@ function landmarks(scene,heights){
    place(box,cream,x+4.51*Math.sin(a),y+33.9,d-4.51*Math.cos(a),1.21,.083,.087,0,a)
    if(j%3===0)place(box,red,x+3.32*Math.sin(a),y+35.16,d-3.32*Math.cos(a),.16,4.31,.21,0,a)
   }
+  const lens=new T.Mesh(new T.SphereGeometry(.61,12,8),new T.MeshBasicMaterial({color:0xffebae}))
+  lens.position.set(x,y+35,-d+3.18)
+  scene.add(lens)
   // Granite landing and a low service house on the promontory.
   place(box,0xf4e6c9,x+14,y+.87,d,13.2,4.8,7.8)
   place(box,0xb76342,x+14,y+3.4,d,14,.79,8.5)
   for(let j=0;j<3;j++)place(box,0x566369,x+10+j*4,y+1.27,d-3.98,1.7,1.9,.1)
   for(let i=0;i<364;i++){
    const a=random()*6.28,r=.72+random()*.41,s=.38+random()**2*6.4
-   place(boulder,random()>.55?0x806f60:0xb8a58e,x+80*r*Math.cos(a),.63,d+108*r*Math.sin(a),s,s*.86,s*1.3,random()-.51,a,random()-.42)
+   place(boulder,random()>.55?0x645953:0x988978,x+80*r*Math.cos(a),.63,d+108*r*Math.sin(a),s,s*.86,s*1.3,random()-.51,a,random()-.42)
   }
  }
  beacon(238,214,heights.cape)
- // Individual crowns clump at the edges of the island and hillside.
- for(let i=0;i<8400;i++){
-  const near=i<1200,x=near?238+(random()-.5)*158:1880+(random()-.5)*1460
-  const d=near?215+(random()-.5)*195:620-random()*350
-  const h=near?heights.cape(x,d):heights.wind(x,d)
-  if(h<(near?3:8)||near&&Math.hypot(x-238,d-214)<21)continue
-  const size=near?.87+random()*2.56:1.94+random()*6.5
-  const tint=near?[0x65733f,0x6f793a,0x687535,0x516238]:[0x3e5944,0x425f46,0x547048,0x496248]
-  place(scrub,tint[i%4],x,h+.049*size,d,size*1.31,size,size*1.27,.27,random()*3)
- }
- for(let i=0;i<3600;i++){
-  const x=random()*8400,offset=42+random()*22
-  const d=shore(x)-offset
-  if(d<15||d>165)continue
-  const size=.53+random()*1.57
-  place(scrub,i%3?0x728143:0x405e34,x,shoreHeight(x,d)+.12*size,d,size*1.6,size,size*1.22,.18,x)
+ // Scatter ridges of weathered stone along the actual waterline, using
+ // grouped boulders at the foot of the slopes instead of a continuous ring.
+ const scatter=randomStream(43102)
+ for(const {cx,cd,rx,rd,height} of heights.islets){
+  if(cd>720)continue
+  for(let j=0;j<rx*.48;j++){
+   const a=(scatter()-.5)*3.14,dx=rx*Math.sin(a),dd=-rd*Math.cos(a)
+   let low=.5,high=1.3
+   for(let k=0;k<7;k++){
+    const r=(low+high)*.5
+    if(height(cx+dx*r,cd+dd*r)>1.5)low=r
+    else high=r
+   }
+   const size=(1.1+scatter()*3.7)*(cx===238?.71:1)
+   for(let k=0;k<4;k++){
+    const x=cx+dx*low+size*(scatter()-.5)*3,d=cd+dd*low+size*(scatter()-.5)*2
+    const s=size*(.32+scatter()*.91),y=Math.max(0,height(x,d))
+    if(y>11||d<shore(x)+2)continue
+    place(boulder,k===2?0x756861:0x938b7d,x,y-.1*s,d,s,s*.93,s*1.4,.4*scatter(),a,.59*scatter())
+   }
+  }
  }
  const rotors=[]
  for(let i=0;i<9;i++){
-  const x=1370+i*123,d=600+54*Math.cos(i*2.63)
-  const y=heights.wind(x,d)
-  const c=0xf5f4ec
-  place(tower,c,x,y+26,d,1.66,62,1.66)
-  place(box,c,x,y+57,d,3.4,3,6.8)
+  const [x,d,y]=heights.crest(1120+i*176)
+  const c=0xc9c9c1
+  place(tower,c,x,y+31.5,d,2.48,75,2.48)
+  place(box,c,x,y+69,d,4.3,4,8.9)
   const rotor=new T.Group()
-  rotor.position.set(x,y+57,-d+4)
-  const blade=new T.CylinderGeometry(.14,1.15,27,8)
+  rotor.position.set(x,y+69,-d+4)
+  const blade=new T.CylinderGeometry(.18,1.69,36,8)
   const white=new T.MeshLambertMaterial({color:c})
   for(let j=0;j<3;j++){
    const m=new T.Mesh(blade,white),a=j*2.094395
-   m.position.set(-13.5*Math.sin(a),13.5*Math.cos(a),0)
+   m.position.set(-18*Math.sin(a),18*Math.cos(a),0)
    m.rotation.z=a;m.scale.z=.38
    rotor.add(m)
   }
@@ -271,31 +389,32 @@ function landmarks(scene,heights){
    place(box,0xa27e59,a+5,.68,b+4.5,.69,.47,9)
    place(pole,0x3284a0,a+4.4,.27,b,.66,.72,.66)
   }
-  place(box,0xf1e2c8,x+9,2.26,d+12,11,3.4,6)
-  place(box,i%2?0x2b80b5:0xb8452c,x+9,4.1,d+12,12,.51,7)
- }
- const craft=[]
- for(const [x,d] of [[39,258],[362,473],[915,215],[1200,334],[2310,277],[2810,205],[3550,570],[3921,214],[4150,290],[5210,153],[5420,340],[5670,347],[6210,255],[6400,450],[7100,235],[7350,187],[7650,414],[8030,247]]){
-  const boat=new T.Group()
-  boat.position.set(x,0,-d)
-  const hull=(color,x,y,z,l,h,w)=>{
-   const m=new T.Mesh(box,new T.MeshLambertMaterial({color}))
-   m.scale.set(l,h,w);m.position.set(x,y,z);boat.add(m)
-   return m
+  // Deck planks, net floats, pitched shelters and a short radio mast.
+  place(box,0x867159,x+45,.65,d+54,100,.44,.78)
+  place(box,0x867159,x-5,.65,d+27,.68,.44,54)
+  const blue=0x247997,roof=i%2?blue:0xad4936
+  const a=x+9+(i%3)*19,b=d+10
+  place(box,0x504b42,a,.65,b,17,.67,10)
+  place(box,0xc6c5ac,a,2.47,b,11,3.12,6)
+  for(const sign of [-1,1]){
+   place(box,roof,a,4.41,b+sign*1.76,12.5,.22,3.72,-sign*.249)
+   place(box,0xddd6be,a,4.12,b+sign*1.33,10.98,.61,2.81,-sign*.24)
+   for(const off of [-3.88,2.48,3.86]){
+    place(box,0x27434b,a+off,2.59,b+sign*3.04,1.21,1.47,.11)
+    place(box,0xf5eac8,a+off,1.8,b+sign*3.14,1.38,.16,.32)
+   }
+   place(box,blue,a-1.15,2.12,b+sign*3.04,1.46,2.4,.19)
+   place(pole,0x6c6357,a+sign*7,3.73,b-3.9,.087,6.5,.087)
+   place(pole,blue,a+sign*6.64,1.54,b-1.86,.62,1.27,.62)
   }
-  const blue=0x187299,red=0xc44529
-  hull(0x463d3a,0,.45,0,18,1.38,5)
-  hull(random()>.46?red:blue,0,1.48,0,18,.86,5.1)
-  hull(0xffedd0,0,1.982,0,18.5,.22,5.22)
-  hull(0xeeeade,2,3,0,5,2.3,4.23)
-  hull(0x324657,2,3.53,0,5.2,.94,4.31)
-  hull(blue,2,4.3,0,5.77,.44,4.56)
-  hull(0x63594e,1,6,0,.134,10,.134)
-  hull(red,2,10,0,2.02,1.36,.08)
-  hull(0x6b6460,-4,5,0,.143,6,.143).rotation.z=.62
-  boat.rotation.y=random()*.91-.51
-  scene.add(boat)
-  craft.push({boat,x,d})
+  for(let j=0;j<20;j++){
+   const f=x-2.8+j*5
+   place(box,j%4?0x225263:0x297f9e,f,.19,d,3.94,.65,1.02)
+   place(pole,j%3?0xd1b770:0xe67836,f,.95,d+.47,.21,.46,.21)
+  }
+  for(let j=0;j<4;j++)place(box,0x394d5a,a-4+j*1.26,4.76,b-1.42,1.18,.13,2.58,.248)
+  place(pole,0x574e43,a+4.64,5.3,b,.093,7.5,.093)
+  place(box,0xd55333,a+3.49,8.42,b,2.31,1.23,.074)
  }
  // Partition by kilometre so the GPU can skip hot spots behind the seat.
  const clusters=[]
@@ -307,7 +426,7 @@ function landmarks(scene,heights){
    buckets.get(key).push(item)
   }
   for(const [key,items] of buckets){
-  const instances=new T.InstancedMesh(g,g===boulder||g===scrub?bark:light,items.length)
+  const instances=new T.InstancedMesh(g,g===boulder?bark:light,items.length)
   items.forEach(([m,c],i)=>{instances.setMatrixAt(i,m);instances.setColorAt(i,c)})
   scene.add(instances)
   clusters.push({mesh:instances,x:key*1000+500})
@@ -316,30 +435,28 @@ function landmarks(scene,heights){
  return t=>{
   for(const group of clusters)group.mesh.visible=Math.abs(t*47-group.x)<4100
   rotors.forEach((m,i)=>m.rotation.z=i*3.15-t*(.74+i*.013))
-  craft.forEach(({boat,x,d},i)=>{
-   boat.position.set(x+18*Math.sin(t*.027+i),.24*Math.sin(t*1.91+i),-d)
-   boat.rotation.z=.04*Math.sin(t*1.4+i)
-  })
  }
 }
 
 export async function coast(scene){
- const sky=await new T.TextureLoader().loadAsync(new URL('../assets/lake/light.jpg',import.meta.url).href)
+ const [sky,canopy,raw]=await Promise.all([daylight(),woodlandData(),dataFile('coast/nanao.bin',768*337*2)])
  const rand=randomStream(1809)
  const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>rand()*256),256,256,T.RedFormat)
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
  const reflection=new T.WebGLRenderTarget(512,288)
- const uniforms={sky:{value:sky},grain:{value:grain},mirror:{value:reflection.texture},screen:{value:new T.Vector2()},clock:{value:0}}
+ const uniforms={canopy:{value:canopy},sky:{value:sky},grain:{value:grain},mirror:{value:reflection.texture},screen:{value:new T.Vector2()},clock:{value:0}}
  const shader=code=>new T.ShaderMaterial({uniforms,vertexShader:basicVertex,fragmentShader:code,side:T.DoubleSide,defines:{EAST:1}})
  const dome=new T.Mesh(new T.SphereGeometry(25000,40,25),shader(skyCode.replace('.767,.276,-.579','.55,.248,-.797')))
  dome.material.depthWrite=false;dome.renderOrder=-1;scene.add(dome)
- const land=terrain(scene,uniforms),animate=landmarks(scene,land)
+ const land=terrain(scene,uniforms,new Uint8Array(raw)),animate=landmarks(scene,land)
+ const boats=fishing(scene,uniforms),birds=flock(scene,true)
+ const forest=coastWoodland(scene,uniforms,land,shore,shoreHeight)
  const water=new T.Mesh(new T.PlaneGeometry(48000,31000),shader(ocean))
  water.rotation.x=-Math.PI/2
  water.position.set(4000,0,-11500);scene.add(water)
- scene.fog=new T.FogExp2(0xc5dbe6,.00082)
+ scene.fog=new T.FogExp2(0xc5dbe6,.00058)
  const sun=new T.DirectionalLight(0xffefd6,2.12);sun.position.set(5,7,-4)
  scene.add(sun,new T.HemisphereLight(0xf6fcff,0xb0c3d9,1.76))
  let train
@@ -351,9 +468,10 @@ export async function coast(scene){
   train?.(camera,x,external)
   dome.position.copy(camera.position)
   uniforms.clock.value=t
-  animate(t)
+  animate(t);forest(x);boats(t);birds(t)
   if(target)uniforms.screen.value.set(target.width,target.height)
   else renderer.getDrawingBufferSize(uniforms.screen.value)
+  if((camera.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)
   mirror.copy(camera)
   mirror.position.y*=-1;mirror.rotation.x*=-1
   water.visible=false

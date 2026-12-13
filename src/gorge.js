@@ -1,14 +1,14 @@
 import * as T from './three.module.min.js'
-import {groundVertex,basicVertex,skyCode,landCode,riverCode} from './gorge-shaders.js'
+import {daylight,dataFile} from './landscape-data.js'
+import {groundVertex,basicVertex,skyCode,landCode,riverCode} from './gorge-shaders.js?v=bay2'
 import {randomStream} from './random.js'
-import {woodlandData,woodland} from './forest.js'
+import {woodlandData,woodland} from './forest.js?v=bay2'
 import {outsideTrain} from './train.js'
-import {riverLife} from './river-life.js'
+import {riverLife} from './river-life.js?v=bay2'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
- const resp=await fetch('assets/'+folder+'/'+name+'.bin')
- if(!resp.ok)throw Error('地形加载失败 '+resp.status)
- const raw=await resp.arrayBuffer()
+ const file=folder+'/'+name+'.bin'
+ const raw=folder==='east'?await dataFile(file,4*nx*nd):await (await fetch('assets/'+file)).arrayBuffer()
  if(raw.byteLength!==4*nx*nd)throw Error('地形数据不完整')
  const heights=new Int16Array(raw),values=new Uint8Array(raw)
  function index(x,d){
@@ -54,7 +54,7 @@ export async function gorge(scene){
  const [land,horizon,sky,canopy]=await Promise.all([
   readGrid(folder,'valley',-3000,-60,5,3001,381),
   readGrid(folder,'horizon',-9000,east?1840:1480,20,1351,341),
-  new T.TextureLoader().loadAsync('assets/lake/light.jpg'),woodlandData()
+  daylight(),woodlandData()
  ])
  const rand=randomStream(959)
  const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>rand()*256),256,256,T.RedFormat)

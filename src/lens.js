@@ -18,8 +18,10 @@ export function lookAround(el,params,wake,play){
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}
  if(params.get('view')==='front'){yaw=neutral()-1.89;pitch=.196}
  const aisle=document.querySelector('#aisle')
- const across=()=>neutral()-(innerWidth<innerHeight?1.94:2.09)
- if(params.get('view')==='aisle'){yaw=across();pitch=.181}
+ // Show the aisle, the reader and the window beyond, even in a narrow crop.
+ const across=()=>neutral()-(innerWidth<innerHeight?2.983:2.466)
+ const aislePitch=()=>innerWidth<innerHeight?.037:.095
+ if(params.get('view')==='aisle'){yaw=across();pitch=aislePitch()}
  const eye={yaw,pitch,zoom}
  const circle=Math.PI*2
  const nearest=a=>a+circle*Math.round((eye.yaw-a)/circle)
@@ -36,6 +38,21 @@ export function lookAround(el,params,wake,play){
  const activeZoom=()=>outside?orbit.zoom:zoom
  let changed=false
  let previous=null,lastTouch=-Infinity
+ // Preserve the physical sightline across portrait / landscape rotation.
+ // Reset the baseline only for the untouched seat framing.
+ let baseline=neutral(),savedAisle=across()
+ window.addEventListener('resize',()=>{
+  const delta=neutral()-baseline
+  if(!delta)return
+  const preset=Math.abs(Math.sin((yaw-savedAisle)*.5))<.001&&zoom===1
+  const homeView=Math.abs(Math.sin(yaw*.5))<.001&&zoom===1&&pitch===0
+  const shift=preset?across()-savedAisle:homeView?0:delta
+  yaw+=shift;eye.yaw+=shift
+  if(preset)pitch=eye.pitch=aislePitch()
+  if(previous)previous.yaw+=delta
+  baseline=neutral();savedAisle=across()
+  points.clear();taps.cancel();indicate()
+ })
  function snapshot(){
   return {yaw,pitch,zoom:activeZoom(),offset:{...orbit.offset},previous}
  }
@@ -124,7 +141,7 @@ export function lookAround(el,params,wake,play){
  if(aisle)aisle.onclick=()=>{
   if(aisle.getAttribute('aria-pressed')==='true'){home();return}
   if(outside)switchView(false)
-  forget();yaw=nearest(across());pitch=.181;zoom=1;indicate();wake()
+  forget();yaw=nearest(across());pitch=aislePitch();zoom=1;indicate();wake()
  }
  document.querySelector('#view').onclick=()=>{
   if(outside){showWindow();return}
@@ -204,7 +221,7 @@ export function lookAround(el,params,wake,play){
   if(points.size<2&&performance.now()-lastTouch>720){forget();magnify(initial*e.scale,e.clientX,e.clientY)}
  })
  document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input'))return
   if(['+','=','-','0'].includes(e.key))forget()
   if(e.code==='KeyT'&&train&&!e.repeat)switchView(!outside)
   else if(e.key==='+'||e.key==='=')magnify(activeZoom()*1.25)

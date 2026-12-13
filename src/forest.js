@@ -1,9 +1,14 @@
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
+import {dataFile} from './landscape-data.js'
 
-export async function woodlandData(){
- const raw=await (await fetch('assets/wood/canopy.bin')).arrayBuffer()
- if(raw.byteLength!==4*1024*1024)throw Error('Invalid canopy data')
+let shared
+export function woodlandData(){
+ if(!shared)shared=loadTrees().catch(error=>{shared=null;throw error})
+ return shared
+}
+async function loadTrees(){
+ const raw=await dataFile('wood/canopy.bin',4*1024*1024)
  const texture=new T.DataTexture(new Uint8Array(raw),1024,1024)
  texture.generateMipmaps=true
  texture.magFilter=T.LinearFilter
@@ -12,11 +17,9 @@ export async function woodlandData(){
  return texture
 }
 
-// Contiguous forest on a separate spatial grid. Instances overlap, vary in
-// shape, and follow the actual surface normal and baked solar occlusion. The
-// raised centre and shoulders of each stand occlude neighbouring crowns.
-export function woodland(scene,land,uniforms){
+function crowns(uniforms,coastal=false){
  const mat=new T.ShaderMaterial({
+  defines:{COASTAL:coastal?1:0},
   uniforms:{atlas:uniforms.canopy,grain:uniforms.grain},
   side:T.DoubleSide,
   alphaToCoverage:true,
@@ -61,7 +64,11 @@ export function woodland(scene,land,uniforms){
     vec3 leaf=card.rgb/card.a;
     vec3 view=pos-cameraPosition;
     float dist=length(view);
-    const vec3 lightDir=vec3(.767,.276,-.579);
+    #if COASTAL
+     const vec3 lightDir=vec3(.55,.248,-.797);
+    #else
+     const vec3 lightDir=vec3(.767,.276,-.579);
+    #endif
     float diffuse=dot(lightDir,sun.xyz);
     float backlight=max(0.,dot(view/dist,lightDir));
     float slope=smoothstep(-.27,.76,diffuse)*sun.w;
@@ -86,12 +93,39 @@ export function woodland(scene,land,uniforms){
     float humidity=exp(-max(0.,pos.y-12.)*.008);
     float haze=1.-exp(-dist*(.000184+.000031*backlight+.00019*humidity));
     vec3 mist=mix(vec3(.485,.624,.73),vec3(.856,.877,.815),pow(backlight,6.));
+    #if COASTAL
+     haze=1.-exp(-dist*(.00041+.00027*humidity));
+     mist=mix(vec3(.52,.68,.791),vec3(.96,.916,.805),pow(backlight,5.)*.72);
+     c=mix(c,vec3(.15,.249,.14),.11);
+    #endif
     c=mix(c,mist,haze);
     c+=vec3(1.,.807,.49)*.049*pow(backlight,7.);
     gl_FragColor=vec4(c,smoothstep(.22,.7,card.a));
    }`
  })
  const base=new T.PlaneGeometry(1,1,2,2)
+ return function stand(roots,growth,climate){
+  const geom=new T.InstancedBufferGeometry()
+  geom.index=base.index
+  geom.setAttribute('position',base.attributes.position)
+  geom.setAttribute('uv',base.attributes.uv)
+  for(const [name,list,n] of [['root',roots,4],['growth',growth,4],['climate',climate,2]])
+   geom.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(list),n))
+  geom.instanceCount=roots.length/4
+  const limits=new T.Box3()
+  const point=new T.Vector3()
+  for(let i=0;i<roots.length;i+=4)limits.expandByPoint(point.fromArray(roots,i))
+  geom.boundingSphere=limits.expandByScalar(38).getBoundingSphere(new T.Sphere())
+  const mesh=new T.Mesh(geom,mat)
+  return new T.Mesh(geom,mat)
+ }
+}
+
+// Contiguous forest on a separate spatial grid. Instances overlap, vary in
+// shape, and follow the actual surface normal and baked solar occlusion. The
+// raised centre and shoulders of each stand occlude neighbouring crowns.
+export function woodland(scene,land,uniforms){
+ const stand=crowns(uniforms)
  const tiles=[]
  const rand=randomStream(35289)
  // Stagger the planting grid. Crown size varies slowly by stand, and
@@ -116,19 +150,61 @@ export function woodland(scene,land,uniforms){
    climate.push(land.sun(x,d),rand())
   }
   if(!roots.length)continue
-  const geom=new T.InstancedBufferGeometry()
-  geom.index=base.index
-  geom.setAttribute('position',base.attributes.position)
-  geom.setAttribute('uv',base.attributes.uv)
-  for(const [name,list,n] of [['root',roots,4],['growth',growth,4],['climate',climate,2]])
-   geom.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(list),n))
-  geom.instanceCount=roots.length/4
-  const limits=new T.Box3()
-  const point=new T.Vector3()
-  for(let i=0;i<roots.length;i+=4)limits.expandByPoint(point.fromArray(roots,i))
-  geom.boundingSphere=limits.expandByScalar(38).getBoundingSphere(new T.Sphere())
-  const mesh=new T.Mesh(geom,mat)
+  const mesh=stand(roots,growth,climate)
   scene.add(mesh);tiles.push(mesh)
  }
  return x=>{for(const tile of tiles)tile.visible=Math.abs(tile.geometry.boundingSphere.center.x-x)<2510}
+}
+
+// Only the foreground needs individual crowns. Keep the sand and exposed
+// granite clear, and use the same height functions as the actual collision mesh.
+export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight){
+ const stand=crowns(uniforms,true),rand=randomStream(17337),groups=new Map()
+ function plant(x,d,y,h,a,b,light){
+  const id=Math.floor(x/320)+':'+Math.floor(d/320)
+  if(!groups.has(id))groups.set(id,{roots:[],growth:[],climate:[]})
+  const {roots,growth,climate}=groups.get(id)
+  roots.push(x,y,-d,h)
+  growth.push(Math.floor(rand()*16),1.05+rand()*.63,a,b)
+  climate.push(light,rand())
+ }
+ for(const {cx,cd,rx,rd,height} of islets){
+  const cape=cx===238,step=cape?1.85:cd<400?3.6:5.15
+  for(let i=-rx*1.14;i<rx*1.14;i+=step)for(let j=-rd*1.16;j<rd*.8;j+=step){
+   const x=cx+i+rand()*step,d=cd+j+rand()*step
+   const y=height(x,d)
+   if(y<2.4||cape&&Math.hypot((x-cx-5)*.76,d-cd)<13)continue
+   const a=(height(x+step,d)-height(x-step,d))/(step*2)
+   const b=(height(x,d-step)-height(x,d+step))/(step*2)
+   const patch=.71+.24*Math.sin(x*.117+d*.056)+.18*Math.cos(d*.21-x*.054)
+   const density=T.MathUtils.smoothstep(y,2.5,cape?7:15)*patch
+   if(rand()>density||a*a+b*b>.96)continue
+   const h=step*(.87+rand()*1.54)*(.57+density*.52)
+   const exposure=height(x+6,d+9)-y
+   plant(x,d,y,h,a,b,.99-.8*T.MathUtils.smoothstep(exposure,1,5))
+  }
+ }
+ for(let i=-450;i<8700;i+=1.34){
+  const x=i+rand(),gap=Math.sin(x*.024)+Math.cos(x*.095)*.44
+  const d=shore(x)-34-rand()*23-5*gap
+  if(d<13||gap<-.81)continue
+  const size=(1.38+rand()*4.6)*(.94+.29*gap)
+  plant(x,d,shoreHeight(x,d),size,0,.17,.89)
+  // Keep the exposed high bank of the long eastern cove vegetated too.
+  if(d>58)for(let j=0;j<3;j++){
+   const depth=10+rand()*(d-13)
+   plant(x,depth,shoreHeight(x,depth),2+rand()*4,0,.12,.75)
+  }
+  if(gap>.08){
+   const depth=d-5.5*rand()
+   plant(x+1,depth,shoreHeight(x+1,depth),.93*size,0,.14,.76)
+  }
+ }
+ highland(plant,rand)
+ const trees=[]
+ for(const {roots,growth,climate} of groups.values()){
+  const mesh=stand(roots,growth,climate)
+  scene.add(mesh);trees.push(mesh)
+ }
+ return x=>{for(const m of trees)m.visible=Math.abs(m.geometry.boundingSphere.center.x-x)<2490}
 }

@@ -53,6 +53,11 @@ def relief(x,d,step):
     band+=37*np.exp(-(x/320)**2)+88*np.exp(-((x-3610)/385)**2)
     band*=1-.94*fade((x-850)/360)*(1-fade((x-2280)/250))
     band*=1-.85*fade((x-4200)/260)
+    # The stone bridge runs from (666,52) to (781,245). Span all nine
+    # arches, leaving both approaches on the banks and easing out upstream.
+    bend=fade((x-401)/240)*(1-fade((x-805)/235))
+    centre+=(148.6+4*np.sin((x-720)/57)-centre)*bend
+    band+=(90-band)*bend
     bank=np.abs(d-centre)-band+fb(x,d,70,5,5)*np.minimum(band*.14,6)
     river=baseline*fade((bank+4)/21)-3.5*(1-fade((bank+12)/17))
     valley=np.minimum(valley,river+np.maximum(0,k*high))

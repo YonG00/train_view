@@ -1,4 +1,4 @@
-import {saloon} from './saloon.js?v=coast1'
+import {saloon} from './saloon.js?v=bay2'
 import * as T from './three.module.min.js'
 
 
@@ -119,7 +119,7 @@ export function coach(scene,otherSide,portrait){
  const carpet=finish(0x555766,3),base=finish(0x343a40)
  const updateDisplay=saloon(scene,{blue,cloth,ivory,grey,dark,shell,trim,steel,base,carpet,finish},windowParts,otherSide,portrait)
  // Thin, angle-dependent internal reflection from the opposite side.
- put(new T.PlaneGeometry(1.66,.72),new T.ShaderMaterial({
+ const pane=put(new T.PlaneGeometry(1.66,.72),new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms:{shift:daylight},
   vertexShader:`varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 p;
@@ -137,19 +137,23 @@ export function coach(scene,otherSide,portrait){
    vec2 border=abs(vec2(mod(opposite.x+.78,2.04)-1.02,opposite.y))-vec2(.52,.163);
    float pane=1.-smoothstep(.09,.19,length(max(border,0.)));
    float coat=.018+.052*pow(1.+ray.z,2.);
+   vec2 edge=abs(vec2((p.x-.24)/1.17,p.y))-vec2(.518,.173);
+   float gasket=smoothstep(.06,.142,length(max(edge,0.)));
    float rim=smoothstep(.31,.69,p.x);
-   float glare=(.013*pane+.057*lamp+.035*rim)*(1.-.57*shift);
-   gl_FragColor=vec4(mix(vec3(.54,.75,.807),vec3(1.,.947,.789),clamp(glare*14.,0.,1.)),coat+glare);
+   float glare=(.022*pane+.084*lamp+.034*rim)*(1.-.57*shift);
+   vec3 reflection=mix(vec3(.54,.75,.807),vec3(1.,.947,.789),clamp(glare*12.,0.,1.));
+   gl_FragColor=vec4(mix(reflection,vec3(.055,.092,.123),gasket),coat+glare+.29*gasket);
   }`
  }),.24,0,-.47)
+ pane.layers.enable(1)
  scene.add(new T.HemisphereLight(0xfffaff,0x838090,1.46))
  const bounce=new T.PointLight(0xe2eeff,1.05,2.5)
  bounce.position.set(.03,.104,-.568);scene.add(bounce)
  const sunlight=new T.DirectionalLight(0xfff3e4,.8)
  sunlight.position.set(2,4,-3)
  scene.add(sunlight)
- return (t,id)=>{
-  updateDisplay(t,id)
+ return (t,id,glassOnly=false)=>{
+  if(!glassOnly)updateDisplay(t,id)
   const x=(t*47+5)%68-34
   daylight.value=.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5)
  }

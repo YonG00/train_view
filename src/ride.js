@@ -1,8 +1,22 @@
 import * as T from './three.module.min.js'
-import {gorge} from './gorge.js?v=coast1'
-import {halfView} from './lens.js?v=coast1'
+import {gorge} from './gorge.js?v=bay2'
+import {halfView} from './lens.js?v=bay2'
 import {loadPortrait} from './travellers.js?v=coast1'
-import {coach} from './coach.js?v=coast1'
+import {coach} from './coach.js?v=bay2'
+
+// The camera stays at the seat. If all four corners project inside a
+// conservative rectangle on the glass, no seat, blind or trim can be seen.
+const corner=new T.Vector3()
+export function glassFillsView(eye){
+ for(let i=0;i<4;i++){
+  corner.set(i&1?1:-1,i&2?1:-1,.5).unproject(eye).sub(eye.position)
+  if(corner.z>=0)return false
+  const s=-.47/corner.z
+  const x=corner.x*s,y=eye.position.y+corner.y*s
+  if(x<-.21||x>.53||y<-.24||y>.26)return false
+ }
+ return true
+}
 
 export async function createRide(canvas,initial='east'){
  const cam=new T.PerspectiveCamera(56,1,2,35000)
@@ -55,7 +69,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    const scene=new T.Scene()
    const render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=coast1')).coast(scene)
+    :id==='coast'?await (await import('./coast.js?v=bay2')).coast(scene)
     :await gorge(scene)
    routes.set(id,render)
   }
@@ -89,7 +103,9 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   eye.position.set(0,.137,0)
   eye.updateMatrixWorld()
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
-  updateLight(time,selected)
+  const glassOnly=zoom>1&&glassFillsView(eye)
+  eye.layers.set(glassOnly?1:0)
+  updateLight(time,selected,glassOnly)
   // Project a reverse traversal of the same 3D valley through the far windows.
   // The opposite gaze and direction of travel both reverse. Never pay for an
   // additional terrain pass when those windows are outside the field of view.

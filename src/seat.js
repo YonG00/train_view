@@ -1,6 +1,6 @@
 import {trainSound} from './soundscape.js?v=coast1'
-import {lookAround} from './lens.js?v=coast1'
-import {createRide} from './ride.js?v=coast1'
+import {lookAround} from './lens.js?v=bay2'
+import {createRide} from './ride.js?v=bay2'
 import {endTime,journeyMenu} from './stations.js?v=coast1'
 import {announcer,reminderBetween} from './announcer.js?v=coast1'
 
@@ -16,6 +16,34 @@ let running=false,enabled=!!reminder,sound,blocked=false,last=performance.now(),
 let timer,checkAudio,elapsed=0
 let selected=mark&&params.get('scene')==='coast'?'coast':'east'
 mark?.(selected)
+const seek=$('#seek'),position=$('#position')
+const timestamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+let seeking=false
+function updatePosition(){
+ if(!seek)return
+ const label=timestamp(time)+' / '+timestamp(endTime)
+ if(!seeking)seek.value=time
+ if(position.textContent===label)return
+ position.textContent=label
+ seek.setAttribute('aria-valuetext',label)
+}
+if(seek){
+ seek.disabled=true
+ seek.max=endTime
+ updatePosition()
+ // Seeking only moves the landscape clock. Audio cues use elapsed play time,
+ // so going back to a view does not repeat a chime or a welcome.
+ seek.onpointerdown=e=>{
+  seeking=true;seek.setPointerCapture(e.pointerId)
+ }
+ seek.onpointerup=seek.onlostpointercapture=seek.onpointercancel=()=>{seeking=false;last=performance.now()}
+ seek.oninput=()=>{
+  time=Number(seek.value);dirty=true
+  updatePosition()
+  if(time>=endTime&&running){running=false;quiet();controls()}
+  else if(!running)controls()
+ }
+}
 function quiet(){speech.cancel();sound?.silence()}
 if(reminder){
  try{reminder.checked=localStorage.getItem('train-reminders')!=='off'}catch{}
@@ -101,7 +129,7 @@ const lens=lookAround(el,params,wake,play)
 $('#start').onclick=$('#pause').onclick=play
 window.onpointermove=window.onpointerdown=wake
 if(route){
- route.ontoggle=wake
+ route.ontoggle=()=>{updatePosition();wake()}
  document.addEventListener('pointerdown',e=>{if(!route.contains(e.target))route.open=false})
  document.addEventListener('keydown',e=>{if(e.key==='Escape')route.open=false})
  route.addEventListener('click',async e=>{
@@ -135,21 +163,23 @@ function frame(now){
  requestAnimationFrame(frame)
  const dt=Math.max(0,Math.min(.12,(now-last)/1000));last=now
  const changing=lens.step(dt)
- if(!running&&!dirty&&!changing)return
+ if((!running||seeking)&&!dirty&&!changing)return
  dirty=false
  const {yaw,pitch,zoom}=lens.eye
- if(running&&!document.hidden){
+ if(running&&!seeking&&!document.hidden){
   const prompt=reminderBetween(elapsed,elapsed+dt)
   elapsed+=dt
   time=Math.min(endTime,time+dt)
   if(time>=endTime){running=false;quiet();controls()}
   else if(enabled&&reminder?.checked&&prompt)audio(()=>speech.say(prompt))
  }
+ if(route?.open)updatePosition()
  if(enabled&&running)sound?.move(time,yaw)
- ride.render(time,yaw,pitch,running,zoom,lens.exterior())
+ ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior())
  if(caption&&$('#start').disabled){
   caption.textContent=time>=endTime?'从头播放':'开始旅程'
   $('#start').disabled=false
+  if(seek)seek.disabled=false
  }
 }
 requestAnimationFrame(frame)

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ruralEdges} from './countryside.js'
+import {ruralEdges} from './countryside.js?v=bay2'
 import {towns} from './town.js'
 import {crossing} from './crossing.js'
 import {vegetation} from './grove.js'
@@ -91,22 +91,56 @@ function stoneBridge(scene,box){
  shape.lineTo(12.5,10.1);shape.lineTo(-12.5,10.1);shape.closePath()
  const geo=new T.ExtrudeGeometry(shape,{depth:5.9,bevelEnabled:false,curveSegments:24})
  geo.translate(0,0,-2.95)
- const mat=new T.MeshLambertMaterial({color:0xb9ab91})
- const angle=1.035
- function part(t,y,w,h,l,col,side=0){
-  box(666+Math.cos(angle)*t+Math.sin(angle)*side,y,52+Math.sin(angle)*t-Math.cos(angle)*side,w,h,l,col,0,angle)
+ const mat=new T.MeshLambertMaterial({color:0xafa388})
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 local;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    local=position;
+    #include <project_vertex>`)
+  shader.fragmentShader='varying vec3 local;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 brick=vec2(local.x*.93+mod(floor(local.y*2.4),2.)*.45,local.y*2.4);
+    float stone=fract(sin(dot(floor(brick),vec2(51.71,13.61)))*5772.54);
+    float face=smoothstep(2.84,2.95,abs(local.z));
+    outgoingLight*=(.77+.27*stone)*(.46+.54*face)*(.42+.58*smoothstep(.5,7.4,local.y));
+    #include <opaque_fragment>`)
  }
+ const angle=1.035
+ function part(t,y,w,h,l,col,side=0,tilt=0){
+  box(666+Math.cos(angle)*t+Math.sin(angle)*side,y,52+Math.sin(angle)*t-Math.cos(angle)*side,w,h,l,col,tilt,angle)
+ }
+ // Split the arch ring along the same cubic used by the opening.
+ const arch=u=>{
+  const v=1-u
+  return [11.45*(u*u*u-v*v*v)+30*u*v*(u-v),.7+30.78*u*v]
+ }
+ const stones=[0xa29880,0xc1b59e,0x8a806e,0xb3a68e,0x9a917f]
  for(let j=0;j<span;j++){
   const mesh=new T.Mesh(geo,mat)
   const t=(j+.5)*length
   mesh.rotation.y=angle;mesh.position.set(666+Math.cos(angle)*t,0,-52-Math.sin(angle)*t)
   scene.add(mesh)
-  part(j*length,1.95,2.5,7.8,6.72,0x837d71)
+  part(j*length,1.44,2.5,6.38,6.72,0x837d71)
+  part(j*length,.36,3.04,1.34,7.31,0x635f54)
+  part(j*length,4.53,2.81,.42,7.1,0xa09780)
+  for(let k=0;k<21;k++){
+   const [a,b]=arch(k/21),[x,y]=arch((k+1)/21)
+   const w=Math.hypot(x-a,y-b),tilt=Math.atan2(y-b,x-a)
+   const mid=t+(a+x)*.5-.32*Math.sin(tilt)
+   for(const side of [-3,3])part(mid,(b+y)*.5+.32*Math.cos(tilt),w+.03,k===10?.95:.67,
+      .23,stones[(k+j*3)%5],side,tilt)
+  }
   for(let a=0;a<5;a++)for(const side of [-3,3])part(j*length+5*a,10.8,.26,1.12,.34,0xc2b9a7,side)
  }
  part(length*span/2,10.13,length*span,.52,6.38,0x685f52)
  for(const side of [-3,3])part(length*span/2,11.35,length*span,.24,.31,0xb6ad97,side)
- for(const t of [-14,span*length+14])part(t,4.3,28,12,6.5,0x8d8574)
+ for(const sign of [-1,1]){
+  const t=sign===-1?0:length*span
+  part(t,3.8,3.6,12.6,7.1,0x958e7e)
+  for(let k=0;k<12;k++){
+   const h=10.3-.57*(k+.5)
+   part(t+sign*(2*k+1),h*.5,2.12,h,6.46,0x8d8574)
+  }
+  part(t+sign*12,6.9,25,.42,6.63,0x706659,0,-sign*.278)
+ }
 }
 
 export function riverLife(scene,height,uniforms,east){
