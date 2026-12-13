@@ -1,4 +1,4 @@
-import {trainSound} from './soundscape.js?v=coast1'
+import {travelSound} from './soundscape.js?v=audio1'
 import {lookAround} from './lens.js?v=bay2'
 import {createRide} from './ride.js?v=bay2'
 import {endTime,journeyMenu} from './stations.js?v=coast1'
@@ -12,7 +12,7 @@ const reminder=$('#reminders input'),speech=announcer()
 const mark=reminder?journeyMenu($('#journeys')):null
 const params=new URLSearchParams(location.search)
 let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
-let running=false,enabled=!!reminder,sound,blocked=false,last=performance.now(),dirty=true
+let running=false,sound,blocked=false,last=performance.now(),dirty=true
 let timer,checkAudio,elapsed=0
 let selected=mark&&params.get('scene')==='coast'?'coast':'east'
 mark?.(selected)
@@ -54,49 +54,113 @@ if(reminder){
 }
 function wake(){
  document.body.classList.remove('idle');clearTimeout(timer)
- if(running&&!route?.open)timer=setTimeout(()=>document.body.classList.add('idle'),3600)
+ if(running&&!route?.open&&(!menu||menu.hidden))timer=setTimeout(()=>document.body.classList.add('idle'),3600)
 }
 const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
+const menu=$('#soundMenu')
+const soundNames={train:'列车声',nature:'自然声',mute:'静音'}
+const soundIcons={
+ train:'M3 9h4l5-4v14l-5-4H3Z M16 8q4 4 0 8M19 5q7 7 0 14',
+ nature:'M3 18c1-4 6-8 11-10M6 14C2 4 13 6 20 3c0 12-5 18-13 13',
+ mute:'M3 9h4l5-4v14l-5-4H3Z M16 10l5 5m0-5-5 5'
+}
+let mode=menu?'train':'mute'
+if(menu){
+ let saved
+ try{saved=localStorage.getItem('train-audio-mode')}catch{}
+ const requested=params.get('sound')
+ for(const choice of [saved,requested])if(Object.keys(soundNames).includes(choice))mode=choice
+}
 function soundLabel(){
- const on=enabled&&!blocked
- soundButton.innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(on?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5'))+
-   (reminder?'<span>'+(blocked?'重试声音':on?'声音开':'声音关')+'</span>':'')
- soundButton.title=blocked?'轻触重试声音':on?'关闭声音':'开启声音'
- soundButton.setAttribute('aria-pressed',String(on))
+ const label=blocked?'重试声音':soundNames[mode]
+ soundButton.innerHTML=icon(soundIcons[blocked?'mute':mode])+(menu?'<span>'+label+'</span>':'')
+ soundButton.title=blocked?'轻触重试声音':menu?label+'，选择声音':mode==='mute'?'开启声音':'关闭声音'
  soundButton.setAttribute('aria-label',soundButton.title)
+ soundButton.dataset.mode=blocked?'mute':mode
+ if(!menu)return
+ for(const b of menu.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+ $('#natureDetail').textContent=selected==='coast'?'海风 · 潮声':'流水 · 林风 · 虫鸣'
+ reminder.disabled=mode!=='train'
+ $('#reminderNote').hidden=!reminder.disabled
 }
 function audio(chime=null){
- const audible=enabled&&!document.hidden
- const fail=()=>{blocked=enabled;soundLabel()}
+ clearTimeout(checkAudio)
+ const audible=running&&mode!=='mute'&&!document.hidden
+ const fail=()=>{
+  if(running&&mode!=='mute'&&!document.hidden&&sound?.state!=='running'){
+   blocked=true;soundLabel()
+  }
+ }
+ if(!audible||mode!=='train')quiet()
  try{
-  if(audible&&(running||chime)&&!sound){
-   sound=trainSound()
+  if(audible&&!sound){
+   sound=travelSound()
    sound.onstate(()=>{
     if(sound.state==='running')blocked=false
-    else if(running&&enabled&&!document.hidden)blocked=true
+    else if(running&&mode!=='mute'&&!document.hidden)blocked=true
     soundLabel()
    })
   }
-  clearTimeout(checkAudio)
-  sound?.enable(audible&&running)?.catch(fail)
-  if(audible&&(running||chime)&&sound){
-   checkAudio=setTimeout(()=>{if(sound.state!=='running')fail()},1400)
-  }
-  if(!audible)quiet()
-  else if(chime)sound?.chime(chime)?.catch(fail)
+  sound?.select(audible?mode:'mute',selected,time)?.catch(fail)
+  if(audible)checkAudio=setTimeout(fail,1400)
+  else blocked=false
+  if(audible&&mode==='train'&&chime)sound.chime(chime).catch(fail)
  }catch{fail()}
  soundLabel()
 }
-soundLabel()
-soundButton.onclick=()=>{
- enabled=blocked||!enabled;blocked=false
+function showSounds(open){
+ if(!menu)return
+ menu.hidden=!open
+ soundButton.setAttribute('aria-expanded',String(open))
+ if(open){
+  if(route)route.open=false
+  menu.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+ }
+ wake()
+}
+function chooseMode(next){
+ mode=next;blocked=false
+ if(menu){
+  try{localStorage.setItem('train-audio-mode',mode)}catch{}
+  if(params.has('sound')){
+   const url=new URL(location.href)
+   params.delete('sound')
+   url.searchParams.delete('sound')
+   history.replaceState(null,'',url)
+  }
+  showSounds(false)
+  soundButton.focus({preventScroll:true})
+ }
  audio()
 }
-// Resume a suspended/interrupted output on the next real touch as well as on return.
+soundLabel()
+soundButton.onclick=()=>{
+ if(blocked){blocked=false;audio();if(!menu)return}
+ if(menu)showSounds(menu.hidden)
+ else chooseMode(mode==='mute'?'train':'mute')
+}
+if(menu){
+ menu.onclick=e=>{
+  const choice=e.target.closest('[data-mode]')
+  if(choice)chooseMode(choice.dataset.mode)
+ }
+ document.addEventListener('keydown',e=>{
+  if(!menu.hidden&&e.key==='Escape'){
+   showSounds(false)
+   soundButton.focus({preventScroll:true})
+  }
+ })
+ document.addEventListener('focusin',e=>{
+  if(!menu.hidden&&!menu.contains(e.target)&&!soundButton.contains(e.target))showSounds(false)
+ })
+}
+// Resume interrupted output on a real gesture or when the page returns.
 document.addEventListener('visibilitychange',()=>{last=performance.now();audio()})
 window.addEventListener('pageshow',()=>{last=performance.now();audio()})
 document.addEventListener('pointerdown',e=>{
- if(!soundButton.contains(e.target)&&running&&enabled&&sound?.state!=='running')audio()
+ if(soundButton.contains(e.target)||menu?.contains(e.target))return
+ if(menu&&!menu.hidden)showSounds(false)
+ if(running&&mode!=='mute'&&sound?.state!=='running')audio()
 })
 $('#full').innerHTML=icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
@@ -171,10 +235,10 @@ function frame(now){
   elapsed+=dt
   time=Math.min(endTime,time+dt)
   if(time>=endTime){running=false;quiet();controls()}
-  else if(enabled&&reminder?.checked&&prompt)audio(()=>speech.say(prompt))
+  else if(mode==='train'&&reminder?.checked&&prompt)audio(()=>speech.say(prompt))
  }
  if(route?.open)updatePosition()
- if(enabled&&running)sound?.move(time,yaw)
+ if(mode!=='mute'&&running)sound?.move(selected,time,yaw)
  ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior())
  if(caption&&$('#start').disabled){
   caption.textContent=time>=endTime?'从头播放':'开始旅程'

@@ -29,7 +29,11 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。用南澳岛高程制作远处山脊。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
 
-点「开始旅程」后，行车底声、轮轨声和气流声混合播放。右下角控制总声音。左上角菜单可单独关闭双语乘车提醒，浏览器允许时会保存偏好。按实际播放时间计算，第 18 秒欢迎乘车，第 108 秒提醒手机静音。切换线路不会重播欢迎词。暂停、退到后台或关闭提醒会取消正在播的提示。重新开始完整旅程后再计时。
+右下角可选「列车声」「自然声」「静音」。首次默认列车声。浏览器允许时会保存手动选择。链接参数 `sound=nature`、`sound=train` 或 `sound=mute` 可以指定打开时的声音模式。开始播放需用户点击。
+
+自然声模式下关闭列车声、提示铃和双语提醒。粤东河畔以流水为主，进入山林后树叶和鸟声渐强，田野里加入轻微的蝉鸣。海岸沿线用海风、碎浪和港湾水声过渡。相邻景点在切换时间前后各 5 秒内平滑过渡。拖动进度条或换线路会跳转到对应的声音组合。各段录音按线路加载，下载前先播放轻风。
+
+列车声模式下混合播放行车底声、轮轨声和气流声。左上角菜单可单独关闭双语乘车提醒。按实际播放时间计算，第 18 秒欢迎乘车，第 108 秒提醒手机静音。切换线路不会重播欢迎词。暂停、退到后台或关闭提醒会取消正在播的提示。重新开始完整旅程后再计时。
 
 行车底声和提示铃使用 G80 车内实录改编。中英文由设备语音引擎分段朗读，缺少对应语音时跳过该语言。若看到「重试声音」，请轻触该按钮。18 秒独立预览保持静音。详见[车内声音与人物素材](notices/coach-assets.md)。
 
@@ -78,7 +82,8 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | src/gorge.js、src/gorge-shaders.js | 分块地形、空气透视、稻田、水波与反射相机 |
 | src/grove.js、src/town.js、src/countryside.js | 树木和投影、村镇建筑、乡间道路、电杆和飞鸟 |
 | src/river-life.js、src/crossing.js | 小船、拱桥与跨江列车 |
-| src/soundscape.js | Web Audio 行车声、立体声气流、交会起伏和提示铃。替换 assets/audio/ 下的同名文件即可更新声音，行车声需能平滑循环。 |
+| src/soundscape.js | Web Audio 声音模式、行车声、立体声气流、交会起伏和提示铃。 |
+| src/nature.js、tools/build_ambience.py | 自然声混音、录音循环和音量渐变。更改景点数量或顺序时同步调整 mixes。详见[自然声录音与处理](notices/nature.md)。 |
 | tools/build_east.py、tools/build_valley.py、tools/dem/ | 离线地形生成工具与原始高程切片。网页直接使用 assets/east/ 内已构建的文件。 |
 | preview.html、src/preview.jsx、src/preview.bundle.js | Remotion 镜头预览，主体验不加载播放器 |
 

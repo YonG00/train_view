@@ -174,7 +174,12 @@ test('a new cue replaces the old voice, mute cancels it and missing voices are s
 test('a cancelled bell never speaks over a new view and the three moving loops stay live',async()=>{
  const originalFetch=globalThis.fetch
  const started=[],heard=[],gains=[]
- const param=()=>({value:0,setTargetAtTime(v){this.value=v}})
+ const param=()=>({
+  value:0,cancelScheduledValues(){},
+  setValueAtTime(v){this.value=v},
+  linearRampToValueAtTime(v){this.value=v},
+  setTargetAtTime(v){this.value=v}
+ })
  const connect=node=>node
  class Audio{
   state='running'
@@ -195,9 +200,9 @@ test('a cancelled bell never speaks over a new view and the three moving loops s
  globalThis.window={AudioContext:Audio}
  globalThis.fetch=async url=>new Response(await readFile(url))
  try{
-  const {trainSound}=await import('../src/soundscape.js')
-  const sound=trainSound()
-  sound.enable(true)
+  const {travelSound}=await import('../src/soundscape.js')
+  const sound=travelSound()
+  sound.select('train','east',0)
   const first=sound.chime(()=>heard.push('old'))
   sound.silence()
   await first
@@ -209,10 +214,10 @@ test('a cancelled bell never speaks over a new view and the three moving loops s
   const third=started.filter(s=>!s.loop).at(-1)
   third.onended()
   assert.deepEqual(heard,['new'])
-  sound.enable(false)
-  assert.equal(gains[1].value,0)
-  sound.enable(true)
-  assert.ok(gains[1].value>0)
+  sound.select('mute','east',0)
+  assert.equal(gains[0].value,0)
+  sound.select('train','east',0)
+  assert.ok(gains[0].value>0)
   for(let i=0;i<50&&started.filter(s=>s.loop).length<3;i++)await new Promise(r=>setTimeout(r,10))
   const loops=started.filter(s=>s.loop&&!s.stopped)
   assert.equal(loops.length,3)

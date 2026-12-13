@@ -6,7 +6,7 @@ button{background-color:#18272e75}
 #sound,#aisle{position:fixed;z-index:3;bottom:var(--edge);font-size:14px;font-weight:500;padding:0 15px;letter-spacing:.04em;gap:7px;white-space:nowrap;min-height:44px;border-radius:28px;background:#12232c94;transition:opacity .45s,background .2s}
 #aisle{left:var(--left)}
 #sound{right:var(--right)}
-#aisle[aria-pressed=true],#sound[aria-pressed=true]{background:#fcfbf0ef;color:#142a2b}
+#aisle[aria-pressed=true],#sound:not([data-mode=mute]){background:#fcfbf0ef;color:#142a2b}
 .idle #aisle,.idle #sound{opacity:0;visibility:hidden}
 #route section{width:min(252px,89vw);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));background:#0e1e26e6;padding:7px}
 #journeys{display:block}
@@ -37,9 +37,18 @@ button{background-color:#18272e75}
 }
 /* Keep a low-profile way to restore muted audio on touch screens. */
 @media(pointer:coarse){
- .idle #sound[aria-pressed=false]{opacity:.74;visibility:visible;pointer-events:auto}
+ .idle #sound[data-mode=mute]{opacity:.74;visibility:visible;pointer-events:auto}
 }
 @media(max-width:360px){#sound,#aisle{font-size:12px}#sound svg{width:15px}}
 #scrub{display:grid;grid-template-columns:1fr auto;font-size:12px;padding:12px 11px 0;border-top:1px solid #ffffff25;margin-top:6px;align-items:center}
 #seek{grid-column:1/-1;width:100%;height:32px;margin:2px 0 0;accent-color:#ffe1a4;cursor:pointer;touch-action:none}
 #scrub+#reminders{margin-top:0}
+#soundMenu{position:fixed;z-index:6;right:var(--right);bottom:calc(var(--edge) + 54px);width:192px;max-height:calc(100dvh - var(--edge) - 65px);overflow:auto;padding:6px;border:1px solid #ffffff30;border-radius:18px;background:#0e1e26e6;backdrop-filter:blur(18px);box-shadow:0 8px 30px #0d19252b}
+#soundMenu button{display:grid;grid-template-columns:1fr auto;gap:2px;padding:9px 13px;text-align:left;min-height:44px;height:auto;letter-spacing:.07em}
+#soundMenu small{grid-area:2/1;font-size:12px;opacity:.75}
+#soundMenu [aria-pressed=true]{background:#ffffff21}
+#soundMenu [aria-pressed=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
+#soundMenu button:last-child{margin-top:3px}
+#reminderNote{font-size:11px;margin-left:8px;opacity:.68}
+#reminders:has(:disabled){opacity:.65;cursor:default}
+#reminders input:disabled{cursor:default;background:#ffffff29}

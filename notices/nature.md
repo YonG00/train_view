@@ -1,0 +1,22 @@
+# 自然声录音与处理
+
+自然声使用以下公开的环境录音和浏览器本地合成的立体声风声。录音根据画面选配，并非在模拟线路上采集。录音作者与本项目无隶属关系。
+
+| 网页音频 | 录音、作者与许可 | 原文件在构建目录中的名称 | 选段 |
+| --- | --- | --- | --- |
+| [海浪](../assets/audio/tide.mp3) | Luftrum 的 [Oceanwavescrushing](https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg)，[原作页面](https://freesound.org/people/Luftrum/sounds/48412/)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [waves.ogg](https://upload.wikimedia.org/wikipedia/commons/f/f1/Oceanwavescrushing.ogg) | 第 10 至 50 秒 |
+| [流水](../assets/audio/stream.mp3) | stephan 的 [Welling rivulet in the woods](https://commons.wikimedia.org/wiki/File:Welling_rivulet_in_the_woods.ogg)，PDSounds，作者已将作品放入公有领域 | [river.ogg](https://upload.wikimedia.org/wikipedia/commons/a/a4/Welling_rivulet_in_the_woods.ogg) | 第 0.25 至 10.25 秒 |
+| [林间风声与鸟鸣](../assets/audio/grove.mp3) | nille 的 [20090610 0 ambience](https://commons.wikimedia.org/wiki/File:20090610_0_ambience.ogg)，PDSounds，作者已将作品放入公有领域 | [forest.ogg](https://upload.wikimedia.org/wikipedia/commons/0/0a/20090610_0_ambience.ogg) | 第 10 至 42 秒 |
+| [蝉鸣](../assets/audio/summer.mp3) | Ngguls 的 [蝉鸣](https://commons.wikimedia.org/wiki/File:蝉鸣.ogg)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [field.ogg](https://upload.wikimedia.org/wikipedia/commons/9/90/%E8%9D%89%E9%B8%A3.ogg) | 第 8 至 20 秒 |
+
+四段音频都经过截取、滤波、动态控制、音量调整、首尾交叉淡化和 MP3 编码。网页按场景改变各轨的音量，略微降低播放速率。海浪录音的原作者注明现场有极远处的船只。再分发浪声及其改编版本时，请保留作者、原作链接、许可与改动说明。
+
+## 更换与重建
+
+网页直接读取已打包的音频，部署时无需下载原录音。要重新生成，请把表中的原文件按所列名称保存在同一目录，在项目根目录运行以下命令。需要 NumPy 和带 libmp3lame 的 FFmpeg。
+
+```sh
+python3 tools/build_ambience.py /path/to/recordings
+```
+
+修改 `tools/build_ambience.py` 中的选段后，同步调整 `src/nature.js` 的循环周期。MP3 两端分别预留 0.25 秒连续信号，播放时取中间的完整周期，避开编解码带来的空白。更换素材时请同步更新署名和许可。
