@@ -1,7 +1,8 @@
 import * as T from './three.module.min.js'
-import {gorge} from './gorge.js?v=stations2'
-import {halfView} from './lens.js?v=stations2'
-import {coach} from './coach.js?v=stations2'
+import {gorge} from './gorge.js?v=blue1'
+import {halfView} from './lens.js?v=blue1'
+import {loadPortrait} from './travellers.js?v=blue1'
+import {coach} from './coach.js?v=blue1'
 
 export async function createRide(canvas){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,2,35000)
@@ -10,10 +11,10 @@ export async function createRide(canvas){
  const inner=new T.Scene(),eye=new T.PerspectiveCamera(56,1,.01,24)
  const across=new T.WebGLRenderTarget(1,1)
  const back=new T.PerspectiveCamera()
- const updateLight=coach(inner,across.texture)
+ const portrait=loadPortrait().catch(()=>null)
  const frustum=new T.Frustum(),clip=new T.Matrix4()
  const openings=z=>new T.Box3(new T.Vector3(-10,-.34,z-.03),new T.Vector3(10,.34,z+.03))
- const left=openings(-.461),right=openings(2.76)
+ const left=openings(-.461),right=openings(2.86)
 // Rail-side objects occupy a separate near pass. Integrate the post silhouettes
 // over a short shutter interval so that fast movement remains easy on the eyes.
 const rail=new T.Scene()
@@ -50,6 +51,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
 const draw=plateau ? await (await import('./lake.js')).mountains(scene)
  :fields ? await (await import('./lingnan.js')).lingnan(scene) :await gorge(scene)
 
+ const updateLight=coach(inner,across.texture,await portrait)
  function resize(w,h){
   chase.aspect=cam.aspect=eye.aspect=w/h
   cam.fov=eye.fov=halfView(cam.aspect)*360/Math.PI
@@ -72,7 +74,7 @@ const draw=plateau ? await (await import('./lake.js')).mountains(scene)
   cam.position.set(dist-3070,120,-200)
   cam.rotation.set(tilt+sway/zoom,gaze+.005*Math.sin(time*.35)/zoom,0,'YXZ')
   eye.rotation.copy(cam.rotation)
-  eye.position.set(0,0,0)
+  eye.position.set(0,.137,0)
   eye.updateMatrixWorld()
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
   updateLight(time)

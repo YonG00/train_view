@@ -1,8 +1,8 @@
-import {trainSound} from './soundscape.js?v=stations2'
-import {lookAround} from './lens.js?v=stations2'
-import {createRide} from './ride.js?v=stations2'
-import {endTime,stationAt,stationMenu,stops,notice} from './stations.js'
-import {announcer} from './announcer.js'
+import {trainSound} from './soundscape.js?v=blue1'
+import {lookAround} from './lens.js?v=blue1'
+import {createRide} from './ride.js?v=blue1'
+import {endTime,stationAt,stationMenu,stops,notice} from './stations.js?v=blue1'
+import {announcer} from './announcer.js?v=blue1'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
@@ -28,7 +28,7 @@ function soundLabel(){
  soundButton.setAttribute('aria-pressed',String(on))
  soundButton.setAttribute('aria-label',soundButton.title)
 }
-function audio(chime=false){
+function audio(chime=null){
  const audible=enabled&&!document.hidden
  const fail=()=>{blocked=enabled;soundLabel()}
  try{
@@ -46,16 +46,21 @@ function audio(chime=false){
    checkAudio=setTimeout(()=>{if(sound.state!=='running')fail()},1400)
   }
   if(!audible){sound?.silence();speech.cancel()}
-  else if(chime)sound?.chime()?.catch(fail)
+  else if(chime)sound?.chime(chime)?.catch(fail)
  }catch{fail()}
  soundLabel()
 }
 soundLabel()
 soundButton.onclick=()=>{
  enabled=blocked||!enabled;blocked=false
- audio(enabled)
+ audio()
 }
+// Resume a suspended/interrupted output on the next real touch as well as on return.
 document.addEventListener('visibilitychange',()=>{last=performance.now();audio()})
+window.addEventListener('pageshow',()=>{last=performance.now();audio()})
+document.addEventListener('pointerdown',e=>{
+ if(!soundButton.contains(e.target)&&running&&enabled&&sound?.state!=='running')audio()
+})
 $('#full').innerHTML=icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 if(!document.fullscreenEnabled)$('#full').hidden=true
@@ -63,15 +68,15 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 function report(i){
  if(!banner)return
  announced=i;mark(i)
- const info=notice(i)
+ const info=notice(i,time>=endTime)
  banner.querySelector('b').textContent=info.title
  banner.querySelector('span').textContent=info.detail
  banner.classList.add('visible')
  clearTimeout(hideNotice)
- hideNotice=setTimeout(()=>banner.classList.remove('visible'),4800)
+ hideNotice=setTimeout(()=>banner.classList.remove('visible'),6600)
  if(enabled&&!document.hidden){
-  audio(true)
-  speech.say(info.speech)
+  speech.cancel()
+  audio(()=>speech.say(info.speech))
  }
 }
 function controls(){
@@ -114,8 +119,7 @@ if(route){
    if(!stop)return
    route.open=false
    time=Number(stop.dataset.time)
-   if(time>=endTime)running=false
-   lens.showWindow(true,stops[stop.dataset.stop]?.view==='forest')
+   lens.showWindow(true)
    controls();report(stationAt(time))
    el.animate([{opacity:.15},{opacity:1}],{duration:460,easing:'ease-out'})
  })
@@ -132,7 +136,7 @@ function frame(now){
   time=Math.min(endTime,time+dt)
   if(time>=endTime){running=false;controls()}
   const to=stationAt(time)
-  if(to!==from)report(to)
+  if(to!==from||time>=endTime)report(to)
  }
  if(enabled&&running)sound?.move(time,yaw)
  ride.render(time,yaw,pitch,running,zoom,lens.exterior())

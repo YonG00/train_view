@@ -1,16 +1,24 @@
 import {randomStream} from './random.js'
 
-// Continuous inside-carriage sound. No microphone, audio files or network access.
+// Fetch static audio before the first gesture, but create the context inside it.
+// Each decode gets its own copy because decodeAudioData detaches its input.
+const load=name=>typeof window==='undefined'?Promise.resolve(null):
+ fetch(new URL('../assets/audio/'+name,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+const chimeData=load('g80-bell.wav'),rideData=load('g80-ride.mp3')
 // The low-frequency vibration is shared between ears; air and rail sounds
 // have slightly different perspectives. Fade in/out without restarting loops.
 export function trainSound(){
  const Audio=window.AudioContext||window.webkitAudioContext
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  const ctx=new Audio(),rate=ctx.sampleRate
  // Unlock the output on the same gesture, before generating the noise loops.
  const unlock=()=>{if(ctx.state!=='running')return ctx.resume()}
  const initial=unlock()
  initial?.catch(()=>{})
+ const decode=bytes=>bytes.then(b=>b?ctx.decodeAudioData(b.slice(0)):null).catch(()=>null)
+ const bellBuffer=decode(chimeData)
  const bell=ctx.createGain()
+ bell.gain.value=1.45
  bell.connect(ctx.destination)
  const master=ctx.createGain(),rand=randomStream(9074)
  master.gain.value=0;master.connect(ctx.destination)
@@ -18,6 +26,20 @@ export function trainSound(){
  resonance.type='highpass'
  resonance.frequency.value=29
  resonance.connect(master)
+ // The recorded bed, running gear and gusts share the transport gain.
+ // Bell and speech can never stop or replace these independent loops.
+ const rolling=ctx.createGain()
+ rolling.connect(resonance)
+ const cabin=ctx.createGain()
+ cabin.gain.value=0
+ cabin.connect(resonance)
+ decode(rideData).then(buffer=>{
+  if(!buffer)return // Keep the procedural bed on a slow connection or a failed decode.
+  const track=ctx.createBufferSource()
+  track.buffer=buffer;track.loop=true;track.connect(cabin);track.start()
+  set(cabin.gain,.89,.55)
+  set(rolling.gain,.57,.55)
+ })
  function loop(seconds,channels,wave,output){
   const b=ctx.createBuffer(channels,rate*seconds,rate)
   for(let c=0;c<channels;c++){
@@ -40,42 +62,45 @@ export function trainSound(){
   return bass*(.47+.071*Math.sin(2.52*t)+.15*thump)
       +.014*Math.sin(tau*51.27*t+.047*Math.sin(t*12.3))
       +.006*Math.sin(tau*103.1*t)+thump*.016*Math.sin(tau*76*t)
- },resonance)
+ },rolling)
  const air=ctx.createGain()
  const direction=ctx.createStereoPanner?.()||ctx.createGain()
  air.connect(direction).connect(resonance)
- loop(7,2,(t,c,n,bass)=>n*.134+bass*.125,air)
+ loop(7,2,(t,c,n,bass)=>n*.163+bass*.17,air)
  const set=(param,value,seconds=.16)=>param.setTargetAtTime(value,ctx.currentTime,seconds)
- let lastUpdate=-1
+ let lastUpdate=-1,source=null,generation=0
+ function silence(){
+  generation++
+  if(source){
+   source.onended=null
+   source.stop();source.disconnect()
+   source=null
+  }
+ }
  return {
   get state(){return ctx.state},
   onstate(callback){ctx.onstatechange=callback},
   enable(on){
-   set(master.gain,on?.83:0,on?.14:.035)
+   set(master.gain,on ? .97 : 0,on ? .14 : .025)
    return on?unlock():undefined
   },
-  silence(){
-   bell.gain.cancelScheduledValues(ctx.currentTime)
-   set(bell.gain,0,.012)
-  },
-  chime(){
-   const now=ctx.currentTime
-   bell.gain.cancelScheduledValues(now)
-   bell.gain.setValueAtTime(1,now)
-   // Two soft notes, with an upper partial audible on a phone speaker.
-   for(const [delay,hz] of [[0,659.25],[.205,493.88]]){
-    for(const k of [1,2]){
-     const oscillator=ctx.createOscillator(),amp=ctx.createGain()
-     const start=now+.012+delay
-     oscillator.frequency.value=hz*k
-     amp.gain.setValueAtTime(0,start)
-     amp.gain.linearRampToValueAtTime(k===1?.094:.014,start+.016)
-     amp.gain.exponentialRampToValueAtTime(.0001,start+.63)
-     oscillator.connect(amp).connect(bell)
-     oscillator.start(start);oscillator.stop(start+.65)
-    }
+  silence,
+  async chime(finished){
+   silence()
+   const request=generation
+   await unlock()
+   // Announce even if the short chime file cannot be downloaded.
+   const buffer=await Promise.race([bellBuffer,new Promise(resolve=>setTimeout(resolve,1100))])
+   if(request!==generation)return
+   if(!buffer){finished();return}
+   source=ctx.createBufferSource()
+   source.buffer=buffer;source.connect(bell)
+   source.onended=()=>{
+    if(request!==generation)return
+    source.disconnect();source=null
+    finished()
    }
-   return unlock()
+   source.start()
   },
   move(t,yaw){
    if(Math.abs(t-lastUpdate)<.075)return

@@ -16,9 +16,10 @@ export function lookAround(el,params,wake,play){
  if(params.get('view')==='village'){yaw=neutral()-.257;pitch=.085}
  if(params.get('view')==='floor'){yaw=-.64;pitch=-1.055}
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}
+ if(params.get('view')==='front'){yaw=neutral()-1.89;pitch=.196}
  const aisle=document.querySelector('#aisle')
- const across=()=>neutral()-2.94
- if(params.get('view')==='aisle'){yaw=across();pitch=.239}
+ const across=()=>neutral()-(innerWidth<innerHeight?1.94:2.09)
+ if(params.get('view')==='aisle'){yaw=across();pitch=.181}
  const eye={yaw,pitch,zoom}
  const circle=Math.PI*2
  const nearest=a=>a+circle*Math.round((eye.yaw-a)/circle)
@@ -123,7 +124,7 @@ export function lookAround(el,params,wake,play){
  if(aisle)aisle.onclick=()=>{
   if(aisle.getAttribute('aria-pressed')==='true'){home();return}
   if(outside)switchView(false)
-  forget();yaw=nearest(across());pitch=.239;zoom=1;indicate();wake()
+  forget();yaw=nearest(across());pitch=.181;zoom=1;indicate();wake()
  }
  document.querySelector('#view').onclick=()=>{
   if(outside){showWindow();return}

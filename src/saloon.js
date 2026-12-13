@@ -1,124 +1,186 @@
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
-import {stationAt,stops} from './stations.js'
+import {stationAt,stops,endTime} from './stations.js?v=blue1'
+import {travellers} from './travellers.js?v=blue1'
 
-// One seated eye, on the three-seat side of a 3+2 saloon. Instance repeated
-// parts by geometry and finish, keeping the nearest tray mechanisms separate.
-export function saloon(scene,materials,windowParts,otherSide){
- const {blue,cloth,ivory,grey,dark,shell,trim,steel,base,carpet}=materials
+const pitch=1.02,centre=.24,wall=2.38,aisle=1.434
+const length=18*pitch
+const seats=[-.009,.479,.967,1.901,2.389]
+const flat=color=>new T.MeshBasicMaterial({color})
+
+function canvasPanel(w,h,paint){
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ const ctx=canvas.getContext('2d')
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ map.anisotropy=4
+ const draw=fn=>{fn(ctx);map.needsUpdate=true}
+ if(paint)draw(paint)
+ return {surface:new T.MeshBasicMaterial({map}),draw}
+}
+
+// 10A faces +X. The window is on the left, and the aisle runs between C and D.
+export function saloon(scene,materials,windowParts,otherSide,portrait){
+ const {blue,cloth,ivory,grey,dark,shell,trim,steel,base,carpet,finish}=materials
  const shapeCache=new Map(),groups=new Map(),place=new T.Object3D()
- const lamp=new T.MeshBasicMaterial({color:0xfff6da})
- function add(geometry,finish,x,y,z,rx=0,ry=0,rz=0){
-  place.position.set(x,y,z)
-  place.rotation.set(rx,ry,rz)
-  place.updateMatrix()
-  const key=geometry.uuid+finish.uuid
-  if(!groups.has(key))groups.set(key,{geometry,finish,items:[]})
+ const lamp=flat(0xfff4ce),edge=flat(0xffd595)
+ const wood=finish(0x603934),glass=finish(0x263138),chrome=finish(0x9ea2ab)
+ function add(geometry,material,x,y,z,rx=0,ry=0,rz=0){
+  place.position.set(x,y,z);place.rotation.set(rx,ry,rz);place.updateMatrix()
+  const key=geometry.uuid+material.uuid
+  if(!groups.has(key))groups.set(key,{geometry,material,items:[]})
   groups.get(key).items.push(place.matrix.clone())
  }
- function box(x,y,z,w,h,d,r,finish,rx=0,ry=0,rz=0){
+ function box(x,y,z,w,h,d,r,mat,rx=0,ry=0,rz=0){
   const key=[w,h,d,r].join()
-  if(!shapeCache.has(key))shapeCache.set(key,r?new RoundedBoxGeometry(w,h,d,r>.042?2:1,r):new T.BoxGeometry(w,h,d))
-  add(shapeCache.get(key),finish,x,y,z,rx,ry,rz)
+  if(!shapeCache.has(key))shapeCache.set(key,r?new RoundedBoxGeometry(w,h,d,r>.045?2:1,r):new T.BoxGeometry(w,h,d))
+  add(shapeCache.get(key),mat,x,y,z,rx,ry,rz)
  }
- const rowPitch=.94,half=10.34
- box(0,-1.195,1.15,20.92,.1,3.26,0,carpet)
- box(0,.996,1.15,20.92,.1,3.26,0,ivory)
- box(0,.938,1.38,20.8,.04,.64,.016,shell)
- for(const side of [0,1]){
-  const z=d=>side?2.30-d:d
-  const sign=side?-1:1
-  // Window sections run the entire length of both walls.
-  for(let i=-5;i<=5;i++){
-   for(const [geo,material] of windowParts)add(geo,material,i*1.88,0,z(0),0,side*Math.PI)
-   box(i*1.88+.935,0,z(-.357),.009,2.23,.012,0,trim)
-   box(i*1.88,-.468,z(-.337),1.88,.046,.13,.015,shell)
-   if(side&&i!==0&&i%3!==0){
-    const h=i%2===0?.26:.11
-    box(i*1.88-.035,.315-h*.5,z(-.43),1.317,h,.016,0,cloth)
-    box(i*1.88-.035,.315-h,z(-.421),1.327,.021,.024,.008,trim)
+ function plane(x,y,z,w,h,mat,rotation=-Math.PI/2,lean=0){
+  const key='panel'+[w,h]
+  if(!shapeCache.has(key))shapeCache.set(key,new T.PlaneGeometry(w,h))
+  add(shapeCache.get(key),mat,x,y,z,lean,rotation,0)
+ }
+ const bothSides=[0,1],signs=[-1,1]
+ box(centre,-1.245,wall/2,length,.1,3.25,0,carpet)
+ box(centre,.998,wall/2,length,.1,3.25,0,ivory)
+ const cases=[finish(0x432f31),finish(0x262536),finish(0x63626c),finish(0x324151)]
+ for(const side of bothSides){
+  const z=d=>side?wall-d:d,sign=side?-1:1
+  for(let i=-4;i<=4;i++){
+   const x=i*2*pitch+centre
+   for(const [geo,material] of windowParts)add(geo,material,x,0,z(0),0,side*Math.PI)
+   box(x+pitch-.003,0,z(-.361),.006,2.27,.009,0,trim)
+   box(x,-.46,z(-.343),pitch*2,.056,.109,.013,shell)
+   // Rolled blinds with different drop heights.
+   const h=side&&i!==0&&i%3!==0?(i%2===0?.31:.116):.024
+   box(x,.323-h*.5,z(-.432),1.524,h,.014,0,cloth)
+   box(x,.325-h,z(-.419),1.516,.018,.022,.008,trim)
+   box(x-.907,.251,z(-.338),.027,.12,.041,.013,grey)
+   box(x-.907,.206,z(-.302),.026,.046,.05,.011,chrome,-.36*sign)
+   box(x+pitch,.577,z(.006),.026,.041,.699,.008,base)
+   box(x+pitch,.551,z(.308),.028,.057,.056,.011,chrome)
+  }
+  box(centre,-1.12,z(-.35),length,.15,.084,.012,base)
+  box(centre,-.995,z(-.343),length,.158,.076,.016,shell)
+  for(let j=0;j<6;j++)box(centre,-.946-j*.017,z(-.304),length,.006,.008,0,dark)
+  // Sloped ceiling above the open luggage racks. Separate indirect light
+  // strips at the top and at the window heads, with metal lips below bags.
+  box(centre,.813,z(-.068),length,.093,.81,.022,ivory,-.52*sign)
+  box(centre,.501,z(-.282),length,.123,.209,.038,ivory)
+  box(centre,.442,z(-.305),length,.033,.104,.012,lamp)
+  box(centre,.438,z(-.241),length,.012,.03,.004,edge)
+  box(centre,.589,z(.007),length,.042,.683,.012,steel)
+  box(centre,.578,z(.344),length,.07,.051,.017,dark)
+  box(centre,.594,z(.359),length,.022,.042,.01,chrome)
+  box(centre,.64,z(.34),length,.021,.023,.01,chrome)
+  box(centre,.923,z(.416),length,.054,.235,.02,ivory)
+  box(centre,.897,z(.412),length,.027,.132,.012,lamp)
+  box(centre,.906,z(.49),length,.017,.033,.008,edge)
+  for(let q=0;q<4;q++)box(centre,.939,z(.553+q*.012),length,.008,.006,0,steel)
+  for(let i=-8;i<=9;i++){
+   const x=i*pitch
+   if(!side)box(x,.948,1.19,.008,.008,1.38,0,trim)
+   if((i+side+12)%3===0||i===0&&!side)continue
+   const color=cases[(i+side+9)%cases.length],w=i%2?.56:.418
+   const height=i%2?.227:.198
+   box(x,.61+height*.5,z(.091),w,height,.408,.049,color)
+   box(x,.635+height*.5,z(.298),.137,.026,.023,.008,dark)
+   for(const a of signs){
+    box(x+a*w*.32,.61+height*.5,z(.091),.016,height+.004,.412,.006,base)
+    box(x+a*w*.39,.625,z(.297),.036,.033,.028,.013,dark)
    }
   }
-  box(0,-1.094,z(-.347),20.8,.139,.085,.012,base)
-  box(0,-1.025,z(-.328),20.8,.016,.045,.005,trim)
-  box(0,-.951,z(-.341),20.8,.153,.07,.016,shell)
-  for(let j=0;j<6;j++)box(0,-.914-j*.016,z(-.304),20.8,.006,.008,0,dark)
-  // Curved shoulder, hand luggage racks and warm recessed light diffusers.
-  box(0,.825,z(-.174),20.86,.084,.64,.02,shell,sign*-.59)
-  box(0,.57,z(.01),20.8,.055,.73,.025,trim)
-  box(0,.541,z(.005),20.8,.019,.656,.008,ivory)
-  box(0,.596,z(.369),20.82,.115,.063,.02,shell)
-  box(0,.564,z(.385),20.82,.019,.045,.006,steel)
-  box(0,.539,z(.303),20.74,.018,.052,.007,lamp)
-  box(0,.914,z(.621),20.8,.073,.348,.032,trim)
-  box(0,.881,z(.621),20.79,.031,.236,.015,lamp)
-  box(0,.883,z(.846),20.8,.041,.103,.013,shell)
-  for(let q=-2;q<=2;q++)box(0,.861,z(.846+q*.017),20.8,.006,.008,0,grey)
-  for(let i=-10;i<=10;i++){
-   const x=i*rowPitch
-   box(x,.91,z(.622),.023,.095,.316,.006,shell)
-   box(x,.941,1.15,.008,.012,2.22,0,trim)
-   if(i%2===1||i%2===-1){
-    box(x,.721,z(.229),.035,.359,.052,.012,steel,sign*.79)
-    box(x,.604,z(-.012),.039,.052,.689,.012,shell)
-   }
-   if((i+side*2+9)%4===0){
-    const color=(i+9)%3?base:blue
-    box(x,.718,z(.002),.612,.227,.399,.05,color)
-    for(const a of [-1,1])box(x+a*.191,.718,z(.002),.027,.234,.404,.01,grey)
-    box(x,.729,z(.206),.176,.025,.022,.01,dark)
-   }
-  }
  }
- for(let j=-10;j<=10;j++){
-  const x=j*rowPitch
-  for(const [start,count] of [[-.009,3],[1.889,2]]){
-   box(x-.018,-.842,start+.244*(count-1),.195,.088,count*.481,.021,base)
+ // The woven fabric collar laps over the rounded back. A blue rail motif,
+ // car number and the red safety card are drawn here without external photos.
+ const cover=canvasPanel(512,320,c=>{
+  for(let x=0;x<512;x++){
+   const value=Math.round(229+3*Math.sin(x*.041)+2*Math.cos(x*.097))
+   c.fillStyle='rgb('+value+','+(value+1)+','+(value+9)+')'
+   c.fillRect(x,0,1,320)
+  }
+  c.fillStyle='#566685';c.font='600 25px sans-serif';c.fillText('山 河 入 窗',53,79)
+  c.font='22px sans-serif';c.fillText('02  车',385,79)
+  c.fillStyle='#8995b2';c.fillRect(54,104,404,2)
+  c.font='18px sans-serif';c.fillText('愿 你 一 路 都 有 好 风 景',134,175)
+  c.fillStyle='#bbc3d4'
+  for(let i=0;i<404;i++)c.fillRect(i+54,240-16*Math.cos(i*.024)-12*Math.sin(i*.041)-4*Math.cos(i*.104),1,2)
+ }).surface
+ const card=canvasPanel(288,224,c=>{
+  c.fillStyle='#ac2c32';c.fillRect(0,0,288,224)
+  c.fillStyle='#ffebdf';c.font='bold 26px sans-serif';c.fillText('安全须知',20,43)
+  c.font='15px sans-serif';c.fillText('SAFETY GUIDE',21,67)
+  c.fillRect(20,81,240,2)
+  for(let i=0;i<5;i++)c.fillRect(22,100+i*14,i%2?183:231,3)
+ }).surface
+ const label=canvasPanel(256,80,c=>{
+  c.fillStyle='#e2e2e3';c.fillRect(0,0,256,80)
+  c.fillStyle='#626a78';c.font='21px sans-serif';c.fillText('请轻开轻放小桌板',18,34)
+  c.font='15px sans-serif';c.fillText('Please lower tray gently',20,60)
+ }).surface
+ const loop=new T.TubeGeometry(new T.CatmullRomCurve3([[-.042,.016,0],[-.045,.089,0],[.018,.107,0],[.065,.085,0],[.063,.018,0]].map(v=>new T.Vector3(...v))),15,.013,7,false)
+ for(let j=-8;j<=9;j++){
+  const x=j*pitch
+  for(const [start,count] of [[0,3],[3,2]]){
+   box(x-.018,-.862,seats[start]+.244*(count-1),.195,.088,count*.481,.021,base)
    for(let k=0;k<=count;k++){
-    const z=start+(k-.5)*.488
-    box(x+.078,-.565,z,.31,.22,.042,.019,grey)
-    box(x+.123,-.438,z,.429,.063,.057,.027,base)
-    box(x+.125,-.424,z,.413,.042,.059,.019,dark)
-   }
-   for(let k=0;k<count;k++){
-    const z=start+k*.488
-    box(x-.04,-.994,z,.13,.286,.119,.013,trim)
-    box(x-.04,-1.123,z,.425,.039,.147,.012,base)
-    for(const dx of [-.15,.15])box(x-.04+dx,-1.1,z,.027,.01,.027,.004,steel)
-    if(j===1&&count===3)continue
-    box(x+.03,-.74,z,.516,.19,.465,.069,blue)
-    const back=x-.213-(j===0&&k===0&&count===3 ? .122 : 0)
-    box(back,-.237,z,.182,1.074,.464,.076,blue,0,0,.122)
-    box(back+.078,-.263,z,.119,.684,.408,.053,blue,0,0,.121)
-    box(back-.025,.15,z,.207,.308,.474,.075,blue)
-    box(back+.026,.19,z,.161,.248,.346,.047,cloth,0,0,.087)
-    box(back-.045,.228,z,.176,.171,.322,.029,cloth)
-    box(back-.131,.132,z,.012,.014,.315,.005,cloth)
-    box(back-.062,-.235,z,.077,.621,.426,.036,shell,0,0,.098)
-    box(back-.114,-.182,z,.023,.329,.381,.011,ivory)
-    box(back-.136,-.045,z,.028,.037,.085,.009,grey)
-    box(back-.108,-.45,z,.023,.164,.351,.011,blue)
+    const z=seats[start]+(k-.5)*.488
+    box(x+.074,-.56,z,.343,.204,.044,.019,grey)
+    box(x+.123,-.434,z,.428,.056,.056,.026,base)
+    box(x+.125,-.422,z,.413,.037,.057,.017,dark)
    }
   }
+  seats.forEach((z,k)=>{
+   box(x-.034,-1.025,z,.132,.304,.118,.012,trim)
+   box(x-.034,-1.173,z,.404,.04,.152,.012,base)
+   box(x+.028,-.746,z,.514,.184,.456,.069,blue)
+   const b=x-.19-(j===0&&k===0?.1:0)
+   box(b,-.356,z,.169,.898,.462,.072,blue,0,0,.116)
+   box(b+.078,-.34,z,.101,.584,.417,.047,blue,0,0,.116)
+   box(b-.044,-.039,z,.196,.269,.471,.054,blue,0,0,.056)
+   const fold=.015*Math.sin(k*22+j*37),slant=.047*Math.sin(k*35-j*17)
+   box(b-.054,.036,z+fold,.194,.13,.278,.023,cloth,slant*.45)
+   box(b-.155,-.023,z+fold,.01,.201,.28,.005,cloth,slant,0,.032)
+   plane(b-.162,-.028,z+fold,.276,.174,cover,-Math.PI/2,slant)
+   if(k===2||k===3)add(loop,dark,b-.048,0,z+(k===2?.201:-.201))
+   // Only the table at the viewer's seat is unfolded.
+   const open=j===1&&k===0
+   box(b-.091,-.392,z,.065,.532,.405,.03,shell)
+   box(b-.129,-.283,z,.024,.304,.368,.011,grey)
+   if(!open){
+    box(b-.148,-.28,z,.026,.286,.354,.013,shell)
+    plane(b-.162,-.177,z+.118,.086,.027,label)
+    box(b-.157,-.146,z,.039,.039,.076,.011,dark)
+    box(b-.179,-.15,z,.017,.029,.069,.008,trim)
+   }else{
+    plane(b-.143,-.194,z,.122,.038,label)
+    box(b-.155,-.148,z,.047,.025,.074,.008,trim)
+    for(const s of signs){
+     box(b-.232,-.414,z+s*.177,.215,.018,.013,.006,steel,0,0,.43)
+     box(b-.149,-.376,z+s*.177,.039,.045,.023,.01,dark)
+    }
+    box(.471,-.36,z,.346,.024,.397,.012,grey)
+    box(.471,-.347,z,.345,.015,.396,.007,ivory)
+    add(new T.CylinderGeometry(.041,.041,.002,48),shell,.511,-.339,z-.119)
+    add(new T.TorusGeometry(.042,.0017,8,40),trim,.511,-.338,z-.119,Math.PI/2)
+   }
+   // Literature sleeve and elastic upper rim.
+   box(b-.139,-.546,z,.049,.15,.353,.022,blue)
+   box(b-.144,-.486,z,.05,.017,.351,.007,dark)
+   if(!open&&(j+k)%3!==0)plane(b-.163,-.343,z+.101,.129,.1,card)
+   if(j===1||j===2)box(b-.13,-.469,z-.065,.014,.106,.16,.003,cloth,0,0,-.085)
+  })
  }
- // Vestibule partitions and sliding glass doors at both ends of the coach.
- for(const x of [-half,half]){
-  const at=d=>x-Math.sign(x)*d
-  box(x,-.085,1.15,.115,2.29,3.22,0,ivory)
-  box(at(.077),-.185,1.416,.052,1.923,.918,.026,steel)
-  box(at(.118),-.176,1.416,.048,1.831,.804,.023,shell)
-  box(at(.145),.019,1.416,.03,1.021,.619,.015,base)
-  box(at(.16),-.177,1.416,.021,1.81,.013,0,dark)
-  box(at(.138),.803,1.416,.036,.131,.752,.015,base)
-  box(at(.158),.803,1.416,.012,.032,.412,0,lamp)
- }
- for(const {geometry,finish,items} of groups.values()){
-  const batch=new T.InstancedMesh(geometry,finish,items.length)
+ const updateBoard=displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base})
+ for(const {geometry,material,items} of groups.values()){
+  const batch=new T.InstancedMesh(geometry,material,items.length)
   items.forEach((m,i)=>batch.setMatrixAt(i,m))
   scene.add(batch)
  }
- // Screen-space projection of the other side's live landscape, behind the seals.
- const pane=new T.Mesh(new T.PlaneGeometry(20.8,.75),new T.ShaderMaterial({
+ const people=travellers(scene,portrait,seats,pitch,aisle)
+ const pane=new T.Mesh(new T.PlaneGeometry(length,.75),new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:{view:{value:otherSide}},
   vertexShader:`varying vec4 clip;
    void main(){clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}`,
@@ -128,35 +190,52 @@ export function saloon(scene,materials,windowParts,otherSide){
     gl_FragColor=vec4(mix(c,vec3(.83,.899,.92),.117),1.);
    }`
  }))
- pane.position.set(0,0,2.777)
+ pane.position.set(centre,0,wall+.48)
  scene.add(pane)
- return board(scene)
+ return time=>{updateBoard(time);people(time)}
 }
 
-// Passenger information display above the window on the two-seat side.
-function board(scene){
- const canvas=document.createElement('canvas')
- canvas.width=1024;canvas.height=108
- const ctx=canvas.getContext('2d')
- const texture=new T.CanvasTexture(canvas)
- texture.colorSpace=T.SRGBColorSpace
- const display=new T.Mesh(new T.PlaneGeometry(1.127,.119),new T.MeshBasicMaterial({map:texture}))
- display.position.set(.429,.575,1.883)
- display.rotation.y=Math.PI
- display.rotation.x=-.137
- scene.add(display)
+function displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
+ const led=canvasPanel(1024,122),tv=canvasPanel(704,396)
+ for(const s of [-1,1]){
+  const at=d=>centre+s*(length/2-d),face=-s*Math.PI/2
+  box(at(0),-.105,wall/2,.09,2.27,3.21,0,wood)
+  box(at(.063),-.197,aisle,.05,2,.915,.019,chrome)
+  box(at(.092),-.185,aisle,.035,1.914,.831,.016,glass)
+  box(at(.114),-.2,aisle,.014,1.923,.012,0,dark)
+  box(at(.12),.275,aisle,.012,.179,.32,.005,ivory)
+  box(at(.079),.848,aisle,.036,.132,1.16,.015,dark)
+  plane(at(.101),.848,aisle,1.08,.119,led.surface,face)
+  box(at(.07),.252,.38,.042,.339,.524,.017,grey)
+  box(at(.069),.314,2.296,.045,.319,.529,.014,base)
+  plane(at(.094),.314,2.296,.49,.276,tv.surface,face)
+  // Ceiling monitor faces the passengers, without a floating side sign.
+  const x=centre+s*3.8
+  box(x,.918,aisle,.105,.078,.307,.014,chrome)
+  box(x,.766,aisle,.07,.289,.485,.023,ivory,0,0,s*.13)
+  plane(x-s*.039,.762,aisle,.426,.239,tv.surface,face,.13)
+ }
  let last=-1
  return time=>{
-  const i=stationAt(time)
-  if(i===last)return
-  last=i
-  ctx.fillStyle='#141e22';ctx.fillRect(0,0,1024,108)
-  ctx.textBaseline='middle'
-  ctx.font='600 53px sans-serif';ctx.fillStyle='#fff0c4';ctx.fillText('05 车厢',33,57)
-  ctx.fillStyle='#586664';ctx.fillRect(270,20,2,68)
-  ctx.fillStyle='#ffd080'
-  ctx.fillText(stops[i+1]?'下一站  '+stops[i+1].name+'站':'终点站  潮汕站',328,57)
-  ctx.fillStyle='#cde6d5';ctx.font='42px sans-serif';ctx.fillText('D    F',849,58)
-  texture.needsUpdate=true
+  const i=stationAt(time),done=time>=endTime,key=done?'end':i
+  if(last===key)return
+  last=key
+  const upcoming=stops[i+1]?.name
+  const text=done?'旅程结束':upcoming?'下一景  '+upcoming:'窗外  '+stops[i].name
+  led.draw(c=>{
+   c.fillStyle='#1e1517';c.fillRect(0,0,1024,122)
+   c.fillStyle='#ff5a32';c.font='bold 75px sans-serif'
+   c.fillText('02 车    '+text,54,89)
+   c.fillStyle='#412318'
+   for(let k=0;k<122;k+=5)c.fillRect(0,k,1024,1)
+  })
+  tv.draw(c=>{
+   c.fillStyle='#264572';c.fillRect(0,0,704,396)
+   c.fillStyle='#94c6eb';c.fillRect(0,0,704,77)
+   c.fillStyle='#142c4f';c.font='bold 32px sans-serif';c.fillText('山河入窗   ·   02 车',43,51)
+   c.fillStyle='#fff';c.font='bold 76px sans-serif';c.fillText(done?'旅程结束':stops[i].name,46,212)
+   c.fillStyle='#c2dcfe';c.font='41px sans-serif';c.fillText(text,46,300)
+   c.fillRect(46,348,610,4);c.fillStyle='#ffaa72';c.fillRect(46,344,610*(i+1)/stops.length,12)
+  })
  }
 }
