@@ -21,7 +21,12 @@ export const skyCode=skyUniforms+`
   vec3 ray=normalize(P-cameraPosition);
   float h=max(0.,ray.y),a=max(0.,dot(ray,sunDir));
   vec2 uv=vec2(.48+atan(ray.x,-ray.z)*.159155,asin(clamp(h,0.,1.))*.63662);
-  vec3 clouds=texture2D(sky,uv+vec2(.000063*clock,0.)).rgb;
+  // Across the inland meridian atan jumps by a full turn. Blend to a
+  // continuous local patch here to avoid a bright mip seam in the clouds.
+  vec2 drift=vec2(.000063*clock,0.);
+  vec3 clouds=texture2D(sky,uv+drift).rgb;
+  vec2 inland=vec2(.181-.159155*ray.x,uv.y);
+  clouds=mix(clouds,texture2D(sky,inland+drift).rgb,smoothstep(.899,.979,ray.z/max(.001,length(ray.xz))));
   float edge=dot(clouds,vec3(.4,.46,.14));
   float cover=smoothstep(.53,.956,edge+.09*h);
   float height=smoothstep(-.054,.54,h);

@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=rain4'
 import {climate} from './climate.js?v=rain4'
-import {gorge} from './gorge.js?v=rain4'
-import {halfView} from './lens.js?v=sea3'
+import {gorge} from './gorge.js?v=land5'
+import {halfView} from './lens.js?v=land5'
 import {loadPortrait} from './travellers.js?v=rain4'
 import {coach} from './coach.js?v=rain4'
 
@@ -77,7 +77,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    const scene=new T.Scene()
    const render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=rain4')).coast(scene,air)
+    :id==='coast'?await (await import('./coast.js?v=land5')).coast(scene,air)
     :await gorge(scene,air)
    routes.set(id,render)
   }
@@ -119,13 +119,11 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   const glassOnly=zoom>1&&glassFillsView(eye)
   eye.layers.set(glassOnly?1:0)
   updateLight(time,selected,glassOnly,air.uniforms)
-  // Project a reverse traversal of the same 3D valley through the far windows.
-  // The opposite gaze and direction of travel both reverse. Never pay for an
-  // additional terrain pass when those windows are outside the field of view.
+  // Both windows share one world, time and gaze. The far pane samples
+  // screen coordinates, so reversing the camera here would mirror the trip.
   if(!plateau&&!fields&&frustum.intersectsBox(right)){
    back.copy(cam)
-   back.rotation.y+=Math.PI
-   wet(renderer,back,time,false,across,target=>draw(renderer,back,8100/47-time,moving,null,target))
+   wet(renderer,back,time,false,across,target=>draw(renderer,back,time,moving,null,target,true))
   }
   if(frustum.intersectsBox(left)){
    // The handrail and poles are outside the glass too. Include them in

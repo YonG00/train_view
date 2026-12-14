@@ -1,12 +1,12 @@
 import * as T from './three.module.min.js'
 import {ruralEdges} from './countryside.js?v=sea3'
-import {towns} from './town.js?v=rain4'
-import {crossing} from './crossing.js?v=rain4'
+import {towns} from './town.js?v=land5'
+import {crossing} from './crossing.js?v=land5'
 import {vegetation} from './grove.js?v=rain4'
 import {randomStream} from './random.js'
 
 // Village roofs, gables and window openings share one instanced draw per district.
-function blocks(scene,grain){
+export function blocks(scene,grain){
  const geometry=new T.BoxGeometry(),material=new T.MeshLambertMaterial()
  // Tinted plaster, runoff streaks and grime at the foot of a wall.
  material.onBeforeCompile=shader=>{

@@ -146,29 +146,56 @@ vec3 paddies(vec2 p,float dist,float illumination){
   return paddy*mix(vec3(.34,.49,.578),vec3(1.04,.967,.82),illumination);
 }
 void main(){
-  if(P.y<0.)discard;
+  #ifdef COAST
+   if(P.y< -2.9||(P.y<0.&&cameraPosition.y<0.))discard;
+  #else
+   if(P.y<0.)discard;
+  #endif
   vec3 n=normalize(N),ray=normalize(P-cameraPosition);
   float dist=distance(cameraPosition,P);
   float direct=light.x*(.69+.31*smoothstep(.28,.63,f(P.xz*.0021+clock*.003)));
   vec3 c=woodland(n,direct,light.y,dist);
   if(P.y<19.){
     float plots=smoothstep(.906,.996,n.y)*(1.-smoothstep(6.,17.,P.y))*smoothstep(1.6,3.2,P.y);
+    #ifdef INLAND
+     plots*=smoothstep(6.,31.,P.z);
+     #ifdef COAST
+      plots*=smoothstep(72.,153.,P.z);
+     #endif
+    #endif
     c=mix(c,paddies(P.xz,dist,direct),plots);
     float k=f(P.xz*.47)*.65+f(P.xz*2.4)*.35;
     vec3 sand=vec3(.73,.674,.482)*(.48+.68*k)*(.4+.63*direct);
     c=mix(sand,c,smoothstep(.12,1.47,P.y+.52*(k-.5)));
     c*=.76+.24*smoothstep(.0,.43,P.y);
     #if EAST
-     float lane=abs(-P.z-82.-25.*sin(P.x*.008)-14.*sin(P.x*.014-.6));
+     float lane=abs(abs(P.z)-82.-25.*sin(P.x*.008)-14.*sin(P.x*.014-.6));
      float width=mix(1.27,2.22,.5+.5*cos(P.x*.006));
      vec3 concrete=vec3(.538,.492,.397)*(.79+.27*k);
      concrete*=.83+.20*smoothstep(.69,.79,abs(lane-.81));
      concrete*=mix(vec3(.59,.66,.78),vec3(1.09,1.04,.965),direct);
      float verges=1.-smoothstep(width-.12,width+.18,lane+.19*k);
-     c=mix(c,concrete,verges*smoothstep(2.32,3.16,P.y)*(1.-smoothstep(4.4,6.,P.y)));
+     c=mix(c,concrete,verges*smoothstep(2.32,3.16,P.y)*(1.-smoothstep(5.2,7.5,P.y)));
     #endif
   }
-  float shadow=texture2D(shadows,vec2((P.x+1070.)/10240.,-P.z/768.)).r;
+  #ifdef COAST
+   if(P.z<76.||P.y<5.){
+    vec2 q=P.xz;
+    float wet=f(q*1.4)-.5;
+    float moss=f(q*.086)-.5+.47*(f(q*.32)-.5);
+    float clump=smoothstep(.16,.81,f(q*.026)+.48*moss+.26*wet);
+    vec3 grass=mix(vec3(.12,.203,.109),vec3(.39,.434,.212),clump);
+    grass*=(.93+.39*wet+.24*moss)*(.77+.36*direct);
+    c=mix(grass,c,smoothstep(8.,76.,P.z));
+    vec3 shore=mix(vec3(.55,.476,.36),vec3(.886,.778,.612),smoothstep(-.05,.79,P.y+wet*.09));
+    shore*=.978+.13*moss+.027*sin(P.y*14.+5.*moss);
+    c=mix(shore+wet*.078,c,smoothstep(2.85,4.36,P.y+moss*.77+wet*.46));
+   }
+  #endif
+  float shadow=texture2D(shadows,vec2((P.x+1070.)/10240.,abs(P.z)/768.)).r;
+  #ifdef INLAND
+   shadow*=smoothstep(-.1,4.,P.z);
+  #endif
   #if EAST
    if(P.z> -8.){
     float dx=mod(P.x+16.,32.)-16.;
@@ -180,7 +207,7 @@ void main(){
     c*=1.-.42*max(pillar,shed)-.43*base;
    }
   #endif
-  c*=1.-vec3(.53,.44,.28)*shadow*(1.-smoothstep(510.,650.,-P.z));
+  c*=1.-vec3(.53,.44,.28)*shadow*(1.-smoothstep(510.,650.,abs(P.z)));
   gl_FragColor=vec4(air(c,ray,dist),1.);
 }`
 

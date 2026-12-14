@@ -1,6 +1,6 @@
 # 山河入窗 · 粤东窗景与南澳海岸
 
-[粤东窗景](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
+[粤东窗景](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
 从靠窗座位望出去，可以沿着粤东的山林、石桥和稻田前行，也可以在南澳海岸看灯塔、风机、渔船和沙湾。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。
 
@@ -22,7 +22,7 @@
 - 「列车声」包含行车底声、轮轨声和气流声。可在左上角菜单单独关闭「双语乘车提醒」。
 - 座位固定。拖动画面可水平转一圈，抬头看行李架，低头看桌板和脚下。点左下角「车厢」看向过道和对侧车窗，再点「回正」。右上角山水按钮转向侧窗。
 - 手机双击画面直接放大到 4 倍，再次双击返回原先的角度和倍率。也支持双指捏合、鼠标滚轮，按 0 恢复 1 倍。
-- 点「整列」或按 T 进入跟拍，1 倍时拖动看车头、侧面与车尾。返回车内会恢复原来的角度和倍率。
+- 点「整列」或按 T 进入跟拍，1 倍时左右拖动可绕车一周，经过车头或车尾就能看到另一侧。上下拖动可调整高度。返回车内会恢复原来的角度和倍率。
 - 点左上角切换旅程，或拖动「旅程进度」回看刚刚经过的景色。回看会保留当前角度和倍率。沿途景名只在车内屏幕上更新。常规中英文提醒取决于设备的语音支持。
 
 ## 本地运行

@@ -1,5 +1,5 @@
 import {aerial} from './climate.js?v=rain4'
-import {exteriorFrame} from './framing.js'
+import {exteriorFrame} from './framing.js?v=land5'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
 
@@ -325,25 +325,33 @@ function viaduct(){
  const tapered=new T.CylinderGeometry(.458,.531,1,32)
  const collar=new RoundedBoxGeometry(1,1,1,2,.08)
  const slab=0xa7a7a1,steel=0x56595a,cap=0xe2dfd4
+ // Use short spans. Kilometre-long triangles through the eye can put the
+ // near rail above the nose on mobile depth buffers during a head-on pass.
+ function span(y,z,h,w,color){
+  for(let i=-33;i<=33;i++)box(128*i,y,z,128,h,w,color)
+ }
  // Two slab tracks. Repeat the bridge by a whole number of 32 m spans.
  for(const z of [0,-5]){
-  box(0,-.32,z,3200,.3,3.04,0x92928e)
+  span(-.32,z,.3,3.04,0x92928e)
   for(const side of [-1,1]){
    const edge=z+side*.718
-   box(0,-.12,edge,3200,.16,.145,0x635449)
-   box(0,-.024,edge,3200,.051,.079,0xddd8ce)
+   span(-.12,edge,.16,.145,0x635449)
+   span(-.024,edge,.051,.079,0xddd8ce)
    for(let i=-480;i<480;i++)box(i*.64,-.146,edge,.21,.078,.372,0x534e48)
   }
-  box(0,5.365,z,3200,.021,.024,0x474240)
+  span(5.365,z,.021,.024,0x474240)
  }
- box(0,-.71,-2.5,3200,.48,12.14,slab)
- box(0,-1.08,-2.5,3200,.39,10.9,0x696866)
- box(0,-2.31,-2.5,3200,2.38,6.86,0x97948c)
+ span(-.71,-2.5,.48,12.14,slab)
+ span(-1.08,-2.5,.39,10.9,0x696866)
+ span(-2.31,-2.5,2.38,6.86,0x97948c)
  for(const z of [3.37,-8.37]){
-  box(0,-.426,z,3200,.36,.39,cap)
-  for(const h of [-.05,.25,.59])box(0,h,z,3200,.051,.048,steel)
+  span(-.426,z,.36,.39,cap)
+  for(const h of [-.05,.25,.59])span(h,z,.051,.048,steel)
   for(let i=-368;i<=368;i++)box(i*2,.12,z,.063,1.01,.07,steel)
  }
+ // Keep the deck and sparse supports going into the haze in end-on views.
+ for(let x=1568;x<=4288;x+=32)for(const side of [-1,1])
+  box(x*side,-21.97,-2.5,3.36,37.1,7.12,0xacb1aa)
  for(let x=-1536;x<=1536;x+=32){
   put(collar,x,-4.51,-2.5,4.39,1.15,7.62,0x90938d)
   put(tapered,x,-21.97,-2.5,3.36,34.74,7.12,0xacb1aa)
@@ -386,6 +394,9 @@ export function outsideTrain(scene,sky,air){
   camera.position.set(x+cx,34.97+h,cz)
   camera.rotation.set(pitch,yaw,0,'YXZ')
   camera.fov=fov*360/Math.PI
+  // When crossing the track axis, the eye passes through the catenary.
+  // Start the frustum beyond those wires but before the nearest cab.
+  camera.near=.45+15.4*(1-T.MathUtils.smoothstep(Math.abs(cz),1,13))
   camera.zoom=exterior.zoom
   camera.updateProjectionMatrix()
  }

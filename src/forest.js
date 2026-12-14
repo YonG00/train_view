@@ -17,7 +17,7 @@ async function loadTrees(){
  return texture
 }
 
-function crowns(uniforms,coastal=false){
+export function crowns(uniforms,coastal=false){
  const mat=new T.ShaderMaterial({
   defines:{COASTAL:coastal?1:0},
   uniforms:{atlas:uniforms.canopy,grain:uniforms.grain},
@@ -107,9 +107,11 @@ function crowns(uniforms,coastal=false){
     float haze=1.-exp(-dist*(.000184+.000031*backlight+.00019*humidity));
     vec3 mist=mix(vec3(.485,.624,.73),vec3(.856,.877,.815),pow(backlight,6.));
     #if COASTAL
-     haze=1.-exp(-dist*(.00041+.00027*humidity));
+     haze=1.-exp(-dist*(.00029+.00021*humidity+.00022*smoothstep(1160.,2280.,dist)));
      mist=mix(vec3(.52,.68,.791),vec3(.96,.916,.805),pow(backlight,5.)*.72);
-     c=mix(c,vec3(.15,.249,.14),.11);
+     c=mix(c,vec3(.15,.249,.14),.065);
+     c*=.82+.24*patchLight+.18*slope;
+     mist=mix(mist,vec3(.506,.64,.746),.64*smoothstep(1160.,2280.,dist));
     #endif
     c=mix(c,mist,haze);
     c+=vec3(1.,.807,.49)*.049*pow(backlight,7.);
@@ -134,7 +136,7 @@ function crowns(uniforms,coastal=false){
 }
 
 // Skip whole stands once fog transmits less than one percent of their colour.
-function visibility(tiles,uniforms,limit){
+export function visibility(tiles,uniforms,limit){
  return x=>{
   const range=4.61/(uniforms.mist?.value||0)
   for(const tile of tiles){
@@ -223,6 +225,14 @@ export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight
    const depth=d-5.5*rand()
    plant(x+1,depth,shoreHeight(x+1,depth),.93*size,0,.14,.76)
   }
+ }
+ // Low maritime thickets bind the sandy strip to the railway embankment.
+ for(let i=-500;i<8650;i+=3.2)for(let j=3;j<shore(i)-37;j+=3.7){
+  const x=i+rand()*3.2,d=j+rand()*3.7
+  const cover=.5+.31*Math.sin(.057*x+.078*d)+.33*Math.cos(.026*x-.12*d)
+  if(rand()>cover)continue
+  const h=2.2+rand()*4.8
+  plant(x,d,shoreHeight(x,d),h,0,.06,.88)
  }
  highland(plant,rand)
  const trees=[]

@@ -1,5 +1,5 @@
 import {tapSequence} from './taps.js?v=sea3'
-import {exteriorFrame} from './framing.js'
+import {exteriorFrame} from './framing.js?v=land5'
 // Lens and head angles share a vertical field of view with both Three.js cameras.
 export function halfView(aspect){
  return Math.min(74*Math.PI/360,Math.max(49*Math.PI/360,Math.atan(1.07/aspect)))
@@ -32,12 +32,13 @@ export function lookAround(el,params,wake,play){
  const home=()=>{yaw=nearest(seat);pitch=0;zoom=1;forget();indicate();wake()}
  const train=document.querySelector('#train')
  let outside=Boolean(train&&params.get('view')==='train')
- const defaultOrbit=()=>({angle:1.45,lift:.073,zoom:1,offset:{x:0,y:0}})
+ const defaultOrbit=()=>({angle:1.519,lift:.148,zoom:1,offset:{x:0,y:0}})
  const orbit=defaultOrbit(),chase=defaultOrbit()
  if(outside){
   chase.zoom=orbit.zoom=zoom;zoom=eye.zoom=1
+  if(params.get('angle')==='inland')chase.angle=orbit.angle=Math.PI
   if(params.get('angle')==='side')chase.angle=orbit.angle=0
-  if(params.get('angle')==='rear')chase.angle=orbit.angle=-1.45
+  if(params.get('angle')==='rear')chase.angle=orbit.angle=-1.519
  }
  const activeZoom=()=>outside?orbit.zoom:zoom
  let changed=false
@@ -82,7 +83,7 @@ export function lookAround(el,params,wake,play){
  function switchView(next){
   outside=next;changed=true;forget()
   train.textContent=outside?'车内':'整列'
-  train.title=outside?'回到车内靠窗座位':'查看整列高铁，拖动环绕，滚轮放大'
+  train.title=outside?'回到车内靠窗座位':'查看整列高铁，拖动环绕 360°，滚轮放大'
   train.setAttribute('aria-pressed',String(outside))
   train.setAttribute('aria-label',train.title)
   indicate()
@@ -202,7 +203,7 @@ export function lookAround(el,params,wake,play){
    if(outside){
     const dx=(e.clientX-prev.clientX)/innerWidth,dy=(e.clientY-prev.clientY)/innerHeight
     if(orbit.zoom<=1.01){
-     orbit.angle=clamp(orbit.angle-3.7*dx,-1.56,1.56)
+     orbit.angle-=3.7*dx
      orbit.lift=clamp(orbit.lift+.68*dy,-.11,.27)
     }else{
      const limit=1-1/orbit.zoom

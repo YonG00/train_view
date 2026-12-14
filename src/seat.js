@@ -1,7 +1,7 @@
 import {travelSound} from './soundscape.js?v=sea3'
 import {times,skies,nextLight} from './climate.js?v=rain4'
-import {lookAround} from './lens.js?v=sea3'
-import {createRide} from './ride.js?v=rain4'
+import {lookAround} from './lens.js?v=land5'
+import {createRide} from './ride.js?v=land5'
 import {endTime,journeyMenu} from './stations.js?v=rain4'
 import {announcer,reminderBetween} from './announcer.js?v=coast1'
 

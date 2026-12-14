@@ -250,3 +250,17 @@ test('portrait coast frames open water without overriding a manual turn on route
  changeRoute('coast')
  assert.deepEqual(settle(),manual)
 })
+
+test('an outside drag crosses both cab ends and retains the inland angle after a cabin visit',()=>{
+ const {send,settle,nodes}=camera('view=train&angle=inland')
+ const start=settle()
+ assert.equal(start.angle,Math.PI)
+ for(let i=0;i<3;i++){
+  send('down',332);send('move',38);send('up',38)
+ }
+ const turned=settle()
+ assert.ok(turned.angle>start.angle+2*Math.PI)
+ nodes['#train'].onclick();settle()
+ nodes['#train'].onclick()
+ assert.deepEqual(settle(),turned)
+})

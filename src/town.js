@@ -3,7 +3,7 @@ import {randomStream} from './random.js'
 
 // The village geometry shares draw calls with the bridges. Rotate whole lots,
 // including windows and roofs. Inset dark bands behind sunlit balcony edges.
-export function towns(height,box,stamp,windows){
+export function towns(height,box,stamp,windows,districts){
  const rand=randomStream(53681),lit=randomStream(9738),wear=randomStream(285)
  const choose=list=>list[Math.floor(rand()*list.length)]
  const porcelain=[0xe5dfd2,0xc9bdac,0xd8d5d0,0xecebe4,0xc2bbaf,0x959387,0xe6e4d0]
@@ -105,7 +105,7 @@ export function towns(height,box,stamp,windows){
   if(rand()>.5)part(w*.217,y+.52,edge-2.85,w*.57,1.2,.19,wall)
   stamp(x,d,w+2,h)
  }
- const clusters=[
+ const clusters=districts??[
   [-290,406,9,2],[99,386,10,4],[324,345,9,2],[782,277,10,3],[998,318,7,2],
   [1240,202,7,3],[1660,345,13,3],[2010,383,8,2],[2210,136,6,2],[2540,376,9,3],
   [2890,547,11,3],[3180,399,8,3],[3540,492,10,4],[4090,391,12,3],
@@ -123,6 +123,7 @@ export function towns(height,box,stamp,windows){
    house(x,d,y,angle+.07*rand(),rand()<(cx<4200?.42:.23))
   }
  }
+ if(districts)return
  // Distant town blocks, workshops and apartment clusters on the floodplain.
  for(const [cx,d0,cols,tall] of [[-592,633,8,0],[65,778,17,0],[560,780,16,0],
   [1810,705,15,1],[2420,550,19,0],[3580,788,17,0],[4190,935,22,1],[4770,648,9,0],

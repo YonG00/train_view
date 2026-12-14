@@ -35,7 +35,7 @@ export function seaMesh(uniforms,coastLine,fragmentShader){
  for(let i=0;i<p.count;i++){
   const u=p.getX(i),v=(p.getY(i)+1)*.5
   const x=u*282+Math.sign(u)*21900*Math.pow(Math.abs(u),16)
-  const d=-100+v*424+22000*Math.pow(v,13)
+  const d=-230+v*554+22000*Math.pow(v,13)
   p.setXYZ(i,x,0,-d)
  }
  const vertexShader=swellCode+coastLine+`

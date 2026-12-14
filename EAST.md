@@ -16,7 +16,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 点击右上角「整列」或按 T 切换到本车的外部跟拍，点击「车内」或再次按 T 返回。车内和外部视角共用同一行驶时钟。来回切换时分别记住观察方向与倍率。外景为 8 辆编组的概念模型，两端为流线型驾驶室，沿高架双线行驶。它没有对应特定量产车型或实际车次。
 
-在外景 1 倍下，左右拖动可在车头、侧面和车尾之间转动，上下拖动调整观察高度。点倍率按钮放大近端车头，滚轮或双指可以指向局部放大。放大后拖动平移视线。按 0 回到 1 倍，1 倍时用鼠标双击恢复车头斜前方的取景。
+在外景 1 倍下，左右拖动可以绕车一周，从车头或车尾转到另一侧，上下拖动调整观察高度。点倍率按钮放大近端车头，滚轮或双指可以指向局部放大。放大后拖动平移视线。按 0 回到 1 倍，1 倍时用鼠标双击恢复车头斜前方的取景。
 
 ## 时刻与天气
 
@@ -40,7 +40,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | [粤东窗景](https://yong00.github.io/train_view/) | 山前水乡、河畔石桥、山脊林海、跨江交会、稻田村落、鱼塘镇街 |
 | [南澳海岸](https://yong00.github.io/train_view/?scene=coast) | 红灯塔和礁岸、风车山、跨海长桥、渔港浮排、浅水沙湾 |
 
-南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。用南澳岛高程制作远处山脊。风车岬和渔港的多层山脊、近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
+南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。风车岬和渔港的山脊分别取自南澳岛高程网格的不同区域，沿山坡布置植被，在水线附近布置礁石。内陆侧用另一个方向的高程剖面衔接林带、村落和田地。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
 
 右下角可选「列车声」「自然声」「静音」。首次默认列车声。浏览器允许时会保存手动选择。链接参数 `sound=nature`、`sound=train` 或 `sound=mute` 可以指定打开时的声音模式。开始播放需用户点击。
 
@@ -56,7 +56,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 ## 坐在窗边看风景
 
-- 鼠标或单指水平拖动可连续转动 360°，上下拖动可看顶灯和脚下。点左下角「车厢」看过道、行李架和对侧窗，点「回正」回到初始朝向。观察点始终在同一靠窗座位。对侧窗用反向行驶的同一套三维地形单独渲染，和实际两侧的地理位置没有一一对应关系。右上角窗景按钮把视线转向侧窗或回到默认坐姿。左上角可切换旅程。
+- 鼠标或单指水平拖动可连续转动 360°，上下拖动可看顶灯和脚下。点左下角「车厢」看过道、行李架和对侧窗，点「回正」回到初始朝向。观察点始终在同一靠窗座位。对侧窗和整列视角使用相同的内陆地形与位置，切换视角时列车沿同一个方向行进。右上角窗景按钮把视线转向侧窗或回到默认坐姿。左上角可切换旅程。
 - 电脑上把指针放到想细看的景物上，向前滚动放大，反向缩小。手机上用两根手指张开或捏合。相机设置为 1 到 4 倍，室内外和水面倒影使用同一镜头倍率。
 - 点右上角倍数循环切换 1、2、3、4 倍。也可按 +、− 逐步调整，按 0 恢复 1 倍。手机双击画面直接放大到 4 倍，再次双击恢复原先角度和倍率。双指捏合可连续缩放。电脑鼠标双击优先还原倍率，在 1 倍时双击回到默认朝向。转到俯仰极限时缩放中心会受坐姿限制。
 - 可以先暂停，再放大看远处的景物。列车运行时，近物在高倍视角中扫过得更快。鼠标移动或轻触会唤回自动收起的控件。右下角调节声音，右上角开启全屏。浏览器不支持全屏时该按钮隐藏。
@@ -65,6 +65,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | 试看片段 | 本机入口 |
 | --- | --- |
 | 车头到车尾 | [整列跟拍](http://127.0.0.1:8176/?view=train&t=3) |
+| 另一侧的村落与山坡 | [南澳内陆](http://127.0.0.1:8176/?scene=coast&view=train&angle=inland&t=111) · [粤东内陆](http://127.0.0.1:8176/?view=train&angle=inland&t=83) |
 | 高架与山林 | [正侧面](http://127.0.0.1:8176/?view=train&angle=side&t=37) |
 | 山坡细节 | [第 41 秒，4 倍](http://127.0.0.1:8176/?view=forest&t=41&zoom=4) |
 | 侧窗河湾与渡船 | [第 3 秒，2 倍](http://127.0.0.1:8176/?t=3&view=side&zoom=2) |
@@ -93,6 +94,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | src/ripples.js | 世界坐标下的落雨水花、扩散波纹、反射扰动，海面和内陆水面共用。 |
 | src/vehicles.js | 跨海桥上两股车流的几何、行驶路径及批量绘制。 |
 | src/swell.js | 五组方向波驱动三维水面，船体和尾流共享波浪参数。近岸叠加向岸涌动的碎浪。 |
+| src/inland.js、src/headlands.js | 两条线路的内陆地形、田地和村落，南澳渔港与风车岬的高程取样、山体遮光与植被定位 |
 | src/coast.js、src/fishing.js | 南澳山体、海水反射、碎浪、灯塔、风机、渔船与尾流、跨海桥和沙湾 |
 | tools/build_coast.py、assets/coast/nanao.bin | 海岛远山高程与坡面日照 |
 | src/landscape-data.js、tools/pack_landscapes.py | 共享天空与地形读取、打包压缩资源 |

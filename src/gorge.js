@@ -1,12 +1,13 @@
+import {inland,valleySlope} from './inland.js?v=land5'
 import * as T from './three.module.min.js'
 import {daylight,dataFile} from './landscape-data.js'
-import {skyCode} from './sky.js?v=rain4'
+import {skyCode} from './sky.js?v=land5'
 import {atmosphere,lamps} from './climate.js?v=rain4'
-import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=rain4'
+import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=land5'
 import {randomStream} from './random.js'
-import {woodlandData,woodland} from './forest.js?v=rain4'
-import {outsideTrain} from './train.js?v=rain4'
-import {riverLife} from './river-life.js?v=rain4'
+import {woodlandData,woodland} from './forest.js?v=land5'
+import {outsideTrain} from './train.js?v=land5'
+import {riverLife} from './river-life.js?v=land5'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
  const file=folder+'/'+name+'.bin'
@@ -25,7 +26,7 @@ async function readGrid(folder,name,x0,d0,step,nx,nd){
  function mesh(scene,material){
   // Fixed tile borders keep the surface watertight. Neighbour samples give
   // identical lighting at the shared vertices of adjacent tiles.
-  for(let z=0;z<nd-1;z+=76)for(let x=0;x<nx-1;x+=100){
+  for(let z=Math.max(0,-d0/step);z<nd-1;z+=76)for(let x=0;x<nx-1;x+=100){
    const w=Math.min(100,nx-1-x),h=Math.min(76,nd-1-z)
    const geo=new T.PlaneGeometry(1,1,w,h)
    const {position,normal}=geo.attributes
@@ -33,10 +34,7 @@ async function readGrid(folder,name,x0,d0,step,nx,nd){
    geo.setAttribute('exposure',exposure)
    for(let k=0;k<position.count;k++){
     const i=x+k%(w+1),j=z+Math.floor(k/(w+1)),s=4*index(i,j)
-    // Extend the last few rows behind the viaduct. The exterior camera
-    // can see the valley floor on either side of the rail deck.
-    const apron=d0<0&&j<5?(5-j)*76:0
-    position.setXYZ(k,x0+i*step,at(i,j),-d0-j*step+apron)
+    position.setXYZ(k,x0+i*step,at(i,j),-d0-j*step)
     normal.setXYZ(k,at(i-1,j)-at(i+1,j),2*step,at(i,j+1)-at(i,j-1))
     exposure.array[k*2]=values[s+2];exposure.array[k*2+1]=values[s+3]
    }
@@ -72,18 +70,19 @@ export async function gorge(scene,climate){
  dome.material.depthWrite=false;dome.renderOrder=-2;scene.add(dome)
  const rock=shader(landCode,groundVertex)
  land.mesh(scene,rock);horizon.mesh(scene,rock)
- const glass=new T.Mesh(new T.PlaneGeometry(24000,2500),shader(riverCode))
- glass.rotation.x=-Math.PI/2;glass.position.set(4000,0,-700)
+ const glass=new T.Mesh(new T.PlaneGeometry(24000,4800),shader(riverCode))
+ glass.rotation.x=-Math.PI/2;glass.position.set(4000,0,-350)
  scene.add(glass)
  const windows=[]
  const update=riverLife(scene,land.sample,uniforms,east,windows)
+ const right=inland(scene,uniforms,valleySlope(land.sample,horizon.sample),windows)
  lamps(scene,climate.uniforms,windows)
  const shade=atmosphere(scene,climate.uniforms,dome,glass)
  const updateForest=east?woodland(scene,land,uniforms):null
  shade()
  const mirrored=new T.PerspectiveCamera()
  let train
- return (renderer,cam,t,moving,outside=null,target=null)=>{
+ return (renderer,cam,t,moving,outside=null,target=null,farWindow=false)=>{
    if(portrait!==(cam.aspect<1)){
     portrait=cam.aspect<1
     reflection.setSize(portrait?360:640,portrait?640:360)
@@ -98,7 +97,7 @@ export async function gorge(scene,climate){
    if(target)uniforms.screen.value.set(target.width,target.height)
    else renderer.getDrawingBufferSize(uniforms.screen.value)
    update(x,t)
-   updateForest?.(x)
+   updateForest?.(x);right(x,farWindow||!!outside)
    // Water is a horizontal mirror. Render it from the reflected eye, reversing
    // vertical orientation only when sampling the target, never the landscape.
    mirrored.copy(cam)
