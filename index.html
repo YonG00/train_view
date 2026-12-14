@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东窗景</title><link rel="stylesheet" href="src/style.css"><style>
+<html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东水乡</title><link rel="stylesheet" href="src/style.css"><style>
 body{background:#10151e}body:before{background:linear-gradient(#08101a66,transparent 15%,transparent 74%,#08101a99)}
 main{top:auto;bottom:9%;transform:none}
 #start{height:46px;font-size:14px}
@@ -16,28 +16,34 @@ details section{position:absolute;max-height:73dvh;overflow:auto;top:calc(100% +
 section button{width:100%;justify-content:space-between;padding:0 13px;background:none;border:none;font-size:14px;letter-spacing:1px;border-radius:12px;backdrop-filter:none}
 time{opacity:.64;font-size:12px;font-variant-numeric:tabular-nums}
 section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait}
-#zoom{font-size:14px;letter-spacing:0;font-weight:500;font-variant-numeric:tabular-nums;padding:0 5px}
-#zoom.close-up{color:#122427;background:#fffdf5e6}
-@media(max-width:420px){header div{gap:6px}#zoom{font-size:13px}strong{gap:8px;letter-spacing:1px}}
-@media(max-width:350px){strong svg:first-child{display:none}}
+@media(max-width:420px){strong{gap:7px;letter-spacing:1px}}
 #train{font-size:13px;letter-spacing:1px;padding:0 14px;border-radius:24px;white-space:nowrap}
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=range8"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=view10"></head>
 <body>
-<header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东窗景</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
+<header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
 <section aria-label="选择沿途风景、时刻和天气">
-<div id="playback"><div id="travelMode" role="group" aria-label="观景方式"></div><small id="modeNote"></small></div>
-<div id="journeys"></div>
-<div id="conditions">
- <fieldset><legend>时刻</legend><div id="light"></div></fieldset>
+<div id="tabs" role="tablist" aria-label="旅程设置">
+ <button id="landTab" role="tab" aria-controls="landPanel" aria-selected="true">景观</button>
+ <button id="weatherTab" role="tab" aria-controls="conditions" aria-selected="false" tabindex="-1">天气</button>
+</div>
+<div id="landPanel" role="tabpanel" aria-labelledby="landTab">
+ <div id="journeys"></div>
+ <label id="playback"><span>自动切换<small id="modeNote">固定景观，每程只切换时刻</small></span><input id="travelMode" type="checkbox" role="switch"></label>
+</div>
+<div id="conditions" role="tabpanel" aria-labelledby="weatherTab" hidden>
  <fieldset><legend>天气</legend><div id="weather"></div></fieldset>
+ <fieldset><legend>时刻</legend><div id="light"></div></fieldset>
 </div>
 <label id="scrub"><span>旅程进度</span><time id="position"></time><input id="seek" aria-label="旅程进度" type="range" min="0" step="any" value="0"></label>
-<label id="reminders"><span>双语乘车提醒<small id="reminderNote" hidden>仅列车声模式</small></span><input type="checkbox" checked></label></section></details><div><button id="train" title="查看整列和谐号">整列</button><button id="zoom" title="手机双击放大 4 倍 · 再双击还原">1×</button><button id="view" aria-label="切换山水窗景和座位视角" title="侧头看窗外或回到座位视角"><svg viewBox="0 0 24 24"><path d="m2 14 6.8-10 5 7.4M11 14l5.3-7 5.7 7M2 17c3.1-2.2 6 2.2 10 0s6.6 2 10 0M5 20.3c2.5-.9 4.2 1.8 7 0s4.3.9 7 0"/><circle cx="18.7" cy="3.8" r="1.45" fill="currentColor" stroke="none"/></svg></button><button id="full" title="全屏"></button></div></header>
+</section></details><div class="tools">
+<button id="train" title="俯瞰整列和谐号">整列</button>
+<button id="timeStep" title="切换到下一时刻" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>时刻</button>
+<button id="full" title="全屏"></button></div></header>
 <nav id="cameras" aria-label="和谐号车外视角" hidden>
- <button data-camera="nose" title="和谐号车头前望">车头</button>
+ <button data-camera="front">前方</button>
  <button data-camera="left">左侧</button>
  <button data-camera="right">右侧</button>
  <button data-camera="above">俯瞰</button>
@@ -50,6 +56,6 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <button data-mode="nature"><span>自然声</span><small id="natureDetail">流水 · 林风 · 虫鸣</small></button>
  <button data-mode="mute"><span>静音</span></button>
 </section>
-<button id="aisle" title="环顾车厢，再点回到座位视角" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 13V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6M4 10a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-2-2ZM6 18v2m12-2v2"/></svg><span>车厢</span></button>
+<button id="perspective" title="切换到车头"><svg viewBox="0 0 24 24"></svg><span>车头</span></button>
 <footer><button id="pause" title="暂停"></button></footer>
-<script type="module" src="src/seat.js?v=ridge9"></script></body></html>
+<script type="module" src="src/seat.js?v=view10"></script></body></html>

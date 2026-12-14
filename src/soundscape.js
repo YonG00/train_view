@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {natureBed} from './nature.js?v=range8'
+import {natureBed} from './nature.js?v=view10'
 
 // Keep the two mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.
@@ -45,7 +45,6 @@ export function travelSound(){
    const ready=next!=='mute'?unlock():undefined
    if(next==='train'&&!train){
     train=trainBed(ctx,trainOut,decode)
-    bellBuffer=decode('g80-bell.wav')
    }
    if(next==='nature'){
     nature??=natureBed(ctx,natureOut,decode)
@@ -65,6 +64,7 @@ export function travelSound(){
    silence()
    const request=generation
    await unlock()
+   bellBuffer??=decode('g80-bell.wav')
    const buffer=await Promise.race([bellBuffer,new Promise(resolve=>setTimeout(resolve,1100))])
    if(request!==generation||mode!=='train')return
    if(!buffer){finished();return}

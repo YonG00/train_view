@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {journeys} from './stations.js?v=range8'
+import {journeys} from './stations.js?v=view10'
 
 // Loop periods exclude the 250 ms of continuation either side of the edit.
 // Slightly different speeds keep independent textures from repeating together.

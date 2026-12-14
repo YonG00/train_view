@@ -33,7 +33,7 @@ test('only a welcome and short courtesy message on the active playback clock',()
 })
 function camera(query='view=side'){
  const element=()=>({animate(){},setPointerCapture(){},setAttribute(){},getAttribute(){},querySelector(){return {}},addEventListener(){},classList:{toggle(){}}})
- const nodes=Object.fromEntries(['#zoom','#view','#train','#aisle'].map(k=>[k,element()]))
+ const nodes=Object.fromEntries(['#zoom','#view','#train','#perspective'].map(k=>[k,element()]))
  const el=element()
  Object.assign(globalThis,{innerWidth:390,innerHeight:844,document:{querySelector:id=>nodes[id],addEventListener(){}},window:element()})
  const listeners={}
@@ -251,7 +251,7 @@ test('portrait coast frames open water without overriding a manual turn on route
  assert.deepEqual(settle(),manual)
 })
 
-test('an outside drag crosses both cab ends and retains the inland angle after a cabin visit',()=>{
+test('an outside drag crosses both cab ends and re-entry defaults to a birds-eye view',()=>{
  const {send,settle,nodes}=camera('view=train&angle=inland')
  const start=settle()
  assert.equal(start.angle,Math.PI)
@@ -262,7 +262,7 @@ test('an outside drag crosses both cab ends and retains the inland angle after a
  assert.ok(turned.angle>start.angle+2*Math.PI)
  nodes['#train'].onclick();settle()
  nodes['#train'].onclick()
- assert.deepEqual(settle(),turned)
+ assert.equal(settle().lift,1.16)
 })
 
 test('the forward camera supports touch rotation and a reversible zoom',()=>{
@@ -273,5 +273,12 @@ test('the forward camera supports touch rotation and a reversible zoom',()=>{
  assert.ok(turned.offset.x>0)
  taps(2);assert.equal(settle().zoom,4)
  taps(2);assert.deepEqual(settle(),turned)
- nodes['#train'].onclick();assert.equal(settle().nose,undefined)
+ for(let i=0;i<4;i++){send('down',35);send('move',365);send('up',365)}
+ const rear=settle()
+ assert.ok(rear.offset.x>Math.PI*2)
+ taps(2);assert.equal(settle().zoom,4)
+ taps(2);assert.deepEqual(settle(),rear)
+ nodes['#perspective'].onclick();assert.equal(settle().nose,undefined)
+ nodes['#perspective'].onclick();assert.equal(settle().nose,true)
+ nodes['#train'].onclick();assert.equal(settle().lift,1.16)
 })

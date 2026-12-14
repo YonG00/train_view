@@ -2,7 +2,7 @@
 // button zoom, favour the nearer cab. Manual zoom can override this offset.
 export function exteriorFrame({angle,lift,zoom,offset,nose},aspect){
   // Just above the sloped windscreen, facing the direction of travel (+X).
-  if(nose)return {cx:98.1,cz:0,h:1.54,yaw:-Math.PI/2+offset.x,
+  if(nose)return {cx:98.1,cz:0,h:1.86,yaw:-Math.PI/2+offset.x,
     pitch:-.104+offset.y,fov:Math.min(.775,Math.max(.475,Math.atan(1.12/aspect)))}
   // Fit in a half-plane, then reflect the bearing for the other side.
   // At either end the camera clears the nose by at least 18 metres.

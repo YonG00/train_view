@@ -1,5 +1,5 @@
 import {tapSequence} from './taps.js?v=sea3'
-import {exteriorFrame} from './framing.js?v=range8'
+import {exteriorFrame} from './framing.js?v=view10'
 // Lens and head angles share a vertical field of view with both Three.js cameras.
 export function halfView(aspect){
  return Math.min(74*Math.PI/360,Math.max(49*Math.PI/360,Math.atan(1.07/aspect)))
@@ -21,7 +21,7 @@ export function lookAround(el,params,wake,play){
  if(params.get('view')==='floor'){yaw=-.64;pitch=-1.055}
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}
  if(params.get('view')==='front'){yaw=neutral()-1.818;pitch=.243}
- const aisle=document.querySelector('#aisle')
+ const perspective=document.querySelector('#perspective')
  // Show the aisle, the reader and the window beyond, even in a narrow crop.
  const across=()=>neutral()-(innerWidth<innerHeight?2.983:2.466)
  const aislePitch=()=>innerWidth<innerHeight?.037:.095
@@ -33,10 +33,12 @@ export function lookAround(el,params,wake,play){
  const train=document.querySelector('#train')
  const cameras=document.querySelector('#cameras')
  let outside=Boolean(train&&['train','nose'].includes(params.get('view')))
- const defaultOrbit=()=>({nose:false,angle:1.519,lift:.148,zoom:1,offset:{x:0,y:0}})
+ const defaultOrbit=()=>({nose:false,angle:.24,lift:1.16,zoom:1,offset:{x:0,y:0}})
  const orbit=defaultOrbit(),chase=defaultOrbit()
  if(outside){
   if(params.get('view')==='nose')chase.nose=orbit.nose=true
+  if(params.has('angle')&&params.get('angle')!=='above')orbit.lift=chase.lift=.148
+  if(params.get('angle')==='front')orbit.angle=chase.angle=1.519
   if(params.get('angle')==='above'){chase.angle=orbit.angle=.24;chase.lift=orbit.lift=1.16}
   chase.zoom=orbit.zoom=zoom;zoom=eye.zoom=1
   if(params.get('angle')==='inland')chase.angle=orbit.angle=Math.PI
@@ -85,21 +87,16 @@ export function lookAround(el,params,wake,play){
  function forget(){previous=null;taps.cancel()}
  function switchView(next){
   outside=next;changed=true;forget()
-  if(cameras)cameras.hidden=!outside
-  train.textContent=outside?'车内':'整列'
-  train.title=outside?'回到车内靠窗座位':'查看整列和谐号，拖动环绕 360°，滚轮放大'
-  train.setAttribute('aria-pressed',String(outside))
-  train.setAttribute('aria-label',train.title)
   indicate()
   el.animate([{opacity:.1},{opacity:1}],{duration:360,easing:'ease-out'})
   wake()
  }
  function preset(name){
-  if(!outside)switchView(true)
+  outside=true
   forget()
   const next=defaultOrbit()
-  next.angle=({left:0,right:Math.PI,above:.24,rear:-1.519})[name]??next.angle
-  if(name==='above')next.lift=1.16
+  next.angle=({front:1.519,left:0,right:Math.PI,above:.24,rear:-1.519})[name]??next.angle
+  if(name!=='above')next.lift=.148
   next.nose=name==='nose'
   Object.assign(orbit,next)
   Object.assign(chase,next,{offset:{x:0,y:0}})
@@ -111,19 +108,31 @@ export function lookAround(el,params,wake,play){
   if(button)preset(button.dataset.camera)
  }
  if(train){
-  train.onclick=()=>switchView(!outside)
+  train.onclick=()=>outside&&!orbit.nose?switchView(false):preset('above')
   switchView(outside)
  }
 
  function indicate(){
-  if(aisle){
-   const facing=!outside&&Math.cos(yaw-across())>.82
-   aisle.setAttribute('aria-pressed',String(facing))
-   aisle.querySelector('span').textContent=facing?'回正':'车厢'
+  const whole=outside&&!orbit.nose
+  if(train){
+   train.textContent=whole?'车内':'整列'
+   train.title=whole?'回到车内靠窗座位':'俯瞰整列和谐号'
+   train.setAttribute('aria-pressed',String(whole))
+   train.setAttribute('aria-label',train.title)
+  }
+  if(perspective){
+   const label=outside?'窗景':'车头'
+   perspective.querySelector('span').textContent=label
+   perspective.title=outside?'回到靠窗座位':'车头前望，拖动可环视 360°'
+   perspective.setAttribute('aria-label',label+'，'+perspective.title)
+   perspective.querySelector('svg').innerHTML=outside
+    ?'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m3 16 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1"/>'
+    :'<path d="M4 15V8q0-5 8-5t8 5v7q0 3-3 3H7q-3 0-3-3ZM4 11h16M7 15h1m8 0h1M8 18l-3 3m11-3 3 3"/>'
   }
   if(cameras){
+   cameras.hidden=!whole
    const name=orbit.nose?'nose':orbit.lift>.86?'above':Math.cos(orbit.angle)<-.94?'right':
-    Math.cos(orbit.angle)>.94?'left':Math.sin(orbit.angle)<-.94?'rear':''
+    Math.cos(orbit.angle)>.94?'left':Math.sin(orbit.angle)<-.94?'rear':Math.sin(orbit.angle)>.94?'front':''
    for(const b of cameras.children)b.setAttribute('aria-pressed',String(b.dataset.camera===name))
   }
   if(!badge)return
@@ -165,8 +174,10 @@ export function lookAround(el,params,wake,play){
    orbit.zoom=next
    const updated=exteriorFrame(orbit,aspect)
    const limit=orbit.nose?1:1-1/next
-   orbit.offset.x=clamp(orbit.offset.x+frame.yaw+change-updated.yaw,-1.28*limit,1.28*limit)
-   orbit.offset.y=clamp(orbit.offset.y+newTilt-updated.pitch,-.37*limit,.37*limit)
+   const offset=orbit.offset.x+frame.yaw+change-updated.yaw
+   orbit.offset.x=orbit.nose?offset:clamp(offset,-1.28*limit,1.28*limit)
+   const verticalLimit=orbit.nose?1.35:.37*limit
+   orbit.offset.y=clamp(orbit.offset.y+newTilt-updated.pitch,-verticalLimit,verticalLimit)
    indicate();wake();return
   }
   turn(yaw+change,newTilt+.153)
@@ -174,12 +185,9 @@ export function lookAround(el,params,wake,play){
  }
  indicate()
  if(badge)badge.onclick=()=>{forget();magnify(activeZoom()>=3.95?1:Math.floor(activeZoom()+.05)+1)}
- if(aisle)aisle.onclick=()=>{
-  if(aisle.getAttribute('aria-pressed')==='true'){home();return}
-  if(outside)switchView(false)
-  forget();yaw=nearest(across());pitch=aislePitch();zoom=1;indicate();wake()
- }
- document.querySelector('#view').onclick=()=>{
+ if(perspective)perspective.onclick=()=>outside?switchView(false):preset('nose')
+ const view=document.querySelector('#view')
+ if(view)view.onclick=()=>{
   if(outside){showWindow();return}
   if(Math.cos(yaw-neutral())>.91)home();else showWindow()
   wake()
@@ -228,8 +236,8 @@ export function lookAround(el,params,wake,play){
    if(outside){
     const dx=(e.clientX-prev.clientX)/innerWidth,dy=(e.clientY-prev.clientY)/innerHeight
     if(orbit.nose){
-     orbit.offset.x=clamp(orbit.offset.x+1.93*dx/orbit.zoom,-1.51,1.51)
-     orbit.offset.y=clamp(orbit.offset.y+1.41*dy/orbit.zoom,-.72,.93)
+     orbit.offset.x+=2.65*dx/orbit.zoom
+     orbit.offset.y=clamp(orbit.offset.y+1.41*dy/orbit.zoom,-1.35,1.35)
     }else if(orbit.zoom<=1.01){
      orbit.angle-=3.7*dx
      orbit.lift=clamp(orbit.lift+.68*dy,-.11,1.5)
@@ -242,7 +250,6 @@ export function lookAround(el,params,wake,play){
    }else turn(yaw+(e.clientX-prev.clientX)*1.55/(innerWidth*zoom),
         pitch+(e.clientY-prev.clientY)*1.1/(innerHeight*zoom))
    points.set(e.pointerId,e)
-   if(aisle&&!outside&& (Math.cos(yaw-across())>.82)!==(aisle.getAttribute('aria-pressed')==='true'))indicate()
   }
  }
  el.onpointerup=e=>{
@@ -263,8 +270,8 @@ export function lookAround(el,params,wake,play){
  document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input'))return
   if(['+','=','-','0'].includes(e.key))forget()
-  if(e.code==='KeyN'&&train&&!e.repeat)preset(outside&&orbit.nose?'front':'nose')
-  else if(e.code==='KeyT'&&train&&!e.repeat)switchView(!outside)
+  if(e.code==='KeyN'&&train&&!e.repeat)outside&&orbit.nose?switchView(false):preset('nose')
+  else if(e.code==='KeyT'&&train&&!e.repeat)train.onclick()
   else if(e.key==='+'||e.key==='=')magnify(activeZoom()*1.25)
   else if(e.key==='-')magnify(activeZoom()/1.25)
   else if(e.key==='0')magnify(1)

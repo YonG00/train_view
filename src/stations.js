@@ -1,7 +1,7 @@
 // A route is one continuous ride. The waypoints only drive the cabin displays.
 export const endTime=8100/47
 export const journeys={
- east:{title:'粤东窗景',detail:'山林 · 石桥 · 稻田',points:[
+ east:{title:'粤东水乡',detail:'山林 · 石桥 · 稻田',points:[
   [0,'山前水乡'],[15,'河畔石桥'],[41,'山脊林海'],[75,'跨江交会'],[125,'稻田村落'],[146,'鱼塘镇街']
  ]},
  forest:{title:'大兴安岭',detail:'白桦 · 秋林 · 河谷',sound:'林风 · 溪水 · 鸟鸣',points:[

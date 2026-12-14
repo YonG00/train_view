@@ -6,7 +6,7 @@ import {daylight} from './landscape-data.js'
 import {skyCode} from './sky.js?v=range8'
 import {skyLighting,atmosphere,waterLight} from './climate.js?v=range8'
 import {basicVertex} from './gorge-shaders.js?v=range8'
-import {outsideTrain} from './train.js?v=ridge9'
+import {outsideTrain} from './train.js?v=view10'
 import {habitat} from './groves.js?v=range8'
 import {landSurface} from './biomes.js?v=ridge9'
 

@@ -1,4 +1,4 @@
-import {saloon} from './saloon.js?v=range8'
+import {saloon} from './saloon.js?v=view10'
 import * as T from './three.module.min.js'
 
 

@@ -1,4 +1,4 @@
-import {fleetShells} from './train.js?v=ridge9'
+import {fleetShells} from './train.js?v=view10'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
 

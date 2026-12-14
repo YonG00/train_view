@@ -1,9 +1,8 @@
 import {nextLight} from './climate.js?v=range8'
-import {journeys} from './stations.js?v=range8'
+import {journeys} from './stations.js?v=view10'
 
 const routes=Object.keys(journeys)
 const skies=['clear','cloud','rain','fog','storm']
-export const modes={fixed:'固定观景',infinite:'无限穿越'}
 
 // A plan is pure. Commit the new weather only once its route actually loads.
 export function nextPass(mode,id,light,weather,history){

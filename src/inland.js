@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
 import {crowns,visibility} from './forest.js?v=land5'
 import {groundVertex,landCode} from './gorge-shaders.js?v=range8'
-import {blocks} from './river-life.js?v=ridge9'
+import {blocks} from './river-life.js?v=view10'
 import {towns} from './town.js?v=land5'
 
 const {smoothstep,lerp:mix}=T.MathUtils
