@@ -13,6 +13,12 @@ export async function elevation(id){
  if(samples.length!==width*rows)throw Error('高程数据长度不正确')
  return samples
 }
+// Open sandbars and tighter reaches share a centreline with the boat paths.
+export function banks(x){
+ const shore=61+27*sin(.0041*x)+14*sin(.013*x)+8*cos(.027*x)
+ const width=271+82*cos(.0027*x)+46*sin(.0073*x)+65*cos(.0013*x)
+ return [shore,shore+width]
+}
 export function profile(id,grid){
  function dem(x,d){
   const u=clamp(383.5+(x-4050)/29+.009*d,0,width-1.01)
@@ -28,6 +34,24 @@ export function profile(id,grid){
   const fold=sin(.0053*x+.0072*d)+.45*sin(x*.0161-d*.014)+.26*cos(x*.034+d*.028)
   const tufts=.13*cos(x*.083+d*.097)+.19*sin(.052*d-.028*x)
   const roll=fold+tufts
+  if(id==='guilin'){
+   const [near,far]=banks(x)
+   const shelf=near-d,bank=d-far
+   const margin=max(shelf,bank)
+   const field=4.6+.91*roll
+   const bed=min(field,.119*margin+.3*roll)
+   const behind=d<0?-d-45:bank
+   if(behind<=0)return bed
+   // Use the karst belt on the west side of the Xingping tiles. Preserve
+   // the steep lower faces and reshape the floodplain next to the river.
+   const rock=dem(x-4450+17*fold,d*.99+22*fold)
+   const knoll=max(0,rock-192+8*fold)
+   const pillars=knoll*(.24+.86*fade(knoll,46,133))
+   const cove=122+94*sin(.0025*x)+54*cos(.0043*x)
+   const wall=fade(behind,76,max(226,cove+275+29*fold))
+   const shoulder=fade(behind,1400,2910)*max(0,base-195)*.21
+   return bed+wall*(pillars+max(0,5+fold*7))+shoulder
+  }
   if(mountain){
    const ice=dem(2140+.93*x,d*.82)
    const foot=5.7+roll*1.94+fade(r,120,900)*(17+14*fold)

@@ -173,3 +173,61 @@ test('rain is synthesized on demand only in the nature mix and stops on clearing
  sound.select('mute','east',120,'storm')
  assert.equal(nature.gain.value,0)
 })
+
+test('each landscape responds to light, fog, changing rain and loss of daylight',()=>{
+ for(const id in journeys){
+  const keys=['sunrise','day','sunset','night']
+  const conditions=['clear','cloud','fog','rain','storm']
+  for(const t of [0,47,109,162]){
+   for(const light of keys){
+    const mixes=conditions.map(s=>natureMix(id,t,s,light))
+    assert.equal(new Set(mixes.map(m=>JSON.stringify(m))).size,5,id)
+    assert.ok(mixes[3].rain>0&&mixes[4].rain>mixes[3].rain)
+    assert.equal(mixes[4].grove+mixes[4].summer+mixes[4].crickets,0)
+    if(light==='night')assert.equal(mixes[0].grove+mixes[0].summer,0)
+    for(const m of mixes)for(const g of Object.values(m))assert.ok(g>=0&&g<=1)
+   }
+   assert.equal(new Set(keys.map(l=>JSON.stringify(natureMix(id,t,'clear',l)))).size,4,id)
+  }
+ }
+ assert.ok(natureMix('guilin',120,'clear','night').crickets>0)
+ assert.equal(natureMix('tianshan',109,'clear','night').crickets,0)
+ for(const id of ['qinghai','badain','guilin'])assert.ok(natureMix(id,32).lap>0)
+ assert.equal(natureMix('guilin',0).tide,0)
+})
+test('daylight and weather changes retune a running mix without railway audio',async t=>{
+ const {sound,wait,sources,urls}=harness(t)
+ sound.select('nature','guilin',15,'clear','sunrise')
+ await wait(5)
+ const birds=sources.find(s=>s.loopEnd===29.25)
+ assert.ok(birds.output.gain.value>0)
+ sound.select('nature','guilin',15,'clear','night')
+ assert.equal(birds.output.gain.value,0)
+ sound.select('nature','guilin',15,'storm','night')
+ await wait(6)
+ sound.select('nature','guilin',15,'clear','day')
+ assert.ok(birds.output.gain.value>0)
+ assert.deepEqual(urls.sort(),['grove.mp3','lap.mp3','summer.mp3'])
+})
+test('thunder is delayed and stops on pause, clearing, muting or seeking',async t=>{
+ const {sound,sources,wait,train,nature}=harness(t)
+ sound.select('nature','coast',4.1,'storm','day')
+ await wait(4)
+ sound.move('coast',4.26,0)
+ assert.ok(sources.every(s=>s.loop))
+ for(const [mode,condition] of [['mute','storm'],['nature','clear'],['train','storm']]){
+  sound.select('nature','coast',5.35,'storm','night')
+  sound.move('coast',5.5,0)
+  const shot=sources.at(-1)
+  assert.ok(!shot.loop&&shot.output.output===nature)
+  sound.select(mode,'coast',5.53,condition,'night')
+  assert.ok(shot.stopped)
+ }
+ sound.select('train','coast',5.28,'storm','day')
+ sound.move('coast',5.5,0)
+ const shot=sources.at(-1)
+ assert.equal(shot.output.output,train)
+ sound.move('coast',75,0)
+ assert.ok(shot.stopped)
+ assert.equal(sources.at(-1),shot)
+})

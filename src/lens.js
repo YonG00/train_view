@@ -1,5 +1,5 @@
 import {tapSequence} from './taps.js?v=sea3'
-import {exteriorFrame} from './framing.js?v=view10'
+import {exteriorFrame} from './framing.js?v=li11'
 // Lens and head angles share a vertical field of view with both Three.js cameras.
 export function halfView(aspect){
  return Math.min(74*Math.PI/360,Math.max(49*Math.PI/360,Math.atan(1.07/aspect)))
@@ -121,11 +121,12 @@ export function lookAround(el,params,wake,play){
    train.setAttribute('aria-label',train.title)
   }
   if(perspective){
-   const label=outside?'窗景':'车头'
+   const nose=outside&&orbit.nose
+   const label=nose?'窗景':'车头'
    perspective.querySelector('span').textContent=label
-   perspective.title=outside?'回到靠窗座位':'车头前望，拖动可环视 360°'
+   perspective.title=nose?'回到靠窗座位':'车头前望，拖动可环视 360°'
    perspective.setAttribute('aria-label',label+'，'+perspective.title)
-   perspective.querySelector('svg').innerHTML=outside
+   perspective.querySelector('svg').innerHTML=nose
     ?'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m3 16 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1"/>'
     :'<path d="M4 15V8q0-5 8-5t8 5v7q0 3-3 3H7q-3 0-3-3ZM4 11h16M7 15h1m8 0h1M8 18l-3 3m11-3 3 3"/>'
   }
@@ -185,7 +186,7 @@ export function lookAround(el,params,wake,play){
  }
  indicate()
  if(badge)badge.onclick=()=>{forget();magnify(activeZoom()>=3.95?1:Math.floor(activeZoom()+.05)+1)}
- if(perspective)perspective.onclick=()=>outside?switchView(false):preset('nose')
+ if(perspective)perspective.onclick=()=>outside&&orbit.nose?switchView(false):preset('nose')
  const view=document.querySelector('#view')
  if(view)view.onclick=()=>{
   if(outside){showWindow();return}

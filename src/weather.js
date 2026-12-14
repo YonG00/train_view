@@ -99,6 +99,11 @@ void main(){
  color=mix(color,mix(bent,reflected,.37),amount);
  color+=drops.z*(1.-night*.58);
  color+=.051*(1.-night*.53)*rain*spray(ray.xy/max(.2,abs(ray.z)),2.36);
+ if(rain>.96){
+  vec2 pane=ray.xy/max(.22,abs(ray.z));
+  color+=vec3(.121,.138,.156)*spray(pane*1.37,3.18);
+  color+=vec3(.09,.105,.122)*spray(pane*2.32+1.92,1.89);
+ }
  gl_FragColor=vec4(color,1.);
 }
 `

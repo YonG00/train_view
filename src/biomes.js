@@ -24,6 +24,25 @@ void main(){
  float luma=(.72+.29*shadow+.32*(graininess-.44)+.45*(flecks-.45))*diffuse;
  vec3 base;
  float extinction=.000242;
+ #ifdef GUILIN
+  // Water-stained, jointed limestone with pockets of vegetation on ledges.
+  float ribs=n(q*.093+patchwork*2.+P.y*.003);
+  float joint=.4*ribs+.35*n(q*.27+P.y*.006)+.25*n(q*.78);
+  float beds=sin(P.y*1.39+q.x*.171+q.y*.158+graininess*3.6);
+  float leaves=n(u*.445+sin(.048*P.y))*.42+n(v*.26)*.58;
+  float canopy=smoothstep(.25,.84,leaves+.14*(ribs-.48));
+  vec3 green=mix(vec3(.04,.105,.083),vec3(.272,.395,.188),.49*patchwork+.41*leaves+.14*canopy);
+  green*=.59+.53*canopy+.41*sunlit;
+  vec3 stone=mix(vec3(.134,.158,.156),vec3(.746,.714,.615),smoothstep(.27,.74,joint));
+  stone*=.68+.42*sunlit+.16*graininess+.074*beds;
+  float cliff=1.-smoothstep(.495,.91,normal.y+.18*(patchwork-.5)+.144*canopy+.21*(leaves-.5));
+  base=mix(green,stone,cliff);
+  vec3 meadow=mix(vec3(.18,.292,.086),vec3(.546,.609,.247),patchwork+.18*flecks);
+  base=mix(meadow,base,smoothstep(4.,12.,P.y+3.*patchwork));
+  base=mix(vec3(.611,.593,.459)*(.54+.79*graininess),base,smoothstep(.4,2.9,P.y+.52*ribs));
+  luma=(.86+.29*shadow)*(.72+.4*sunlit+.27*(joint-.5));
+  extinction=.00078;
+ #endif
  #ifdef FOREST
   float grove=smoothstep(.31,.69,patchwork+.63*(graininess-.5));
   base=mix(vec3(.052,.14,.128),vec3(.444,.326,.118),grove);
@@ -98,6 +117,11 @@ void main(){
  base*=1.-contact*vec3(.51,.44,.32)*(1.-.67*overcast);
  vec3 haze=mix(vec3(.502,.648,.755),vec3(.821,.86,.882),smoothstep(600.,8700.,dist));
  haze=mix(haze,vec3(.993,.898,.764),.48*back);
+ #ifdef GUILIN
+  float vapor=.63*smoothstep(320.,1640.,dist)*(1.-smoothstep(17.,124.,P.y+52.*(wind-.5)));
+  haze=mix(vec3(.443,.599,.641),vec3(.675,.772,.803),smoothstep(660.,5070.,dist));
+  base=mix(base,vec3(.807,.873,.839),vapor);
+ #endif
  float fog=1.-exp(-dist*extinction*(.66+.42*exp(-max(0.,P.y)*.003)));
  // Increasing aerial perspective along the tracks avoids a hard end
  // to a mountain spur seen against the next range.

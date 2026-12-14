@@ -1,5 +1,6 @@
 import {randomStream} from './random.js'
-import {natureBed} from './nature.js?v=view10'
+import {thunderTrack} from './thunder.js?v=li11'
+import {natureBed} from './nature.js?v=li11'
 
 // Keep the two mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.
@@ -21,6 +22,7 @@ export function travelSound(){
   return node
  }
  const trainOut=output(),natureOut=output()
+ const thunder=thunderTrack(ctx,trainOut,natureOut)
  let train,nature,mode='mute',bellBuffer,source=null,generation=0
  function fade(node,target){
   const now=ctx.currentTime,gain=node.gain
@@ -40,7 +42,8 @@ export function travelSound(){
  return {
   get state(){return ctx.state},
   onstate(callback){ctx.onstatechange=callback},
-  select(next,route,t,weather){
+  select(next,route,t,weather='clear',light='day'){
+   thunder.select(next,route,t,weather)
    // Resume on the initiating tap, before allocating any source buffers.
    const ready=next!=='mute'?unlock():undefined
    if(next==='train'&&!train){
@@ -48,7 +51,7 @@ export function travelSound(){
    }
    if(next==='nature'){
     nature??=natureBed(ctx,natureOut,decode)
-    nature.select(route,t,weather)
+    nature.select(route,t,weather,light)
    }
    if(next!==mode){
     mode=next
@@ -78,6 +81,7 @@ export function travelSound(){
    source.start()
   },
   move(route,t,yaw){
+   thunder.move(t)
    if(mode==='nature')nature.move(route,t)
    if(mode==='train')train.move(t,yaw)
   }

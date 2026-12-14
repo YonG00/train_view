@@ -4,12 +4,15 @@
 
 | 网页音频 | 录音、作者与许可 | 原文件在构建目录中的名称 | 选段 |
 | --- | --- | --- | --- |
+| [江湖拍岸](../assets/audio/lap.mp3) | Dsw4 的 [Water on Rocks](https://commons.wikimedia.org/wiki/File:Water_on_Rocks.ogg)，安大略湖岸录音，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [lap.ogg](https://upload.wikimedia.org/wikipedia/commons/8/8a/Water_on_Rocks.ogg) | 第 93 至 127 秒 |
 | [海浪](../assets/audio/tide.mp3) | Luftrum 的 [Oceanwavescrushing](https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg)，[原作页面](https://freesound.org/people/Luftrum/sounds/48412/)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [waves.ogg](https://upload.wikimedia.org/wikipedia/commons/f/f1/Oceanwavescrushing.ogg) | 第 10 至 50 秒 |
 | [流水](../assets/audio/stream.mp3) | stephan 的 [Welling rivulet in the woods](https://commons.wikimedia.org/wiki/File:Welling_rivulet_in_the_woods.ogg)，PDSounds，作者已将作品放入公有领域 | [river.ogg](https://upload.wikimedia.org/wikipedia/commons/a/a4/Welling_rivulet_in_the_woods.ogg) | 第 0.25 至 10.25 秒 |
 | [林间风声与鸟鸣](../assets/audio/grove.mp3) | nille 的 [20090610 0 ambience](https://commons.wikimedia.org/wiki/File:20090610_0_ambience.ogg)，PDSounds，作者已将作品放入公有领域 | [forest.ogg](https://upload.wikimedia.org/wikipedia/commons/0/0a/20090610_0_ambience.ogg) | 第 10 至 42 秒 |
 | [蝉鸣](../assets/audio/summer.mp3) | Ngguls 的 [蝉鸣](https://commons.wikimedia.org/wiki/File:蝉鸣.ogg)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [field.ogg](https://upload.wikimedia.org/wikipedia/commons/9/90/%E8%9D%89%E9%B8%A3.ogg) | 第 8 至 20 秒 |
 
-四段音频都经过截取、滤波、动态控制、音量调整、首尾交叉淡化和 MP3 编码。网页按场景改变各轨的音量，略微降低播放速率。海浪录音的原作者注明现场有极远处的船只。再分发浪声及其改编版本时，请保留作者、原作链接、许可与改动说明。
+五段音频都经过截取、滤波、动态控制、音量调整、首尾交叉淡化和 MP3 编码。网页按场景改变各轨的音量，略微降低播放速率。海浪录音的原作者注明现场有极远处的船只。再分发湖岸、海浪录音及其改编版本时，请保留作者、原作链接、许可与改动说明。
+
+四个时刻分别调整风、波浪、水流、林鸟、蝉和夜虫的音量。雷阵雨时暂停鸟鸣和虫鸣，收进密雨、阵风与滚雷。虫声和风雨雷声由浏览器本地合成。雷声与闪电共用行程计时，列车声模式下听到的雷声较轻。静音、暂停和切换天气会停止余雷。
 
 ## 更换与重建
 

@@ -1,4 +1,5 @@
 import {visibilityCode} from './horizon.js?v=range8'
+import {lightning} from './storm.js?v=li11'
 import {ripples} from './ripples.js'
 import * as T from './three.module.min.js'
 
@@ -7,11 +8,11 @@ const order=Object.keys(times)
 export function nextLight(light){
  return order[(order.indexOf(light)+1)%order.length]
 }
-export const skies={clear:'晴天',cloud:'阴天',fog:'雾天',rain:'雨天',storm:'暴雨'}
+export const skies={clear:'晴天',cloud:'阴天',fog:'雾天',rain:'雨天',storm:'雷阵雨'}
 const weatherValues={
  // Cloud cover, mist extinction, rain strength
  clear:[0,0,0],cloud:[.92,.00034,0],fog:[.76,.0039,0],
- rain:[.96,.00104,.47],storm:[1,.00265,1]
+ rain:[.96,.00104,.47],storm:[1,.00165,1]
 }
 const solar={
  // Horizontal bearing, height, night blend, warm light, evening blend.
@@ -29,7 +30,7 @@ const seaPalette={
 }
 export function climate(random=Math.random){
  const values={
-  mirrored:0,cloudForm:new T.Vector4(),morning:1,sunDir:new T.Vector3(),skyTint:new T.Vector3(),overcast:0,mist:0,rain:0,
+  mirrored:0,discharge:new T.Vector4(),cloudForm:new T.Vector4(),morning:1,sunDir:new T.Vector3(),skyTint:new T.Vector3(),overcast:0,mist:0,rain:0,
   night:0,twilight:0,dusk:0,shoal:new T.Vector3(),deep:new T.Vector3()
  }
  const uniforms=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
@@ -40,7 +41,9 @@ export function climate(random=Math.random){
  changeSky()
  let dawn=false,base=0,bearingX=0
  const horizon=new T.Vector3()
+ const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
  function tick(seconds){
+  if(uniforms.rain.value===1)lightning(seconds,values.discharge,reduce?.matches)
   if(!dawn)return
   // First light at the horizon. Playback, pause and seeking share one clock.
   const sun=values.sunDir
@@ -56,6 +59,7 @@ export function climate(random=Math.random){
   const [cloud,fog,rain]=weatherValues[weather]||weatherValues.clear
   const x=coast?bearing:light==='day'?.767:bearing+.16
   const y=alt+(!coast&&light!=='day'?.091:0)
+  values.discharge.set(0,0,0,0)
   dawn=light==='sunrise'
   uniforms.morning.value=dawn?0:1
   base=y
@@ -79,7 +83,7 @@ export function climate(random=Math.random){
 
 export const skyUniforms=`
  uniform float night,twilight,dusk,overcast,mist,rain,morning;
- uniform vec4 cloudForm;
+ uniform vec4 cloudForm,discharge;
  uniform vec3 sunDir,skyTint;
 `
 
@@ -96,10 +100,12 @@ export const aerial=skyUniforms+`
   vec3 grey=mix(vec3(lum),pixel,.51)*vec3(.83,.898,.97);
   color=mix(color,grey*(1.-.29*rain),overcast);
   color=mix(color,(pixel*.47+vec3(lum)*.53)*vec3(.122,.216,.359)+vec3(.009,.014,.026),night);
+  float flash=discharge.x;
+  color+=vec3(.159,.192,.248)*flash*(.55+lum);
   float opticalDepth=range*mist;
-  if(opticalDepth>5.)return skyTint;
+  if(opticalDepth>5.)return skyTint+vec3(.069,.081,.101)*flash;
   float haze=1.-exp(-opticalDepth);
-  return mix(color,skyTint,haze);
+  return mix(color,skyTint+vec3(.069,.081,.101)*flash,haze);
  }`
 export function atmosphere(scene,uniforms,dome,water){
  const seen=new Set()

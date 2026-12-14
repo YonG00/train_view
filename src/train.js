@@ -1,5 +1,5 @@
-import {aerial} from './climate.js?v=range8'
-import {exteriorFrame} from './framing.js?v=view10'
+import {aerial} from './climate.js?v=li11'
+import {exteriorFrame} from './framing.js?v=li11'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
 

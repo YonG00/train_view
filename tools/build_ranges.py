@@ -7,7 +7,8 @@ import numpy as np
 from PIL import Image
 
 REGIONS = {'forest': (3429,1362), 'prairie': (3408,1397),
-           'tianshan': (3051,1492), 'qinghai': (3179,1591), 'badain': (3212,1553)}
+           'tianshan': (3051,1492), 'qinghai': (3179,1591), 'badain': (3212,1553),
+           'guilin': (3304,1754)}
 TARGET = Path(__file__).resolve().parents[1] / 'assets' / 'ranges'
 
 def get(cache, x, y):

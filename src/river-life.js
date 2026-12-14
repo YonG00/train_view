@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {ruralEdges} from './countryside.js?v=sea3'
 import {towns} from './town.js?v=land5'
-import {crossing} from './crossing.js?v=view10'
+import {crossing} from './crossing.js?v=li11'
 import {vegetation} from './grove.js?v=rain4'
 import {randomStream} from './random.js'
 

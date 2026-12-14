@@ -1,5 +1,6 @@
+import {stormCloud} from './storm.js?v=li11'
 import {sunriseRadius} from './horizon.js?v=range8'
-import {skyUniforms} from './climate.js?v=range8'
+import {skyUniforms} from './climate.js?v=li11'
 
 // Spherical cloud coordinates are shared by the sky and its mirror image.
 export const skyCode=skyUniforms+`
@@ -7,6 +8,7 @@ export const skyCode=skyUniforms+`
  uniform sampler2D sky,grain;
  uniform float clock,mirrored;
  float noise(vec2 q){return texture2D(grain,q/256.,-.3).r;}
+ ${stormCloud}
  float hash(vec2 p){
   vec3 a=fract(p.xyx*vec3(.1031,.11369,.13787));a+=dot(a,a.yzx+19.19);
   return fract((a.x+a.y)*a.z);
@@ -141,5 +143,5 @@ export const skyCode=skyUniforms+`
    col=mix(col,vec3(.796,.376,.288),.13*exp(-h*188.));
    col=mix(col,skyTint,smoothstep(.0,.003,-ray.y-.0017));
   }
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(thunderCloud(col,ray),1.);
  }`

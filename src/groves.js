@@ -1,12 +1,15 @@
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
+import {hamlets} from './li.js?v=li11'
+import {lamps} from './climate.js?v=li11'
 import {flock} from './countryside.js?v=sea3'
 
 // Build an atlas of branching larches and broadleaf birches once. Each
 // instance has independent taper, colour, root, height and wind phase.
-let atlas
-function foliage(){
- if(atlas)return atlas
+const atlases=[]
+function foliage(bamboo){
+ const slot=bamboo?1:0
+ if(atlases[slot])return atlases[slot]
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1024
  const ctx=canvas.getContext('2d'),rand=randomStream(113)
@@ -19,6 +22,25 @@ function foliage(){
   function branch(x,y,u,v,w,c){
    ctx.lineWidth=w;ctx.strokeStyle=c
    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+  }
+  if(bamboo){
+   for(let s=0;s<30;s++){
+    const root=111+rand()*34,h=95+124*rand(),reach=(rand()-.5)*192
+    let lastX=root,lastY=256
+    for(let j=1;j<=18;j++){
+     const t=j/18,x=root+reach*t*t,y=256-h*t+Math.abs(reach)*.24*t**4
+     branch(lastX,lastY,x,y,2.2-t*1.6,'#716e57')
+     lastX=x;lastY=y
+     if(t<.32)continue
+     const side=(j%2?1:-1),light=Math.round(65+86*t+58*rand())
+     for(let k=0;k<18;k++){
+      const px=x+side*rand()*22,py=y-rand()*25
+      branch(px,py,px+side*(4+rand()*9),py+rand()*18,1+rand()*2,'rgb('+light+','+light+','+light+')')
+     }
+    }
+   }
+   ctx.restore()
+   continue
   }
   branch(128,255,128+lean,18,4,birch?'#b9b7a4':'#4b4336')
   const span=birch?94:74+rand()*27
@@ -41,13 +63,13 @@ function foliage(){
   }
   ctx.restore()
  }
- atlas=new T.CanvasTexture(canvas)
- return atlas
+ atlases[slot]=new T.CanvasTexture(canvas)
+ return atlases[slot]
 }
 
-function standMaterial(uniforms){
+function standMaterial(uniforms,karst){
  return new T.ShaderMaterial({
-  uniforms:{atlas:{value:foliage()},grain:uniforms.grain,clock:uniforms.clock},
+  uniforms:{atlas:{value:foliage(karst)},grain:uniforms.grain,clock:uniforms.clock},
   side:T.DoubleSide,alphaToCoverage:true,
   vertexShader:`
     attribute vec4 root,habit;
@@ -90,8 +112,8 @@ function standMaterial(uniforms){
  })
 }
 function groves(scene,height,id,uniforms,stamp){
- const forest=id==='forest',random=randomStream(51843)
- const mat=standMaterial(uniforms),base=new T.PlaneGeometry(1,1,2,1)
+ const forest=id==='forest',karst=id==='guilin',random=randomStream(51843)
+ const mat=standMaterial(uniforms,karst),base=new T.PlaneGeometry(1,1,2,1)
  const stands=[]
  for(let k=-5;k<33;k++)for(const side of [-1,1])for(let zone=0;zone<4;zone++){
   const start=[9,195,515,965][zone],end=[195,515,965,1470][zone]
@@ -101,20 +123,23 @@ function groves(scene,height,id,uniforms,stamp){
    const x=300*k+i+random()*step,d=side*(j+random()*step)
    const y=height(x,d)
    if(y<1.28)continue
-   if(!forest&&(y>165||y<3||j<78||random()>.43))continue
+   if(karst&&(y>9.3||j<16||j>820))continue
+   if(karst&&d>160&&y>2.3&&[704,2450,4980,6660,7140].some(c=>Math.abs(x-c)<99))continue
+   if(karst&&Math.abs(d)<120&&Math.cos(x*.012+d*.048)<.58)continue
+   if(!karst&&!forest&&(y>165||y<3||j<78||random()>.43))continue
    const patch=Math.sin(.019*x+.028*d)+.77*Math.cos(.031*x-.013*d)+.32*Math.sin(d*.13+x*.084)
-   const opening=forest?(zone===0?.52+.48*Math.cos(.0041*x):0):.27+.22*Math.cos(.0052*x+.008*d)
+   const opening=karst?-.23+.53*Math.sin(.016*x+.033*d):forest?(zone===0?.52+.48*Math.cos(.0041*x):0):.27+.22*Math.cos(.0052*x+.008*d)
    const clearing=opening*(.82+.17*Math.sin(x*.033+d*.05))
    if(random()>(forest?.84:.55)+.25*patch-clearing)continue
-   const birch=forest&&random()<.37+patch*.24
+   const birch=karst||forest&&random()<.37+patch*.24
    const gold=forest&&random()<.57+.34*Math.cos(.009*x+.022*d)+.15*patch
-   const h=(1-.53*clearing)*Math.min(zone?27:17,(9.7+random()*10+zone*1.7)*(birch?.83:1)*(.9+.09*patch))
+   const h=(karst?.88:1)*(1-.53*clearing)*Math.min(zone?27:17,(9.7+random()*10+zone*1.7)*(birch?.83:1)*(.9+.09*patch))
    const hue=random(),lux=(.77+.45*random())*(.88+.17*Math.cos(.016*x-.028*d))
-   const rgb=gold?(birch?[.49+.23*hue,.29+.28*hue,.088+.075*hue]:[.423+.226*hue,.196+.26*hue,.076]):
+   const rgb=karst?[.125+.139*hue,.22+.12*hue,.083+.049*hue]:gold?(birch?[.49+.23*hue,.29+.28*hue,.088+.075*hue]:[.423+.226*hue,.196+.26*hue,.076]):
     [.096+.087*hue,.137+.114*hue,.086+.046*hue]
    colors.push(...rgb.map(v=>v*lux))
    roots.push(x,y,-d,h)
-   habits.push(birch?10+(random()*6|0):random()*10|0,random(),(birch?.62:.36)+random()*.24,(random()-.5)*.072)
+   habits.push(birch?10+(random()*6|0):random()*10|0,random(),(karst?1.04:birch?.62:.36)+random()*.24,(random()-.5)*.072)
    stamp(x-.28*h,-d+.21*h,h*.52,184)
   }
   if(!roots.length)continue
@@ -204,8 +229,9 @@ export function habitat(scene,height,id,uniforms){
     if(w>0)data[j*4096+i]=Math.max(data[j*4096+i],strength*Math.min(1,w*1.7))
    }
  }
- const update=['forest','tianshan'].includes(id)?groves(scene,height,id,uniforms,stamp)
+ const update=['forest','tianshan','guilin'].includes(id)?groves(scene,height,id,uniforms,stamp)
   :id==='prairie'?pastures(scene,height,stamp):()=>{}
+ if(id==='guilin')lamps(scene,uniforms,hamlets(scene,height,stamp))
  const tufts=groundCover(scene,height,id,uniforms)
  const birds=id==='badain'?null:flock(scene,id==='qinghai')
  return (x,look,t)=>{update(x,look);tufts(x,look);birds?.(t)}

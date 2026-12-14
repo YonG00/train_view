@@ -1,14 +1,15 @@
 import * as T from './three.module.min.js'
 import {localHorizon} from './horizon.js?v=range8'
-import {elevation,profile} from './atlas.js?v=range8'
+import {elevation,profile} from './atlas.js?v=li11'
 import {randomStream} from './random.js'
 import {daylight} from './landscape-data.js'
-import {skyCode} from './sky.js?v=range8'
-import {skyLighting,atmosphere,waterLight} from './climate.js?v=range8'
-import {basicVertex} from './gorge-shaders.js?v=range8'
-import {outsideTrain} from './train.js?v=view10'
-import {habitat} from './groves.js?v=range8'
-import {landSurface} from './biomes.js?v=ridge9'
+import {skyCode} from './sky.js?v=li11'
+import {skyLighting,atmosphere,waterLight} from './climate.js?v=li11'
+import {basicVertex} from './gorge-shaders.js?v=li11'
+import {outsideTrain} from './train.js?v=li11'
+import {rafts} from './li.js?v=li11'
+import {habitat} from './groves.js?v=li11'
+import {landSurface} from './biomes.js?v=li11'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
 // band exactly before doubling the interval. The railway is at d=0.
@@ -76,7 +77,7 @@ export function ground(scene,material,height){
  }
 }
 
-const colors={forest:[.083,.194,.178],prairie:[.118,.288,.304],tianshan:[.102,.375,.414],
+const colors={guilin:[.053,.336,.279],forest:[.083,.194,.178],prairie:[.118,.288,.304],tianshan:[.102,.375,.414],
  qinghai:[.028,.313,.543],badain:[.042,.373,.338]}
 const lake=waterLight+`
 uniform float clock;
@@ -94,12 +95,21 @@ void main(){
  float foam=wave(p*vec2(2.,4.3)+clock*.66);
  vec4 impacts=waterRain(p,clock,foam);
  vec2 slope=vec2(.055*b+.02*foam,.11*a+.026*b)*(1.+.7*rain)+.14*impacts.xy;
+ #ifdef GUILIN
+  slope*=.19+.45*rain;
+  slope.y+=.004*wave(p*vec2(.47,2.7)-clock*.19);
+ #endif
  vec3 reflected=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
  vec2 uv=gl_FragCoord.xy/screen;uv.y=1.-uv.y;
  vec3 reflection=texture2D(mirror,clamp(uv+slope*vec2(.22,.86),.003,.997)).rgb;
  float fresnel=pow(clamp(1.+ray.y,0.,1.),4.);
  vec3 color=waterColor+vec3(.037,.079,.063)*wave(p*.019);
- #ifdef QINGHAI
+ #ifdef GUILIN
+  float light=wave(p*.0038)+.5*wave(p*.015+clock*.024);
+  color+=vec3(.055,.128,.096)*light;
+  color=mix(color,reflection,.22+.43*fresnel);
+  color*=.87+.1*wave(p*vec2(.12,1.78)+clock*.15);
+ #elif defined(QINGHAI)
   color+=vec3(.043,.359,.217)*(1.-smoothstep(95.,550.,abs(p.y)+87.*a));
   color=mix(color,reflection,.085+.345*fresnel);
   color=mix(color,skyTint,.47*smoothstep(720.,5750.,dist));
@@ -146,6 +156,7 @@ export async function landscape(scene,air,id){
  scene.add(sun,new T.HemisphereLight(0xe9f4ff,0xabb8b4,1.68))
  scene.fog=new T.FogExp2(0xbfcfda,.00044)
  const animate=habitat(scene,height,id,uniforms)
+ const floatRafts=id==='guilin'?rafts(scene):null
  const shade=atmosphere(scene,air.uniforms,skyDome,water)
  const light=skyLighting(scene,air.uniforms)
  shade()
@@ -159,6 +170,7 @@ export async function landscape(scene,air,id){
   skyDome.position.copy(cam.position)
   uniforms.clock.value=t
   const reach=5.1/Math.max(air.uniforms.mist.value,.00042)
+  floatRafts?.(t,x)
   terrain(x,look,reach);animate(x,look,t);light();updateHorizon()
   if((cam.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)
   if(target)uniforms.screen.value.set(target.width,target.height)

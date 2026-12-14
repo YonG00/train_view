@@ -1,9 +1,9 @@
-import {travelSound} from './soundscape.js?v=view10'
-import {times,skies,nextLight} from './climate.js?v=range8'
-import {lookAround} from './lens.js?v=view10'
-import {createRide} from './ride.js?v=view10'
-import {nextPass} from './itinerary.js?v=view10'
-import {endTime,journeyMenu,journeys} from './stations.js?v=view10'
+import {travelSound} from './soundscape.js?v=li11'
+import {times,skies,nextLight} from './climate.js?v=li11'
+import {lookAround} from './lens.js?v=li11'
+import {createRide} from './ride.js?v=li11'
+import {nextPass} from './itinerary.js?v=li11'
+import {endTime,journeyMenu,journeys} from './stations.js?v=li11'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
@@ -24,17 +24,17 @@ let selected=mark&&Object.hasOwn(journeys,params.get('scene'))?params.get('scene
 let switching=false
 const historySky=new Map([[selected,environment.weather]])
 const travelMode=$('#travelMode')
-let travel=travelMode&&['auto','infinite'].includes(params.get('mode'))?'infinite':'fixed'
+let travel=travelMode&&['auto','infinite'].includes(params.get('mode'))?'auto':'fixed'
 function indicateMode(){
  if(!travelMode)return
- travelMode.checked=travel==='infinite'
+ travelMode.checked=travel==='auto'
  $('#modeNote').textContent=travelMode.checked?'每程换景换时刻，重游时更换天气':'固定景观，每程只切换时刻'
 }
 if(travelMode){
  indicateMode()
  travelMode.onchange=()=>{
   if(switching){indicateMode();return}
-  travel=travelMode.checked?'infinite':'fixed'
+  travel=travelMode.checked?'auto':'fixed'
   historySky.clear();historySky.set(selected,environment.weather)
   const url=new URL(location.href)
   if(travelMode.checked)url.searchParams.set('mode','auto')
@@ -84,6 +84,7 @@ if(seek){
  seek.onpointerup=seek.onlostpointercapture=seek.onpointercancel=()=>{seeking=false;last=performance.now()}
  seek.oninput=()=>{
   time=Number(seek.value);dirty=true
+  if(running&&mode!=='mute')sound?.select(mode,selected,time,environment.weather,environment.light)?.catch(()=>{})
   updatePosition()
   if(!running)controls()
  }
@@ -115,10 +116,15 @@ function soundLabel(){
  soundButton.dataset.mode=blocked?'mute':mode
  if(!menu)return
  for(const b of menu.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
- const wet=['rain','storm'].includes(environment.weather)
- $('#natureDetail').textContent=journeys[selected].sound?journeys[selected].sound+(wet?' · 雨声':''):selected==='coast'?(wet?'海风 · 潮声 · 雨声':'海风 · 潮声')
-   :(wet?'流水 · 林风 · 雨声':'流水 · 林风 · 虫鸣')
-
+ const {weather,light}=environment
+ const rain=weather==='storm'?'雷雨':weather==='rain'?'雨声':''
+ const backdrop={
+  east:'溪水',guilin:'江流',forest:'林风',prairie:'草原风',tianshan:'山风 · 融水',
+  qinghai:'湖浪',badain:'沙丘风',coast:'海风 · 潮声'
+ }
+ const living=['east','guilin','forest','prairie'].includes(selected)
+ const detail=light==='night'||light==='sunset'?'虫鸣':selected==='prairie'?'草虫':'鸟鸣'
+ $('#natureDetail').textContent=[backdrop[selected],living&&!rain?detail:'',rain].filter(Boolean).join(' · ')
 }
 function audio(){
  clearTimeout(checkAudio)
@@ -137,7 +143,7 @@ function audio(){
     soundLabel()
    })
   }
-  sound?.select(audible?mode:'mute',selected,time,environment.weather)?.catch(fail)
+  sound?.select(audible?mode:'mute',selected,time,environment.weather,environment.light)?.catch(fail)
   if(audible)checkAudio=setTimeout(fail,1400)
   else blocked=false
  }catch{fail()}

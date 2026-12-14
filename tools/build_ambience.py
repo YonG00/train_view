@@ -1,4 +1,4 @@
-"""Build the four independent nature loops. See notices/nature.md for credits.
+"""Build the independent nature loops. See notices/nature.md for credits.
 Usage: python3 tools/build_ambience.py /path/to/original/recordings
 Requires FFmpeg with libmp3lame, and NumPy. No network or runtime dependencies.
 """
@@ -13,6 +13,7 @@ OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "audio"
 # Source, trim start, period, overlap, channels, filters (Hz), RMS in dBFS.
 LOOPS = {
     "tide": ("waves.ogg", 10, 37, 3, 2, 84, 7900, -22.5),
+    "lap": ("lap.ogg", 93, 31, 3, 2, 84, 5900, -23.0),
     "stream": ("river.ogg", .25, 8, 2, 2, 125, 6500, -23.0),
     "grove": ("forest.ogg", 10, 29, 3, 2, 235, 7400, -24.0),
     "summer": ("field.ogg", 8, 11, 1, 1, 740, 7800, -24.0),
@@ -50,5 +51,5 @@ def build(root, name, spec):
 
 
 if __name__ == "__main__":
-    for key, settings in LOOPS.items():
-        build(Path(argv[1]), key, settings)
+    for key in argv[2:] or LOOPS:
+        build(Path(argv[1]), key, LOOPS[key])

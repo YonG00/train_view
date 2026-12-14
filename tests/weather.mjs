@@ -184,3 +184,22 @@ test('the Nan’ao fishing harbour is in shade, even when a sliver of sun shows 
  assert.equal(first+1,u.ridge.value.version)
  u.ridge.value.dispose()
 })
+
+test('lightning, reduced motion and sound share a seekable, non-strobing clock',async()=>{
+ const {lightning,strikes,thunderBetween}=await import('../src/storm.js')
+ const air=climate(),cloud=air.uniforms.discharge.value
+ assert.equal(skies.storm,'雷阵雨')
+ air.update('night','storm',true)
+ for(const [t,delay] of strikes){
+  air.tick(t-.01);assert.equal(cloud.x,0)
+  air.tick(t+.08);assert.ok(cloud.x>0)
+  lightning(t+.08,cloud,false);const peak=cloud.x
+  lightning(t+.73,cloud,true);assert.ok(cloud.x>0&&cloud.x<peak)
+  assert.equal(thunderBetween(t,t+.15),undefined)
+  assert.ok(thunderBetween(t+delay-.04,t+delay+.04))
+  assert.equal(thunderBetween(t-.4,t+delay+.04),undefined)
+  air.tick(t+1.6);assert.equal(cloud.x,0)
+ }
+ air.update('night','rain',false);air.tick(4.27)
+ assert.equal(cloud.x,0)
+})

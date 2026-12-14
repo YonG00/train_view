@@ -23,7 +23,7 @@ test('infinite trips visit every region and change its own weather on each retur
   for(let i=0;i<order.length*6;i++){
    const {scene,light,weather}=current
    history.set(scene,weather)
-   const next=nextPass('infinite',scene,light,weather,history)
+   const next=nextPass('auto',scene,light,weather,history)
    assert.notEqual(next.scene,scene)
    assert.notEqual(next.light,light)
    if(history.has(next.scene))assert.notEqual(next.weather,history.get(next.scene))
@@ -48,5 +48,18 @@ test('metre grids have coverage on both sides with clearance below the track',as
    const heights=Array.from({length:810},(_,i)=>height(i*10,side*2800))
    assert.ok(Math.max(...heights)-Math.min(...heights)>5)
   }
+ }
+})
+
+test('the Li river channel stays open across the whole journey',async()=>{
+ const {banks}=await import('../src/atlas.js')
+ const bytes=await readFile(new URL('../assets/ranges/guilin.bin',import.meta.url))
+ const y=profile('guilin',new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2))
+ for(let x=0;x<=8100;x+=9){
+  const [a,b]=banks(x)
+  assert.ok(a>8&&b>a+70)
+  assert.ok(y(x,(a+b)*.5)<0)
+  assert.ok(y(x,b+26)>0)
+  assert.ok(y(x,0)>0)
  }
 })
