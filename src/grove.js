@@ -99,6 +99,10 @@ export function vegetation(scene,height,uniforms,east){
    }
    if(leaf.a<.24) discard;
    vec3 c=leaf.rgb*detail*tone/max(.45,leaf.a)+vec3(.009,.018,.019);
+   float rustle=texture2D(grain,q*.79+.32).r;
+   float bough=texture2D(grain,q*.143).r;
+   c*=.68+.39*rustle+.294*bough;
+   c+=vec3(.062,.073,.035)*smoothstep(.57,.91,rustle)*bough;
    float haze=1.-exp(-.00048*dist);
    c*=.49+.61*smoothstep(.05,.76,coord.y);
    c+=vec3(.065,.060,.022)*smoothstep(.69,.98,coord.y);
@@ -140,6 +144,20 @@ export function vegetation(scene,height,uniforms,east){
     offset.push(-width,width,width,-width,width,-width)
     uv.push(a,0,b,0,b,1,a,0,b,1,a,1)
     for(let n=0;n<6;n++)tint.push(red,light,light*1.11)
+    // Set smaller lateral branches at a different depth for near trees.
+    // Their parallax reveals gaps through to the trunk as the train passes.
+    if(d<227&&h>4){
+     for(const side of [-1,1]){
+      const u=x+w*.247*side,v=-d+side*.23*w
+      const toe=base+.13*h,tip=base+(.64+.14*Math.cos(x+side))*h
+      const size=width*(.39+.13*Math.cos(x*.37+d))
+      const s=((k+(side>0?1:3))%6)/6
+      points.push(u,toe,v,u,toe,v,u,tip,v,u,toe,v,u,tip,v,u,tip,v)
+      offset.push(-size,size,size,-size,size,-size)
+      uv.push(s,0,s+1/6,0,s+1/6,1,s,0,s+1/6,1,s,1)
+      for(let n=0;n<6;n++)tint.push(red*.89,light*.87,light)
+     }
+    }
     stamp(x,d,w,h)
     if(d<600&&h>3)stamp(x,d,w*.71,.4)
    }

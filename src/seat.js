@@ -1,8 +1,8 @@
 import {travelSound} from './soundscape.js?v=sea3'
-import {times,skies} from './climate.js'
+import {times,skies,nextLight} from './climate.js?v=rain4'
 import {lookAround} from './lens.js?v=sea3'
-import {createRide} from './ride.js?v=sea3'
-import {endTime,journeyMenu} from './stations.js?v=coast1'
+import {createRide} from './ride.js?v=rain4'
+import {endTime,journeyMenu} from './stations.js?v=rain4'
 import {announcer,reminderBetween} from './announcer.js?v=coast1'
 
 const $=s=>document.querySelector(s)
@@ -47,8 +47,7 @@ if(seek){
  seek.oninput=()=>{
   time=Number(seek.value);dirty=true
   updatePosition()
-  if(time>=endTime&&running){running=false;quiet();controls()}
-  else if(!running)controls()
+  if(!running)controls()
  }
 }
 function quiet(){speech.cancel();sound?.silence()}
@@ -178,16 +177,29 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 function controls(){
  const toggle=$('#pause')
  toggle.innerHTML=icon(running?'M8 5v14M16 5v14':'M7 4v16l13-8Z')
- toggle.title=running?'暂停':time>=endTime?'从头播放':'继续'
+ toggle.title=running?'暂停':time>=endTime?'下一时刻':'继续'
  toggle.setAttribute('aria-label',toggle.title)
- if(!running&&time>=endTime&&caption)caption.textContent='从头播放'
+ if(!running&&time>=endTime&&caption)caption.textContent='下一时刻'
  else if(caption)caption.textContent='开始旅程'
  dirty=true;last=performance.now()
  audio();wake()
 }
+// The next pass changes only daylight. Keep the user's lens, route, weather,
+// sound and elapsed reminder clock. Never roll forward while scrubbing.
+function continueJourney(){
+ time=Math.max(0,time-endTime)
+ environment.light=nextLight(environment.light)
+ applyEnvironment()
+ const url=new URL(location.href)
+ url.searchParams.set('light',environment.light)
+ url.searchParams.delete('t')
+ history.replaceState(null,'',url)
+ updatePosition()
+ el.animate([{opacity:.08},{opacity:1}],{duration:920,easing:'ease-out'})
+}
 function play(){
  document.body.classList.add('inside')
- if(!running&&time>=endTime){time=0;elapsed=0}
+ if(!running&&time>=endTime)continueJourney()
  running=!running
  if(!running)quiet()
  controls()
@@ -273,15 +285,17 @@ function frame(now){
  if(running&&!seeking&&!document.hidden){
   const prompt=reminderBetween(elapsed,elapsed+dt)
   elapsed+=dt
-  time=Math.min(endTime,time+dt)
-  if(time>=endTime){running=false;quiet();controls()}
+  time+=dt
+  if(time>=endTime)continueJourney()
   else if(mode==='train'&&reminder?.checked&&prompt)audio(()=>speech.say(prompt))
  }
+ const fading=running&&!seeking&&time>endTime-.7
+ if(fading||el.style.opacity)el.style.opacity=fading?String(.08+.92*(endTime-time)/.7):''
  if(route?.open)updatePosition()
  if(mode!=='mute'&&running)sound?.move(selected,time,yaw)
  ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior())
  if(caption&&$('#start').disabled){
-  caption.textContent=time>=endTime?'从头播放':'开始旅程'
+  caption.textContent=time>=endTime?'下一时刻':'开始旅程'
   $('#start').disabled=false
   if(seek)seek.disabled=false
  }

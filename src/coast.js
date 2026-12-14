@@ -1,14 +1,15 @@
 import * as T from './three.module.min.js'
+import {bridgeTraffic} from './vehicles.js'
 import {flock} from './countryside.js?v=sea3'
-import {fishing} from './fishing.js?v=sea3'
+import {fishing} from './fishing.js?v=rain4'
 import {daylight,dataFile} from './landscape-data.js'
-import {coastWoodland,woodlandData} from './forest.js?v=sea3'
+import {coastWoodland,woodlandData} from './forest.js?v=rain4'
 import {seaMesh} from './swell.js'
-import {skyCode} from './sky.js'
-import {atmosphere,lamps,waterLight} from './climate.js'
-import {basicVertex} from './gorge-shaders.js?v=sea3'
+import {skyCode} from './sky.js?v=rain4'
+import {atmosphere,lamps,waterLight} from './climate.js?v=rain4'
+import {basicVertex} from './gorge-shaders.js?v=rain4'
 import {randomStream} from './random.js'
-import {outsideTrain} from './train.js?v=sea3'
+import {outsideTrain} from './train.js?v=rain4'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
 // The beach profile is shared by the ground mesh and the moving surf.
@@ -27,6 +28,7 @@ const ocean=waterLight+coastLine+`
  uniform float clock;
  uniform sampler2D grain,mirror;
  uniform vec2 screen;
+ uniform vec3 shoal,deep;
  float noise(vec2 p){return texture2D(grain,p/256.,-.7).r-.5;}
  // A fixed LOD turns into crawling pixels at grazing angles, while automatic
  // isotropic mip selection turns the whole bay into a flat mirror. Integrate
@@ -53,6 +55,8 @@ const ocean=waterLight+coastLine+`
   vec2 slope=vec2(.128*crossSea+.076*chop-.043*wave,
                   .146*wave+.072*swell+.092*chop+.056*crossSea);
   slope=gust*(slope+fleck*vec2(.057,.085))*(.84+.63*rain)-swellData.xy;
+  vec4 impacts=waterRain(q,t,fleck);
+  slope+=.16*impacts.xy;
   float foamTop=swellData.z+.34*chop+.16*crossSea;
   slope+=.024*vec2(wave,swell)*sin(.182*q.y+.116*q.x+t*.77);
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
@@ -63,14 +67,17 @@ const ocean=waterLight+coastLine+`
 
   float shelf=noise(q*.0038)+.56*noise(q*.0096)+.4*wind;
   float basin=smoothstep(-7.,118.,depth+28.*shelf+8.*swell);
-  vec3 shallows=mix(vec3(.54,.764,.668),vec3(.104,.511,.539),basin);
-  vec3 blue=mix(vec3(.071,.329,.425),vec3(.056,.234,.364),smoothstep(240.,1200.,dist));
+  vec3 shallows=mix(shoal+vec3(.36,.193,.108)*(1.-.57*overcast),shoal,basin);
+  vec3 blue=deep+vec3(.025,.087,.079)*(1.-smoothstep(240.,1200.,dist))*(1.-rain);
   vec3 color=mix(shallows,blue,smoothstep(44.,386.,depth+139.*shelf));
   color+=vec3(.029,.077,.075)*(shelf+.35*swell);
   color+=vec3(.013,.057,.068)*(swellData.z+wave*.5);
   color*=1.-.21*smoothstep(.026,.149,swellData.y);
   float fres=pow(clamp(1.+dot(n,ray),0.,1.),4.);
-  color=mix(color,reflection,.094+.344*fres);
+  // Rain breaks up reflections. Retain cool shadows and the foamy shore.
+  float reflectance=(.094+.344*fres)*(1.-.57*rain);
+  color=mix(color,reflection,reflectance);
+  color+=overcast*vec3(.006,.016,.011)*shelf;
   color+=vec3(.078,.114,.126)*(wave*.52+chop*.42+crossSea*.42+fleck*.49)*gust;
 
   // Overlapping breakers roll towards the beach. Foam decays in patches
@@ -95,7 +102,12 @@ const ocean=waterLight+coastLine+`
   float y=21.+19.*exp(-pow(abs(q.x-3610.)*.00291,2.));
   float distBridge=abs(-q.y+.99*y-356.-.00024*(q.x+.76*y-3660.)*(q.x+.76*y-3660.));
   color*=1.-.24*(1.-smoothstep(4.,14.,distBridge))*(1.-smoothstep(1015.,1130.,abs(q.x-3585.)));
-  gl_FragColor=vec4(waterFinish(color,ray,ref,dist,fleck),1.);
+  vec3 oceanLight=waterFinish(color,ray,ref,dist,fleck);
+  // Overcast skies desaturate foam, but light still passes through the
+  // shallow shelf and the unbroken parts of a crest.
+  vec3 pigment=color-vec3(dot(color,vec3(.24,.66,.1)));
+  oceanLight+=pigment*.36*overcast*(1.-night)*exp(-dist*mist)*(1.-.58*rain);
+  gl_FragColor=vec4(wetSurface(oceanLight,impacts,dist),1.);
  }`
 
 const stone=`
@@ -251,11 +263,38 @@ function terrain(scene,uniforms,relief){
   },0)
   return height
  }
+ // Interlocking spurs at the wind farm and the fishing harbour. The long
+ // central channel and the sand bay still face unobstructed water.
+ function ridge(cx,cd,rx,rd,peak,phase){
+  function height(x,d){
+   const u=(x-cx)/rx,v=(d-cd)/rd
+   const a=u+.081*Math.sin(v*4.3+phase)+.04*Math.sin(v*11.5-u*4.)
+   const b=v+.21*Math.sin(u*4.7+phase)+.056*Math.sin(11*u+v*2)
+   const foot=1-a*a-b*b
+   if(foot<-.14)return -22
+   const shoulder=.73+.16*Math.sin(6*u+phase)+.072*Math.sin(14*u-4*v+phase)
+   const spur=.07*Math.sin(21*u+v*6+phase)+.037*Math.cos(28*v+12*u)+.021*Math.sin(47*u-19*v)
+   const crags=.012*Math.sin(64*u+72*v)*Math.cos(87*u-39*v)+.007*Math.cos(154*u+128*v)
+   return peak*(shoulder*Math.max(-.1,foot)+spur+crags-.094)-2
+  }
+  if(cd<1000)islets.push({cx,cd,rx,rd,height})
+  grid(156,78,(u,v)=>{
+   const x=cx+rx*2.6*(u-.5),d=cd+rd*2.94*(v-.5)
+   const slope=.09*(height(x+5,d+3)-height(x-5,d-3))
+   return [x,height(x,d),-d,.65+.32*Math.tanh(slope)]
+  },0)
+ }
  const cape=island(238,215,85,105,13)
  // Low abutments where the road bridge meets the water.
  island(2440,710,166,92,16,1)
  island(4740,623,184,94,19,5)
- island(5880,677,213,106,26,3.7)
+ ridge(2120,1910,763,314,287,1.1)
+ ridge(1390,605,289,141,101,2.14)
+ ridge(2150,593,240,136,77,4.6)
+ ridge(5640,1610,918,438,313,3.63)
+ ridge(5250,893,517,209,164,4.35)
+ ridge(5915,615,336,137,89,5.78)
+ island(6100,442,88,64,15,2.17)
  return {cape,crest,islets,highland}
 }
 
@@ -375,13 +414,28 @@ function landmarks(scene,heights){
  }
  // Sweeping road bridge with a navigation span in the middle.
  const deck=x=>21+19*Math.exp(-((x-3630)**2)/118000)
+ const traffic=bridgeTraffic(scene,deck)
  for(let x=2460;x<4710;x+=45){
   const a=deck(x),b=deck(x+45),d=356+.00024*(x-3660)**2,e=356+.00024*(x+45-3660)**2
   const y=(a+b)*.5,angle=Math.atan2(e-d,45)
   for(const [dy,w,h,c] of [[0,10,3.4,0x999b97],[2,14,.74,0xe3ded5],[2.78,13,.38,0x9aafba]]){
    place(box,c,x+22.5,y+dy,(d+e)*.5,Math.hypot(45,e-d)+.38,h,w,0,angle,Math.atan2(b-a,45))
   }
-  place(box,0xb7af9d,x,a*.5-1,d,3.3,a+1,7.5)
+  // Expansion joints, paired bearings, salt marks and a flared pier cap.
+  const span=Math.hypot(45,e-d),tilt=Math.atan2(b-a,span)
+  for(const side of [-1,1]){
+   const s=side*6.43
+   for(const [dy,h,w,c] of [[2.85,.36,.34,0xb5b5ae],[3.42,.084,.12,0x6a7378]]){
+    place(box,c,x+22.5+s*Math.sin(angle),y+dy,(d+e)*.5-s*Math.cos(angle),span+.2,h,w,0,angle,tilt)
+   }
+   place(box,0x525356,x,a-1.91,d+side*2.47,2.2,.65,1.71)
+   place(box,0x77736e,x,a-2.18,d+side*2.47,2.47,.31,2.24)
+  }
+  place(box,0xb7af9d,x,a*.5-1,d,3.3,a-2,7.5)
+  place(box,0xaaa798,x,a-2.68,d,5.85,1.02,9.18)
+  place(box,0x696258,x,.85,d,4.33,2.97,8.67)
+  place(box,0x7e8889,x,a+9.53,d-5.05,.19,.19,2.08)
+  place(box,0xb9bcb7,x,a+9.47,d-3.94,.52,.32,1.11)
   place(box,0x85857c,x,.7,d,5.2,2,9.6)
   place(pole,0x797d7d,x,a+6,d-6,.14,7,.14)
  }
@@ -438,6 +492,7 @@ function landmarks(scene,heights){
   }
  }
  return t=>{
+  traffic(t)
   for(const group of clusters)group.mesh.visible=Math.abs(t*47-group.x)<4100
   rotors.forEach((m,i)=>m.rotation.z=i*3.15-t*(.74+i*.013))
  }

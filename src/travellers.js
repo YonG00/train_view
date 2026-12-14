@@ -47,17 +47,18 @@ function profile(rings){
 
 const jackets=[0x78695e,0x414a5c,0x778a98,0x6e8277,0xac634b,0x27293b,0xebe3d6,0xab9cae,0xd1b797,0x4f585a,0x8d3a48,0x344c60]
 const hairs=[0x211e24,0x302229,0x433537,0x1c1b20,0x2b2426,0x656063,0x25202a,0x322425]
-const skins=[0xf1c4a4,0xe4ad90,0xf1c4a8,0xecc1a5,0xdca383,0xeeb796]
+const skins=[0xf2cab5,0xe7b79e,0xf6ceb8,0xefc2aa,0xe5b094,0xeec1aa]
 const compact=0x242533,gold=0xd9b575
 
 export function travellers(scene,portrait,seats,pitch){
  const rng=randomStream(902)
  const choose=items=>items[Math.floor(rng()*items.length)]
- const sphere=new T.SphereGeometry(1,14,10)
- const small=new T.SphereGeometry(1,9,7)
+ const sphere=new T.SphereGeometry(1,24,16)
+ const small=new T.SphereGeometry(1,16,12)
  const distant=new T.SphereGeometry(1,8,5)
  const cube=new T.BoxGeometry()
  const glasses=new T.TorusGeometry(1,.048,5,24)
+ const cuff=profile([[-.5,.042,.038,0],[-.4,.043,.037,0],[.36,.038,.036,0],[.45,.037,.035,0],[.5,.032,.031,0]])
  const coat=profile([[-.5,.07,.111,.04],[-.466,.115,.15,.024],[-.38,.122,.154,.008],
   [-.27,.123,.17,0],[-.2,.108,.194,-.016],[-.167,.086,.174,-.016],
   [-.13,.068,.083,-.009],[-.126,.058,.055,-.004]])
@@ -106,6 +107,10 @@ export function travellers(scene,portrait,seats,pitch){
   if(portrait)item(far?portrait.far:portrait.near,skin,0,0,0,1,scale,scale)
   else oval(skin,.024,0,0,.1,.12,.075)
   for(const s of [-1,1]){
+   if(!far&&style!==4){
+    oval(skin,.008,-.012,.074*s,.016,.026,.01,-.21)
+    oval(0xbe806b,.01,-.01,.082*s,.008,.015,.002,-.18)
+   }
    oval(0xbaa397,.083,-.001,s*.031,.0159,.013,.0156)
    oval(0x291f24,.098,-.002,s*.031,.0019,.006,.0058)
    oval(0x3b2e2c,.100,.018,s*.03,.0017,.0025,.018,0,-s*.099,-s*.19)
@@ -162,7 +167,7 @@ export function travellers(scene,portrait,seats,pitch){
   const bite=t=>smooth(0,.98,Math.cos(t*.57+phase))
   parent=locate(j*pitch+.045,lift,seats[k]+.036*(rng()-.5))
   item(coat,shirt,0,0,0)
-  oval(skin,.008,-.128,0,.045,.076,.047,-.14)
+  link(skin,[.004,-.161,0],[reading?.042:.01,-.051,0],.049,.94)
   oval(shirt,0,-.144,0,.079,.038,.089)
   oval(0xd8d0bc,.056,-.151,0,.043,.032,.068,-.44)
   for(const s of [-1,1])oval(shirt,.057,-.159,s*.055,.041,.043,.028,-.28,.48*s)
@@ -177,7 +182,16 @@ export function travellers(scene,portrait,seats,pitch){
    if(eating&&!far)motion=pivot(...elbow,(t,r)=>r.set(0,-.08*bite(t),1.34*bite(t)))
    if(pose==='phone'&&s<0&&!far)motion=pivot(...elbow,(t,r)=>r.set(0,0,.055*Math.sin(t*2.4+phase)))
    link(shirt,elbow,wrist,.049,.84)
-   oval(skin,reach+.021,handY+.009,wrist[2],.043,.021,.029,reading?.4:.1)
+   if(reading&&!far){
+    const [x,y,z]=wrist
+    item(cuff,shirt,x-.022,y-.008,z,1,.042,1,0,0,-1.23)
+    oval(skin,x+.017,y+.004,z,.042,.018,.026,.4)
+    for(let i=0;i<4;i++){
+     const dx=x+.046-.0017*(i-1)**2
+     oval(skin,dx,y+.009+i*.009,z+s*.003,.012,.007,.021-i*.001,.17)
+    }
+    if(pose==='book'||s>0)oval(skin,x+.02,y+.027,z-s*.012,.011,.029,.009,.27)
+   }else oval(skin,reach+.021,handY+.009,wrist[2],.043,.021,.029,reading?.4:.1)
    if(eating)oval(0xe6ab53,.344,-.336,-.037,.024,.019,.015)
    if(pose==='phone'&&s<0)oval(skin,.314,-.307,-.019,.009,.029,.009,-.25)
    motion=null
@@ -194,6 +208,15 @@ export function travellers(scene,portrait,seats,pitch){
    for(const s of [-1,1]){
     item(cube,0x624337,.343,-.312,s*.055,.014,.161,.112,0,-s*.32,-.59)
     item(cube,0xf4e7d2,.334,-.308,s*.055,.012,.155,.108,0,-s*.32,-.59)
+    if(!far){
+     const rest=parent
+     parent=rest.clone().multiply(locate(.334,-.308,s*.055,-s*.32,-.59))
+     for(let line=0;line<15;line++){
+      const len=line%6===5?.058:.086
+      item(cube,0x908576,-.00638,.058-line*.008,0,.0006,.00135,len)
+     }
+     parent=rest
+    }
    }
    if(!far){
     const rest=parent
@@ -236,7 +259,15 @@ export function travellers(scene,portrait,seats,pitch){
   if(action||rng()<.61)rider(j,k,action||choose(['book','sleep','window','phone','snack']))
  }
  const fabric=new T.MeshStandardMaterial({roughness:.87})
- const face=new T.MeshStandardMaterial({vertexColors:true,roughness:.76})
+ const face=new T.MeshStandardMaterial({vertexColors:true,roughness:.71})
+ // The head scan carries baked occlusion. Add wrap light from the two
+ // window rows so shaded cheeks do not end up multiplying that twice.
+ face.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   float bounce=.32+.12*max(0.,normal.y);
+   outgoingLight=outgoingLight*.9+diffuseColor.rgb*bounce*vec3(1.,.91,.87);
+   #include <opaque_fragment>`)
+ }
  // Subtle anisotropy and tonal variation on curved hair and clothing.
  fabric.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 P; varying vec3 tint;\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -244,12 +275,17 @@ export function travellers(scene,portrait,seats,pitch){
    tint=instanceColor;
    #include <project_vertex>`)
   s.fragmentShader='varying vec3 P; varying vec3 tint;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   float fibres=sin(740.*P.x+26.*sin(25.*P.y)+120.*P.z);
+   float u=714.*P.x+21.*sin(27.*P.y)+157.*P.z;
+   float fibres=sin(u)*cos(u*.37+sin(31.*P.z));
    float hair=1.-smoothstep(.03,.09,tint.r+tint.g);
    float sheen=pow(1.-abs(normal.z),2.);
-   outgoingLight*=.96+.12*fibres*hair;
+   outgoingLight*=.95+.07*fibres*hair;
    outgoingLight+=vec3(.026,.024,.032)*sheen*hair*(.69+fibres*.31);
    outgoingLight*=.71+.29*smoothstep(-.65,.21,P.y);
+   float skin=smoothstep(.60,.77,tint.r)*smoothstep(.15,.27,tint.r-tint.g);
+   outgoingLight+=diffuseColor.rgb*vec3(.32,.285,.26)*skin;
+   float folds=sin(P.x*124.+21.*sin(P.y*12.+P.z*3.))*sin(P.y*82.+P.z*23.);
+   outgoingLight*=1.+.06*folds*(1.-skin)*(1.-hair);
    #include <opaque_fragment>`)
  }
  const animated=[],temp=new T.Matrix4()

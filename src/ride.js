@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
-import {rainPass} from './weather.js'
-import {climate} from './climate.js'
-import {gorge} from './gorge.js?v=sea3'
+import {rainPass} from './weather.js?v=rain4'
+import {climate} from './climate.js?v=rain4'
+import {gorge} from './gorge.js?v=rain4'
 import {halfView} from './lens.js?v=sea3'
-import {loadPortrait} from './travellers.js?v=coast1'
-import {coach} from './coach.js?v=sea3'
+import {loadPortrait} from './travellers.js?v=rain4'
+import {coach} from './coach.js?v=rain4'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -77,7 +77,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    const scene=new T.Scene()
    const render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=sea3')).coast(scene,air)
+    :id==='coast'?await (await import('./coast.js?v=rain4')).coast(scene,air)
     :await gorge(scene,air)
    routes.set(id,render)
   }
@@ -97,6 +97,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   across.setSize(Math.round(w*density),Math.round(h*density))
  }
  function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null){
+  air.tick(time)
   if(outside&&!plateau&&!fields){
    wet(renderer,chase,time,true,null,target=>draw(renderer,chase,time,moving,outside,target))
    return
@@ -127,13 +128,21 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    wet(renderer,back,time,false,across,target=>draw(renderer,back,8100/47-time,moving,null,target))
   }
   if(frustum.intersectsBox(left)){
-   wet(renderer,cam,time,false,null,target=>draw(renderer,cam,time,moving,null,target))
-   wall.material.uniforms.light.value=1-.75*air.uniforms.night.value-.15*air.uniforms.overcast.value
-   wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
-   wall.material.uniforms.metres.value=dist
-   wall.material.uniforms.blur.value=moving?.36:.012
+   // The handrail and poles are outside the glass too. Include them in
+   // the refracted view, then draw the frame and seats over the wet pane.
+   wet(renderer,cam,time,false,null,target=>{
+    draw(renderer,cam,time,moving,null,target)
+    wall.material.uniforms.light.value=1-.75*air.uniforms.night.value-.15*air.uniforms.overcast.value
+    wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
+    wall.material.uniforms.metres.value=dist
+    wall.material.uniforms.blur.value=moving?.36:.012
+    if(target)renderer.setRenderTarget(target)
+    renderer.autoClear=false
+    renderer.render(rail,cam)
+    renderer.autoClear=true
+    if(target)renderer.setRenderTarget(null)
+   })
    renderer.autoClear=false
-   renderer.render(rail,cam)
    renderer.clearDepth()
   }
   renderer.render(inner,eye)

@@ -27,20 +27,20 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | `light` | `sunrise` 日出、`day` 白天、`sunset` 黄昏、`night` 夜晚 | `day` |
 | `weather` | `clear` 晴天、`cloud` 阴天、`fog` 雾天、`rain` 雨天、`storm` 暴雨 | `clear` |
 
-两条线路均支持四种时刻与五种天气自由组合。时刻由用户指定，太阳位置和颜色为美术设定。天气会改变云层、能见度和海浪高度。雨天在车窗视角显示滑落和折射的水滴，外景跟拍只保留雨丝。夜间可看到村落窗灯、桥灯和列车灯光。
+两条线路均支持四种时刻与五种天气自由组合。开始时可任选时刻，每趟结束后自动按日出、白天、黄昏、夜晚的顺序进入下一时刻。线路、天气、声音、视角和倍率保持不变，双语提醒继续按本次打开页面后的累计播放时间计时。晴天日出的太阳从海平面升起，使用经过压缩的模拟时间。天气会改变云层、能见度、近岸与深水的底色、海面反光和浪高。雨天在车窗视角显示滑落和折射的水滴，外景跟拍只保留雨丝。夜间可看到村落窗灯、桥灯和列车灯光。
 
 可以直接打开[海边黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[夜间跨海](https://yong00.github.io/train_view/?scene=coast&t=77&light=night&view=train&angle=side)和[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
 
 ## 选景与声音
 
-左上角有两条独立旅程。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置，双语提醒仍按累计播放时间触发。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。沿途景名只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
+左上角有两条独立旅程。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置，双语提醒仍按累计播放时间触发。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。下一处景点采用「下一站」字样，只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
 
 | 旅程 | 车窗外的变化 |
 | --- | --- |
 | [粤东窗景](https://yong00.github.io/train_view/) | 山前水乡、河畔石桥、山脊林海、跨江交会、稻田村落、鱼塘镇街 |
 | [南澳海岸](https://yong00.github.io/train_view/?scene=coast) | 红灯塔和礁岸、风车山、跨海长桥、渔港浮排、浅水沙湾 |
 
-南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。用南澳岛高程制作远处山脊。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
+南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。用南澳岛高程制作远处山脊。风车岬和渔港的多层山脊、近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
 
 右下角可选「列车声」「自然声」「静音」。首次默认列车声。浏览器允许时会保存手动选择。链接参数 `sound=nature`、`sound=train` 或 `sound=mute` 可以指定打开时的声音模式。开始播放需用户点击。
 
@@ -90,6 +90,8 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | src/coach.js、src/saloon.js、src/rounded.js | 弧形车窗、玻璃反光、座椅、桌板、连续地板和车内显示屏 |
 | src/travellers.js、assets/coach/head.bin | 三维乘客及动作，远处使用精简网格。 |
 | src/climate.js、src/sky.js、src/weather.js | 太阳、月光、云层、大气雾化、雨丝及玻璃上的雨滴折射 |
+| src/ripples.js | 世界坐标下的落雨水花、扩散波纹、反射扰动，海面和内陆水面共用。 |
+| src/vehicles.js | 跨海桥上两股车流的几何、行驶路径及批量绘制。 |
 | src/swell.js | 五组方向波驱动三维水面，船体和尾流共享波浪参数。近岸叠加向岸涌动的碎浪。 |
 | src/coast.js、src/fishing.js | 南澳山体、海水反射、碎浪、灯塔、风机、渔船与尾流、跨海桥和沙湾 |
 | tools/build_coast.py、assets/coast/nanao.bin | 海岛远山高程与坡面日照 |

@@ -1,3 +1,4 @@
+import {fleetShells} from './train.js?v=rain4'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
 
@@ -12,7 +13,7 @@ function station(s){
  return {x:3670+500*u,d:213+250*u*u,angle:Math.atan(u)}
 }
 const span=38, level=33, bow=76
-export function crossing(scene,box,stamp){
+export function crossing(scene,box,stamp,uniforms){
  const stone=0x9b988b,rim=0xd9d4c3,shadow=0x575853
  const axis=(s,y,w,h,depth,color,offset=0,tilt=0)=>{
   const {x,d,angle}=station(s)
@@ -50,9 +51,8 @@ export function crossing(scene,box,stamp){
  }
  const train=new T.Group()
  scene.add(train)
- const hull=new T.MeshStandardMaterial({color:0xfffcf0,roughness:.34})
+ const shell=fleetShells(uniforms.sky.value,uniforms)
  const black=new T.MeshStandardMaterial({color:0x1e303e,roughness:.24})
- const stripe=new T.MeshStandardMaterial({color:0xbb271f})
  const edging=new T.MeshStandardMaterial({color:0x717575})
  const gasket=new T.MeshStandardMaterial({color:0x383b38})
  const cars=[]
@@ -63,27 +63,23 @@ export function crossing(scene,box,stamp){
     m.position.set(x,y,z);coach.add(m);return m
   }
   const end=i===0||i===7
-  const body=end?16.8:24.6,offset=end?3.9:0
-  shape(new RoundedBoxGeometry(body,3.55,3.35,3,.53),hull,offset,2.14,0)
-  shape(new T.BoxGeometry(body-.24,1.06,3.39),black,offset,2.51,0)
-  shape(new T.BoxGeometry(body-.28,.065,3.405),edging,offset,2.9,0)
-  shape(new T.BoxGeometry(body-.46,.135,3.36),edging,offset,.74,0)
-  if(i<7)shape(new T.BoxGeometry(1.27,3.03,2.68),gasket,12.36,2.09,0)
-  if(i===2||i===5)shape(new RoundedBoxGeometry(5.7,.37,2.16,2,.16),edging,6.2,3.96,0)
-  for(const at of end?[10.93]:[-10.89,10.89]){
-   shape(new T.BoxGeometry(1.13,2.73,3.45),edging,at,2.04,0)
-   shape(new T.BoxGeometry(.99,2.62,3.50),hull,at,2.04,0)
-   shape(new T.BoxGeometry(.54,.77,3.55),black,at,2.45,0)
+  const carriage=shell(end,i===7)
+  if(i===0)carriage.rotation.y=Math.PI
+  coach.add(carriage)
+  if(i<7)shape(new T.BoxGeometry(.49,3.03,2.68),gasket,12.48,2.09,0)
+  for(const u of end?[i===0?6:-6]:[-6.64,6.64]){
+   shape(new RoundedBoxGeometry(5.61,.28,2.02,2,.12),edging,u,4.03,0)
   }
-  shape(new T.BoxGeometry(body-.19,.26,3.4),stripe,offset,1.77,0)
-  for(let w=-body*.5+2.45;w<body*.5-1.8;w+=2.2)shape(new T.BoxGeometry(.32,1.08,3.405),gasket,offset+w,2.51,0)
-  shape(new T.BoxGeometry(body,.57,2.61),black,offset,.39,0)
-  if(end){
-    const nose=shape(new T.SphereGeometry(1,24,16),hull,-3.87,1.93,0)
-    nose.scale.set(8.61,1.68,1.65);nose.rotation.z=.096
-    const glass=shape(new T.SphereGeometry(1,20,12),black,-7.45,3,0)
-    glass.scale.set(2.85,.43,1.32);glass.rotation.z=.23
+  if(i===2||i===5){
+   const sign=i===2?-1:1
+   for(const side of [-1,1]){
+    const arm=shape(new T.BoxGeometry(2.74,.087,.16),gasket,1.3*sign,4.85+.37*side,0)
+    arm.rotation.z=side*sign*.27
+   }
+   shape(new T.BoxGeometry(.17,.087,2.17),gasket,2.63*sign,5.61,0)
   }
+  shape(new T.BoxGeometry(16.5,.43,2.77),black,0,.32,0)
+  for(const u of [-8.45,8.45])shape(new T.BoxGeometry(3.38,.57,2.84),gasket,u,.27,0)
   cars.push(coach);train.add(coach)
  }
  return (x,t)=>{
@@ -94,7 +90,7 @@ export function crossing(scene,box,stamp){
    const {x,d,angle}=station(s)
    cars[i].visible=Math.abs(s)<810
    cars[i].position.set(x,level+.05,-d)
-   cars[i].rotation.y=angle+(i===7?Math.PI:0)
+   cars[i].rotation.y=angle
   }
  }
 }

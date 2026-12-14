@@ -2,7 +2,7 @@
 
 [粤东窗景](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
-从靠窗座位望出去，可以沿着粤东的山林、石桥和稻田前行，也可以在南澳海岸看灯塔、风机、渔船和沙湾。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸将山脊集中在风车岬一带，远处保留开阔的海平线。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。
+从靠窗座位望出去，可以沿着粤东的山林、石桥和稻田前行，也可以在南澳海岸看灯塔、风机、渔船和沙湾。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。
 
 车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://yong00.github.io/train_view/?view=front&zoom=2) 可查看车端门与旅客信息屏。
 
@@ -11,6 +11,9 @@
 试试[海边日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&sound=nature)、[灯塔黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[月下跨海桥](https://yong00.github.io/train_view/?scene=coast&view=train&angle=side&t=77&light=night)或[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
 
 ## 操作
+
+- 每趟结束会回到同一线路的起点继续播放，时刻按「日出 → 白天 → 黄昏 → 夜晚 → 日出」轮换。天气、视角、倍率和声音模式保持不变。点暂停可以停在当前画面。
+- 晴天日出时，太阳从海平面升起。海水颜色和反光随天气变化，雨天能看到车窗上滑落的水滴，也能在海面、河面和鱼塘看到落雨波纹。试试[海上日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=6)、[风车岬](https://yong00.github.io/train_view/?scene=coast&view=side&t=37)、[雨中青澳湾](https://yong00.github.io/train_view/?scene=coast&weather=rain&t=154&view=side&sound=nature)。
 
 - 点左上角的旅程名，任选日出、白天、黄昏或夜晚，再选晴天、阴天、雾天、雨天或暴雨。暂停时也能切换。点击画面收起菜单，复制地址即可分享所选旅程、时刻和天气。
 

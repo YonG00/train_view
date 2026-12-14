@@ -1,4 +1,4 @@
-import {waterLight} from './climate.js'
+import {waterLight} from './climate.js?v=rain4'
 // The outdoor pass works in display-referred RGB, including the reflection target.
 // P is the fragment position in the valley. Y=0 is the water plane.
 export const groundVertex=`
@@ -200,6 +200,8 @@ void main(){
  float lod=clamp(log2(.64+.29*length(fwidth(riffles))),0.,2.);
  float fine=textureLod(grain,riffles/256.,lod).r-.5;
  vec2 slope=vec2((wind-.5)*.023+fine*.025,(swell-.5)*.128+fine*.043);
+ vec4 impacts=waterRain(p,t,fine);
+ slope+=.123*impacts.xy;
  vec2 v=clamp(vec2(uv.x,1.-uv.y)+slope*vec2(.32,.61),.002,.998);
  vec3 ref=texture2D(mirror,v).rgb;
  vec3 water=mix(vec3(.103,.235,.209),vec3(.236,.406,.321),.51*wind+.49*swell);
@@ -239,5 +241,5 @@ void main(){
    foam+=.34*(1.-smoothstep(.45,1.91,width))*smoothstep(10.,17.,tail);
    c=mix(c,vec3(.90,.94,.87),clamp(foam*(.68+fine)*smoothstep(0.,3.,tail)*(1.-smoothstep(4.,68.,tail)),0.,1.));
  }
- gl_FragColor=vec4(waterFinish(air(c,ray,range),ray,reflect(ray,normal),range,fine),1.);
+ gl_FragColor=vec4(wetSurface(waterFinish(air(c,ray,range),ray,reflect(ray,normal),range,fine),impacts,range),1.);
 }`

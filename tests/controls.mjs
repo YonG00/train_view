@@ -149,7 +149,8 @@ test('the cabin builds with two window banks, 18 rows, people and synchronized d
  assert.equal(signs.length,6)
  assert.deepEqual(signs.map(t=>t.slice(-4)),['河畔石桥','山脊林海','稻田村落','鱼塘镇街','一路相伴','风车山岬'])
  assert.ok(messages.includes('长山尾灯塔'))
- assert.ok(!messages.some(t=>t.includes('下一站')))
+ assert.ok(messages.some(t=>t.includes('下一站  风车山岬')))
+ assert.ok(!messages.some(t=>t.includes('下一景')))
 })
 
 test('a new cue replaces the old voice, mute cancels it and missing voices are safe',async()=>{

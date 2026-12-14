@@ -39,7 +39,9 @@ function crowns(uniforms,coastal=false){
     if(fract(climate.y*72.)<.5)tc.x=1.-tc.x;
     st=(tc*.988+.006+tile)*.25;local=vec2(climate.y,uv.y);
     float h=root.w;
-    float span=position.x*h*growth.y;
+    float lean=(fract(13.8*climate.y)-.5)*.28;
+    float widthBias=1.+(uv.y-.5)*(.44*fract(climate.y*17.47)-.22);
+    float span=h*(position.x*growth.y*widthBias+lean*(uv.y-.27));
     float bulge=(1.-abs(2.*position.x))*(1.-abs(2.*position.y));
     float dist=length(cameraPosition.xz-root.xz);
     float parallax=h*(.238*bulge-.10);
@@ -59,7 +61,8 @@ function crowns(uniforms,coastal=false){
    void main(){
     vec2 w=pos.xy+pos.z*vec2(.47,-.23);
     vec2 jitter=vec2(texture2D(grain,w*.0029).r,texture2D(grain,w*.0032+.44).r)-.5;
-    vec4 card=texture2D(atlas,st+jitter*.00236,-.26);
+    vec2 curl=vec2(texture2D(grain,w*.0092).r,texture2D(grain,w*.0139+.32).r)-.5;
+    vec4 card=texture2D(atlas,st+jitter*.0057+curl*.0029,-.34);
     if(card.a<.22)discard;
     vec3 leaf=card.rgb/card.a;
     vec3 view=pos-cameraPosition;
@@ -87,7 +90,17 @@ function crowns(uniforms,coastal=false){
     vec3 c=cool*(.74+.41*aspect+.19*opening)
        +glow*(.095+.37*aspect*opening+.85*slope)*direct;
     c+=vec3(.068,.071,.021)*pow(max(0.,local.y),3.)*opening*aspect;
-    c*=.71+.56*leafLight;
+    // Pockets of shade span multiple crowns, while highlights break up
+    // the silhouette within each stand. Avoid repeated bright round tops.
+    float patchLight=texture2D(grain,w*.0003+pos.y*.00003).r;
+    float twig=texture2D(grain,w*.028-.23).r;
+    float cluster=texture2D(grain,w*.00243+.37).r;
+    c*=.65+.46*leafLight+.24*(twig-.5);
+    c*=.72+.32*patchLight+.32*cluster;
+    c+=vec3(.071,.076,.021)*smoothstep(.54,.87,twig)*smoothstep(.41,.77,cluster)*slope;
+    c=mix(c,vec3(.044,.109,.084),.21*(1.-cluster));
+    c+=vec3(.043,.023,-.018)*(block-.5);
+
     c*=mix(vec3(.68,.78,.87),vec3(1.19,1.1,.93),mixSpecies);
     c*=.79+.21*smoothstep(2.,26.,pos.y);
     float humidity=exp(-max(0.,pos.y-12.)*.008);
@@ -154,10 +167,10 @@ export function woodland(scene,land,uniforms){
    const b=(land.sample(x,d-5)-land.sample(x,d+5))*.1
    const density=T.MathUtils.smoothstep(y+rand()*5,6.4,16.8)
    const border=1-T.MathUtils.smoothstep(d+rand()*140,1530,1790)
-   const h=(.59+.66*rand())*(.82+.14*Math.sin(.034*x+.017*d)+.12*Math.cos(.065*d-.028*x))*(.63+.37*border)*(.29+.71*density)
+   const h=(.48+.85*rand())*(.82+.14*Math.sin(.034*x+.017*d)+.12*Math.cos(.065*d-.028*x))*(.63+.37*border)*(.29+.71*density)
    if(rand()>border*density)continue
-   roots.push(x,y,-d,(tz>4?22:tz>3?18:15.8)*h)
-   growth.push(Math.floor(rand()*16),.86+rand()*.63,a,b)
+   roots.push(x,y,-d,(tz>4?20:tz>3?16:13.2)*h)
+   growth.push(Math.floor(rand()*16),.79+rand()*.79,a,b)
    climate.push(land.sun(x,d),rand())
   }
   if(!roots.length)continue

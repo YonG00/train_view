@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {climate,times,skies} from '../src/climate.js'
+import {climate,times,skies,nextLight} from '../src/climate.js'
 import {seaLevel,seaMesh} from '../src/swell.js'
 
 test('both routes support 20 light and weather combinations with stable shader bindings',()=>{
@@ -53,4 +53,52 @@ test('waves move at a stationary world point, grow in storms and reproduce after
  assert.ok(near>far&&far>0)
  surface.geometry.dispose()
  surface.material.dispose()
+})
+
+test('sunrise emerges from sea level, advances on the journey clock, and rewinds on seek',()=>{
+ const air=climate(),dir=air.uniforms.sunDir.value
+ air.update('sunrise','clear',true)
+ air.tick(0)
+ assert.ok(dir.y<0&&dir.y>-.0235)
+ const first=dir.clone()
+ air.tick(15)
+ assert.ok(dir.y>.0235&&dir.y<.04)
+ assert.ok(Math.abs(dir.length()-1)<1e-7)
+ air.tick(152)
+ assert.ok(dir.y>.1)
+ air.tick(0)
+ assert.deepEqual(dir,first)
+ air.update('night','cloud',true)
+ const night=dir.clone()
+ air.tick(12)
+ assert.deepEqual(dir,night)
+})
+
+test('each weather has a distinct shelf and offshore palette',()=>{
+ const {update,uniforms:u}=climate()
+ const deep=new Set(),shallow=new Set()
+ for(const weather of Object.keys(skies)){
+  update('day',weather,true)
+  deep.add(u.deep.value.toArray().join())
+  shallow.add(u.shoal.value.toArray().join())
+  assert.ok(u.shoal.value.length()>u.deep.value.length())
+ }
+ assert.equal(deep.size,5)
+ assert.equal(shallow.size,5)
+})
+
+test('finishing four rides preserves weather throughout a full day',()=>{
+ for(const weather in skies){
+  const {update,uniforms}=climate()
+  let light='night'
+  update(light,weather,true)
+  const {rain,mist,overcast}=uniforms
+  const start=[rain.value,mist.value,overcast.value]
+  for(const expected of ['sunrise','day','sunset','night']){
+   light=nextLight(light)
+   assert.equal(light,expected)
+   update(light,weather,true)
+   assert.deepEqual([rain.value,mist.value,overcast.value],start)
+  }
+ }
 })

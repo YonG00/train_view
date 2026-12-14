@@ -4,7 +4,7 @@ import {randomStream} from './random.js'
 // The village geometry shares draw calls with the bridges. Rotate whole lots,
 // including windows and roofs. Inset dark bands behind sunlit balcony edges.
 export function towns(height,box,stamp,windows){
- const rand=randomStream(53681),lit=randomStream(9738)
+ const rand=randomStream(53681),lit=randomStream(9738),wear=randomStream(285)
  const choose=list=>list[Math.floor(rand()*list.length)]
  const porcelain=[0xe5dfd2,0xc9bdac,0xd8d5d0,0xecebe4,0xc2bbaf,0x959387,0xe6e4d0]
  const tin=[0x58666a,0x567599,0xb24d38,0x7b7972,0x536678,0x914934]
@@ -41,6 +41,18 @@ export function towns(height,box,stamp,windows){
      windows.push([x+Math.cos(az)*u-Math.sin(az)*front,base+size*.5,
        -d-Math.sin(az)*u-Math.cos(az)*front,1.1+lit()*.65])
     }
+    if(d<450&&!old){
+     part(u,base+size-.26,edge-.116,breadth,.068,.073,trim)
+     if(!door&&wear()<.47){
+      const off=u+.49
+      part(off,base-.397,edge-.32,.832,.52,.433,0xb1ae9d)
+      part(off+.09,base-.392,edge-.549,.439,.423,.034,0x545b5b)
+      part(off,base-.71,edge-.22,.97,.06,.607,0x5d5448)
+     }
+     if(f>0&&wear()<.33){
+      part(u,base+size+.06,edge-.36,breadth+.315,.091,.721,wear()<.61?0x4e6570:0x84554b)
+     }
+    }
     if(d<565&&f<4){
      part(u,base+size*.5,edge-.11,.071,size,.09,trim)
      part(u,base-.05,edge-.145,breadth+.24,.11,.38,rim)
@@ -50,6 +62,13 @@ export function towns(height,box,stamp,windows){
     part(0,at-.11,edge-.59,w+.22,.23,1.48,rim)
     part(0,at+.48,edge-1.24,w,.61,.13,choose([0x5a6262,0x85847a,0x435051]))
     part(0,at+.91,edge-1.24,w,.1,.15,wall)
+    if(d<436){
+     for(let i=-5;i<=5;i++)part(i*w*.09,at+.72,edge-1.24,.042,.367,.044,0x514e4b)
+     if(wear()<.42){
+      part(.63,at+2.1,edge-1.1,3.14,.046,.045,0x393937)
+      for(let n=0;n<3;n++)part(n*.76,at+1.75,edge-1.1,.62,.63+wear()*.24,.057,[0xd8d0bf,0x5e6470,0x8f5244][n])
+     }
+    }
     for(const s of [-1,1])part(s*(.5*w-.16),at+1.5,edge-1.13,.24,3.14,.34,rim)
    }else if(!f&&rand()>.4){
     part(.27,at+2.72,edge-.46,w*(.49+.49*rand()),.19,1.3,choose(tin))
@@ -75,6 +94,13 @@ export function towns(height,box,stamp,windows){
     for(const s of [-1,1])part(s*w*.28,top+2.19,0,.605*w,.15,len*1.12,cover,-s*.145)
     for(const s of [-1,1])part(s*w*.46,top+1.13,edge+.34,.14,2.04,.15,0x464b49)
    }else if(rand()>.38)part(.22*w,top+.86,-.17*len,1.23,1.43,1.25,0x909796)
+  }
+  if(d<415){
+   part(w*.474,y+.5*h,edge-.12,.094,h,.119,0x707571)
+   if(!old&&wear()<.44){
+    part(.24*w,top+2.14,0,.063,4.26,.06,0x636365)
+    for(let n=0;n<4;n++)part(.24*w,top+4.14-.17*n,0,1.42-.15*n,.038,.056,0x50565b)
+   }
   }
   if(rand()>.5)part(w*.217,y+.52,edge-2.85,w*.57,1.2,.19,wall)
   stamp(x,d,w+2,h)

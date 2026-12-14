@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
-import {signage} from './stations.js?v=coast1'
-import {travellers} from './travellers.js?v=coast1'
+import {signage} from './stations.js?v=rain4'
+import {travellers} from './travellers.js?v=rain4'
 
 const pitch=1.02,centre=.24,wall=2.38,aisle=1.434
 const length=18*pitch

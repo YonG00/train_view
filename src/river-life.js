@@ -1,23 +1,50 @@
 import * as T from './three.module.min.js'
 import {ruralEdges} from './countryside.js?v=sea3'
-import {towns} from './town.js?v=sea3'
-import {crossing} from './crossing.js'
-import {vegetation} from './grove.js'
+import {towns} from './town.js?v=rain4'
+import {crossing} from './crossing.js?v=rain4'
+import {vegetation} from './grove.js?v=rain4'
 import {randomStream} from './random.js'
 
 // Village roofs, gables and window openings share one instanced draw per district.
-function blocks(scene){
+function blocks(scene,grain){
  const geometry=new T.BoxGeometry(),material=new T.MeshLambertMaterial()
  // Tinted plaster, runoff streaks and grime at the foot of a wall.
  material.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 world;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.uniforms.plasterNoise=grain
+  shader.vertexShader='varying vec3 partSize,localPos,world;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     world=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+    partSize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+    localPos=position;
     #include <project_vertex>`)
-  shader.fragmentShader='varying vec3 world;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader='uniform sampler2D plasterNoise;varying vec3 partSize,localPos,world;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float strip=fract(sin(dot(floor(world.xz*3.4),vec2(27.32,38.127)))*4257.);
     float dirt=fract(sin(dot(floor(world*4.7),vec3(4.5,63.14,14.43)))*3781.);
     float trim=smoothstep(3.35,5.29,world.y);
-    outgoingLight*=mix(.38,1.,trim)*(.71+.18*strip+.23*dirt);
+    vec2 facade=vec2(world.x+.78*world.z,world.y);
+    float stains=texture2D(plasterNoise,facade*vec2(.021,.0022)).r;
+    float patina=texture2D(plasterNoise,facade*.0023).r;
+    float grime=texture2D(plasterNoise,facade*.032).r;
+    float distanceToEye=length(world-cameraPosition);
+    float detail=1.-smoothstep(340.,720.,distanceToEye);
+    outgoingLight*=mix(.38,1.,trim)*(.84+.061*strip+.096*dirt+.079*grime);
+    if(partSize.y>4.&&partSize.x>4.&&partSize.z>4.){
+     float top=(.5-localPos.y)*partSize.y;
+     float slab=fract(top/3.12);
+     float shade=exp(-slab*5.);
+     outgoingLight*=.79+.18*stains+.209*patina-.39*shade;
+     outgoingLight*=1.-.26*smoothstep(.68,.96,stains)*exp(-slab*3.);
+     outgoingLight+=vec3(.024,.013,.006)*grime*detail;
+    }
+    if(partSize.z<.17&&partSize.y>1.25&&partSize.x>.85){
+     float reveal=1.-smoothstep(.37,.5,abs(localPos.x));
+     float blind=1.-smoothstep(.19,.48,localPos.y);
+     outgoingLight*=.36+.69*reveal*blind;
+     outgoingLight+=vec3(.027,.043,.062)*smoothstep(-.4,.35,localPos.y)*reveal;
+    }
+    if(partSize.x>2.8&&partSize.z>3.8&&partSize.y<.34){
+     float tile=sin(localPos.z*partSize.z*29.);
+     outgoingLight*=.83+.28*grime+detail*tile*.102;
+    }
     outgoingLight+=vec3(.012,.022,.031)*smoothstep(90.,570.,length(cameraPosition-world));
     #include <opaque_fragment>`)
  }
@@ -150,12 +177,12 @@ export function riverLife(scene,height,uniforms,east,windows){
  const sun=new T.DirectionalLight(0xffedbd,3.2)
  sun.position.set(.77,.28,-.58)
  scene.add(sky,sun)
- const {box,finish}=blocks(scene)
+ const {box,finish}=blocks(scene,uniforms.grain)
  if(east)towns(height,box,woods.stamp,windows)
  else hamlets(height,box,woods.stamp)
  stoneBridge(scene,box)
  const ferry=launch(scene,uniforms)
- const pass=crossing(scene,box,woods.stamp)
+ const pass=crossing(scene,box,woods.stamp,uniforms)
  const flight=east?ruralEdges(scene,height,box,woods.stamp):null
  const update=finish()
  return (x,t)=>{woods.update(x);update(x);pass(x,t);ferry(t);flight?.(t)}
@@ -179,6 +206,25 @@ function launch(scene,uniforms){
  cabin(.8,2.29,10.5,.2,3.27,body)
  for(let i=-3;i<=5;i+=1.6)cabin(i,1.8,.105,.89,2.87,body)
  cabin(-2.1,2.79,.11,.96,.11,glass)
+ const rail=new T.MeshLambertMaterial({color:0xa4a9a3})
+ const paint=new T.MeshLambertMaterial({color:0x2c6172})
+ const guard=new T.TorusGeometry(.218,.056,6,15)
+ for(const s of [-1,1]){
+  const trim=(x,y,z,w,h,l,mat)=>{
+   const m=new T.Mesh(new T.BoxGeometry(w,h,l),mat)
+   m.position.set(x,y,s*z);group.add(m)
+  }
+  trim(.49,.91,1.51,10.71,.14,.039,paint)
+  trim(-5.42,1.52,.97,2.2,.051,.046,rail)
+  for(let i=0;i<4;i++){
+   trim(-4.56-i*.59,1.18,.97,.049,.71,.042,rail)
+   const ring=new T.Mesh(guard,i===1?paint:glass)
+   ring.position.set(-3.4+2.84*i,.81,s*1.5);group.add(ring)
+  }
+  trim(.84,2.15,1.473,9.83,.083,.13,paint)
+ }
+ cabin(.25,2.58,2.11,.38,1.89,rail)
+ cabin(-2.1,3.22,.91,.096,.11,body)
  const wake=new T.Vector2()
  uniforms.launch={value:wake}
  return t=>{

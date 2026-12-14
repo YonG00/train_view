@@ -1,12 +1,12 @@
 import * as T from './three.module.min.js'
 import {daylight,dataFile} from './landscape-data.js'
-import {skyCode} from './sky.js'
-import {atmosphere,lamps} from './climate.js'
-import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=sea3'
+import {skyCode} from './sky.js?v=rain4'
+import {atmosphere,lamps} from './climate.js?v=rain4'
+import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=rain4'
 import {randomStream} from './random.js'
-import {woodlandData,woodland} from './forest.js?v=sea3'
-import {outsideTrain} from './train.js?v=sea3'
-import {riverLife} from './river-life.js?v=sea3'
+import {woodlandData,woodland} from './forest.js?v=rain4'
+import {outsideTrain} from './train.js?v=rain4'
+import {riverLife} from './river-life.js?v=rain4'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
  const file=folder+'/'+name+'.bin'

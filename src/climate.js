@@ -1,6 +1,11 @@
+import {ripples} from './ripples.js'
 import * as T from './three.module.min.js'
 
 export const times={sunrise:'日出',day:'白天',sunset:'黄昏',night:'夜晚'}
+const order=Object.keys(times)
+export function nextLight(light){
+ return order[(order.indexOf(light)+1)%order.length]
+}
 export const skies={clear:'晴天',cloud:'阴天',fog:'雾天',rain:'雨天',storm:'暴雨'}
 const weatherValues={
  // Cloud cover, mist extinction, rain strength
@@ -9,20 +14,42 @@ const weatherValues={
 }
 const solar={
  // Horizontal bearing, height, night blend, warm light, evening blend.
- sunrise:[.31,.078,0,1,0],day:[.55,.283,0,0,0],
+ sunrise:[.355,-.002,0,1,0],day:[.55,.283,0,0,0],
  sunset:[.49,.056,0,1,1],night:[.32,.177,1,0,0]
+}
+// Linear depth ramp in the water shader uses independent shelf and offshore
+// colours. Overcast seas lose transmitted green light before losing depth.
+const seaPalette={
+ clear:[[.154,.542,.554],[.051,.242,.346]],
+ cloud:[[.286,.534,.516],[.139,.303,.372]],
+ fog:[[.502,.648,.605],[.33,.472,.508]],
+ rain:[[.224,.432,.409],[.075,.207,.271]],
+ storm:[[.233,.316,.294],[.054,.098,.146]]
 }
 export function climate(){
  const values={
   sunDir:new T.Vector3(),skyTint:new T.Vector3(),overcast:0,mist:0,rain:0,
-  night:0,twilight:0,dusk:0
+  night:0,twilight:0,dusk:0,shoal:new T.Vector3(),deep:new T.Vector3()
  }
  const uniforms=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
+ let dawn=false,base=0
+ function tick(seconds){
+  if(!dawn)return
+  // First light at the horizon. Playback, pause and seeking share one clock.
+  const sun=values.sunDir
+  sun.y=base+.135*(1-Math.exp(-Math.max(seconds,0)/65))
+  sun.z=-Math.sqrt(1-sun.x*sun.x-sun.y*sun.y)
+ }
  function update(light,weather,coast){
   const [bearing,alt,n,w,e]=solar[light]||solar.day
   const [cloud,fog,rain]=weatherValues[weather]||weatherValues.clear
   const x=coast?bearing:light==='day'?.767:bearing+.16
   const y=alt+(!coast&&light!=='day'?.091:0)
+  dawn=light==='sunrise'
+  base=y
+  const [shallow,deep]=seaPalette[weather]||seaPalette.clear
+  values.shoal.set(...shallow)
+  values.deep.set(...deep)
   values.sunDir.set(x,y,-Math.sqrt(1-x*x-y*y))
   values.skyTint.set(.79,.853,.899)
   if(w)values.skyTint.set(1,e?.607:.769,e?.42:.625)
@@ -32,7 +59,7 @@ export function climate(){
    uniforms[k].value=v
  }
  update('day','clear',true)
- return {uniforms,update}
+ return {uniforms,update,tick}
 }
 
 export const skyUniforms=`
@@ -77,7 +104,7 @@ export function atmosphere(scene,uniforms,dome,water){
  }
 }
 
-export const waterLight=aerial+`
+export const waterLight=aerial+ripples+`
  vec3 waterFinish(vec3 base,vec3 ray,vec3 reflected,float dist,float wave){
   float facingSun=max(0.,dot(reflected,sunDir));
   float horizon=max(0.,dot(ray,sunDir));
@@ -87,8 +114,16 @@ export const waterLight=aerial+`
   glow=mix(glow,vec3(.66,.82,1.),night);
   float scatter=(.085+.13*twilight)*pow(horizon,9.)+.08*along;
   float sparkle=pow(facingSun,1100.)*(1.15+.59*wave)+.27*pow(facingSun,161.);
-  float beam=(scatter+sparkle*smoothstep(.004,.06,-ray.y))*(1.-overcast)*(.97-.39*night);
-  c+=glow*beam;
+  float sunTransmission=pow(1.-overcast,1.87);
+  float beam=(scatter+sparkle*smoothstep(.004,.06,-ray.y))*sunTransmission*(.97-.39*night);
+  float dawn=twilight*(1.-dusk);
+  float red=pow(max(0.,dot(normalize(ray.xz),normalize(sunDir.xz))),196.);
+  float glint=pow(facingSun,325.)*(.66+.42*wave);
+  float glitter=.18*pow(facingSun,69.)+.46*glint+.26*pow(facingSun,1030.);
+  vec3 path=vec3(1.,.367,.14)*red*(.087+glitter)*sunTransmission;
+  vec3 sunriseWater=mix(vec3(.19,.191,.257),vec3(.727,.407,.332),smoothstep(.57,1.,1.+ray.y));
+  c=mix(c,sunriseWater,dawn*(1.-overcast)*(.25+.15*along));
+  c+=mix(glow*beam,path,dawn);
   return mix(c,skyTint,smoothstep(1600.,12900.,dist)*.93);
  }`
 

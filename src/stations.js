@@ -14,7 +14,7 @@ export function signage(id,t){
  while(i+1<points.length&&t>=points[i+1][0])i++
  const end=t>=endTime
  return {title,current:end?'旅程结束':points[i][1],next:end?'感谢一路相伴':
-  points[i+1]?'下一景  '+points[i+1][1]:'窗外  '+points[i][1],progress:end?1:(i+1)/points.length}
+  points[i+1]?'下一站  '+points[i+1][1]:'窗外  '+points[i][1],progress:end?1:(i+1)/points.length}
 }
 export function journeyMenu(menu){
  const buttons=Object.entries(journeys).map(([id,{title,detail}])=>{

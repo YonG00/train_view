@@ -1,4 +1,4 @@
-import {aerial} from './climate.js'
+import {aerial} from './climate.js?v=rain4'
 import {exteriorFrame} from './framing.js'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
@@ -123,6 +123,10 @@ function enamel(cab,tail,clouds,air){
     pane+=(vec3(.083,.092,.088)*blind-.054*seats*(1.-blind))*sideWindow;
     pane+=vec3(.049,.069,.055)*smoothstep(-.27,.17,R.y+.034*sin(16.*R.x));
     pane+=.012*sin(8.*p.x);
+    // Warm blind tops, seats and grazing sky break up the continuous strip.
+    pane+=vec3(.12,.126,.114)*line(q.y-.296,.018)*sideWindow;
+    pane*=.78+.22*smoothstep(-.36,.21,q.y);
+    pane+=vec3(.021,.031,.037)*sin(34.*q.y+R.y*6.)*env;
     float windowPane=rect(q,vec2(.818,.372),.089)*sideWindow;
     paint=mix(paint,pane,windowPane);
     vec3 emission=vec3(1.,.799,.548)*windowPane*(.59+.25*rim-.25*blind-.32*seats);
@@ -186,6 +190,10 @@ function enamel(cab,tail,clouds,air){
     float floorSeam=line(fract((p.x+.1)/1.89)-.5,.009)*edge(y-.92);
     paint*=1.-.29*floorSeam;
     if(y>3.74)paint=mix(paint,vec3(.37,.412,.431),.28*line(mod(z+.033,.085)-.042,.009)*edge(1.34-z));
+    float sillDirt=1.-smoothstep(.48,1.71,y);
+    float grain=fract(sin(dot(floor(p*56.),vec3(11.,1.43,5.52)))*6782.);
+    float panel=line(abs(p.x)-9.72,.013)*sides;
+    paint*=1.-sillDirt*(.054+.092*grain)-.12*panel;
     paint+=sky*.094*f+gloss*.4;
     float dist=length(v);
     vec3 c=outdoor(mix(paint,vec3(.706,.765,.817),1.-exp(-dist*.00064)),dist);
@@ -237,16 +245,26 @@ function kit(parent,infrastructure=false){
  return {box,put,wheel,finish}
 }
 
+// The train on the crossing uses the same nose, windows, lights and
+// painted panels as the exterior camera. Only underframe detail is reduced.
+export function fleetShells(clouds,air){
+ const body=skin(false),nose=skin(true)
+ const mid=enamel(false,false,clouds,air)
+ return (end,tail)=>{
+  const mesh=new T.Mesh(end?nose:body,end?enamel(true,tail,clouds,air):mid)
+  mesh.userData.luminous=true
+  return mesh
+ }
+}
+
 function cars(clouds,air){
  const train=new T.Group()
- const coach=skin(false),cab=skin(true)
- const surface=enamel(false,false,clouds,air)
+ const shell=fleetShells(clouds,air)
  const {box,wheel,put,finish}=kit(train)
  const vent=new RoundedBoxGeometry(1,1,1,2,.18)
  for(let j=0;j<8;j++){
   const end=j===0||j===7,x=(j-3.5)*25,sign=j===0?-1:1
-  const body=new T.Mesh(end?cab:coach,end?enamel(true,j===0,clouds,air):surface)
-  body.userData.luminous=true
+  const body=shell(end,j===0)
   body.position.x=x;body.rotation.y=sign<0?Math.PI:0
   train.add(body)
   if(j<7){
