@@ -1,5 +1,5 @@
 import {tapSequence} from './taps.js?v=sea3'
-import {exteriorFrame} from './framing.js?v=roam7'
+import {exteriorFrame} from './framing.js?v=range8'
 // Lens and head angles share a vertical field of view with both Three.js cameras.
 export function halfView(aspect){
  return Math.min(74*Math.PI/360,Math.max(49*Math.PI/360,Math.atan(1.07/aspect)))

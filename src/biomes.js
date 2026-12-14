@@ -45,6 +45,48 @@ void main(){
   base=mix(vec3(.195,.347,.125),base,smoothstep(.75,3.67,P.y+.61*graininess));
   extinction=.00032;
  #endif
+ #ifdef TIANSHAN
+  float snowline=447.+213.*(patchwork-.5)+124.*(graininess-.5)+51.*sin(.0017*P.x);
+  float steep=1.-normal.y;
+  float frost=smoothstep(snowline-115.,snowline+73.,P.y-680.*steep+107.*normal.x);
+  float snow=frost*smoothstep(.36,.81,normal.y+.66*(graininess-.5)+.029*frost);
+  float seam=n(u*vec2(.044,.54)+3.*graininess);
+  float folds=n(v*.014+graininess)*.47+n(q*.042)*.22+seam*.31;
+  vec3 rock=mix(vec3(.099,.127,.155),vec3(.438,.392,.349),folds);
+  vec3 stone=rock*(.62+sunlit*.76+.41*(flecks-.5));
+  float facet=dot(normal,normalize(vec3(.87,.39,.29)))+.32*(graininess-.5)+.14*(folds-.5);
+  vec3 blue=mix(vec3(.342,.449,.593),vec3(.934,.952,.978),smoothstep(.067,.719,facet));
+  vec3 ice=blue*(.87+.19*folds)+vec3(.078,.063,.041)*sunlit;
+  vec3 foothill=mix(vec3(.071,.181,.135),vec3(.527,.576,.248),smoothstep(.28,.76,patchwork+.24*graininess));
+  base=mix(foothill,rock,smoothstep(74.,342.,P.y+steep*266.+(graininess-.5)*62.));
+  base=mix(base,stone,smoothstep(190.,402.,P.y));
+  base=mix(base,ice,snow);
+  luma=mix(luma,.93+.077*shadow,smoothstep(318.,650.,P.y));
+  extinction=.000114;
+ #endif
+ #ifdef QINGHAI
+  float flowers=smoothstep(.35,.65,n(q*.007)+graininess*.18);
+  float stripe=sin(.18*q.y+.03*q.x+4.*patchwork)*.5+.5;
+  vec3 green=mix(vec3(.214,.377,.127),vec3(.655,.638,.28),patchwork);
+  vec3 gold=mix(vec3(.793,.569,.076),vec3(1.,.906,.117),.65*flecks+.35*stripe);
+  base=mix(green,gold,flowers*(1.-smoothstep(7.,13.,P.y))*(1.-smoothstep(.16,.33,1.-normal.y)));
+  base=mix(base,vec3(.796,.743,.543),1.-smoothstep(1.,3.8,P.y+.53*flecks));
+  vec3 hill=mix(vec3(.21,.273,.305),vec3(.511,.434,.335),patchwork+.24*sunlit);
+  hill=mix(hill,vec3(.827,.889,.94),smoothstep(615.,778.,P.y+166.*(graininess-.5)));
+  base=mix(base,hill,smoothstep(37.,226.,P.y));
+  extinction=.000173;
+ #endif
+ #ifdef BADAIN
+  float angle=dot(normal,normalize(vec3(.74,.26,-.61)));
+  float ripple=sin(23.*(q.x*.57+q.y*.82)+12.*n(q*.15)+3.*n(q*.91));
+  ripple*=1.-smoothstep(.1,.44,length(fwidth(q)));
+  float light=smoothstep(-.32,.53,angle+.07*(graininess-.5));
+  vec3 sunFace=mix(vec3(.727,.378,.145),vec3(1.,.81,.477),clamp(.21+.63*angle+.43*patchwork,0.,1.));
+  base=mix(vec3(.593,.341,.205),sunFace,light);
+  base*=.94+.082*shadow+.17*(graininess-.5)+.065*ripple+.085*(flecks-.5);
+  luma=1.;
+  extinction=.000223;
+ #endif
  base*=luma;
  vec3 bank=vec3(.559,.476,.307)*(.55+.62*graininess);
  base=mix(bank,base,smoothstep(.12,1.28,P.y+flecks*.27));

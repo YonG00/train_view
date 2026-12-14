@@ -20,6 +20,7 @@ export function profile(id,grid){
   const i=u|0,j=v|0,s=i+j*width
   return mix(mix(grid[s],grid[s+1],u-i),mix(grid[s+width],grid[s+width+1],u-i),v-j)
  }
+ const mountain=id==='tianshan',lake=id==='qinghai',desert=id==='badain'
  const forest=id==='forest'
  return (x,d)=>{
   const r=abs(d)
@@ -27,6 +28,38 @@ export function profile(id,grid){
   const fold=sin(.0053*x+.0072*d)+.45*sin(x*.0161-d*.014)+.26*cos(x*.034+d*.028)
   const tufts=.13*cos(x*.083+d*.097)+.19*sin(.052*d-.028*x)
   const roll=fold+tufts
+  if(mountain){
+   const ice=dem(2140+.93*x,d*.82)
+   const foot=5.7+roll*1.94+fade(r,120,900)*(17+14*fold)
+   const stream=abs(d-215-63*sin(.009*x)-24*cos(.018*x)-13*sin(.012*x+.017*d))
+   const flat=mix(min(foot,(stream-22)*.18+tufts),foot,fade(stream,34,116))
+   const shoulder=fade(r,350+67*fold,1650+102*fold)*(52+21*fold+max(0,base-3530)*.058)
+   const valleys=max(0,ice-3020+fold*27)*fade(r,1120,3810+186*fold)
+   return flat+shoulder+valleys*.668
+  }
+  if(lake){
+   const coast=115+51*sin(.0038*x)+26*sin(.012*x)+12*cos(.023*x)+64*fade(sin(.002*x),-.52,.71)
+   const beach=coast-d
+   const meadow=4.87+1.68*roll+fade(-d,52,1400)*(24+11*fold)
+   const bank=mix(min(12,.138*beach)+.31*roll,meadow,fade(beach,9,72))
+   if(d<0)return bank+fade(-d,480,3560)*(48+1.73*max(0,dem(x+1730,-d)-3230)+33*fold)
+   const far=d-4060-540*sin(.0016*x)-212*cos(.0044*x)
+   const mountains=fade(far,-55,2280)*(max(0,base-3210)*2.55+85+29*fold)
+   return max(bank, min(0,far*.18)+mountains)
+  }
+  if(desert){
+   // An asymmetric transverse wave places the sharp brink downwind.
+   // Height from the regional grid controls the long dune chains.
+   const u=.00196*x+.0031*d+.43*sin(.005*x-.0038*d)+.16*cos(.006*x+.006*d)+.057*sin(.003*x-.014*d)
+   const p=u-Math.floor(u)
+   const crest=p<.69?p/.69:(1-p)/.31
+   const height=3.5+.59*roll+fade(r,28,430)*(10+(37+12*sin(.008*x-.005*d))*crest**1.42+3*fold)
+      +fade(r,260,1450)*max(0,base-1193)*.82
+   const water=min(Math.hypot((x-1420)*.49,d-259)-144,
+     Math.hypot((x-5160)*.41,d-249)-153,
+     Math.hypot((x-3540)*.52,d+246)-127)
+   return mix(min(height,(water+8*fold)*.23),height,fade(water,22,196))
+  }
   const channel=forest?235+123*sin(x*.006)+47*cos(x*.013):
    292+144*sin(x*.0053)+78*cos(x*.011)+24*sin(.019*x)
   const bend=x+(forest?23:66)*sin(d*.019+.001*x)

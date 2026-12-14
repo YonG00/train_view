@@ -2,6 +2,8 @@
 
 场景选取深圳北出发、经惠州和汕尾到潮汕的旅行方向。山脊使用粤东高程切片，近处河道、村镇、桥梁、田地和列车由程序构造。把多个地区的地形过渡压缩在 8.1 公里之内，全长约 2 分 52 秒。没有逐公里对齐铁路，也没有使用沿线视频、卫星彩图或生成式图片。
 
+这里介绍粤东与南澳的设计。新线路的高程范围、生成工具和来源见[五条新线路](notices/ranges.md)。
+
 ## 运行
 
 在包含 index.html 的目录执行以下命令。
@@ -14,7 +16,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 ## 看整列车和山坡
 
-点击右上角「整列」或按 T 切换到本车的外部跟拍，点击「车内」或再次按 T 返回。车内和外部视角共用同一行驶时钟。来回切换时分别记住观察方向与倍率。外景为 8 辆编组的概念模型，两端为流线型驾驶室，沿高架双线行驶。它没有对应特定量产车型或实际车次。
+点击右上角「整列」或按 T 切换到和谐号的外部跟拍，点击「车内」或再次按 T 返回。点「车头」或按 N 可以向前看。车内和外部视角共用同一行驶时钟。来回切换时分别记住观察方向与倍率。外景为 8 辆编组的概念模型，两端为流线型驾驶室，沿高架双线行驶。它没有对应特定量产车型或实际车次。
 
 在外景 1 倍下，左右拖动可以绕车一周，从车头或车尾转到另一侧，上下拖动调整观察高度。点倍率按钮放大近端车头，滚轮或双指可以指向局部放大。放大后拖动平移视线。按 0 回到 1 倍，1 倍时用鼠标双击恢复车头斜前方的取景。
 
@@ -24,6 +26,8 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 | 链接参数 | 可用选项 | 默认 |
 | --- | --- | --- |
+| `scene` | `east`、`forest`、`prairie`、`tianshan`、`qinghai`、`badain`、`coast` | `east` |
+| `mode` | `fixed` 固定观景、`infinite` 无限穿越 | `fixed` |
 | `light` | `sunrise` 日出、`day` 白天、`sunset` 黄昏、`night` 夜晚 | `day` |
 | `weather` | `clear` 晴天、`cloud` 阴天、`fog` 雾天、`rain` 雨天、`storm` 暴雨 | `clear` |
 
@@ -33,11 +37,16 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 ## 选景与声音
 
-左上角有两条独立旅程。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置，双语提醒仍按累计播放时间触发。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。下一处景点采用「下一站」字样，只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
+左上角可选七条旅程。无限穿越按菜单顺序轮换线路，每程进入下一个时刻，重游时根据该线路上次的天气轮换晴、阴、雨、雾、暴雨。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置，双语提醒仍按累计播放时间触发。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。下一处景点采用「下一站」字样，只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
 
 | 旅程 | 车窗外的变化 |
 | --- | --- |
 | [粤东窗景](https://yong00.github.io/train_view/) | 山前水乡、河畔石桥、山脊林海、跨江交会、稻田村落、鱼塘镇街 |
+| [大兴安岭](https://yong00.github.io/train_view/?scene=forest) | 白桦、落叶松、秋色河谷 |
+| [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie) | 曲水、牧营、羊群 |
+| [新疆天山](https://yong00.github.io/train_view/?scene=tianshan) | 草甸、云杉、雪岭 |
+| [青海湖](https://yong00.github.io/train_view/?scene=qinghai) | 油菜花、湖岸浅滩、水鸟 |
+| [巴丹吉林](https://yong00.github.io/train_view/?scene=badain) | 沙丘、沙脊、海子 |
 | [南澳海岸](https://yong00.github.io/train_view/?scene=coast) | 红灯塔和礁岸、风车山、跨海长桥、渔港浮排、浅水沙湾 |
 
 南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。风车岬和渔港的山脊分别取自南澳岛高程网格的不同区域，沿山坡布置植被，在水线附近布置礁石。内陆侧用另一个方向的高程剖面衔接林带、村落和田地。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
@@ -84,7 +93,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | 文件 | 内容 |
 | --- | --- |
 | index.html、src/style.css、src/cabin-ui.css、src/seat.js | 界面、行驶时钟、起停与全屏 |
-| src/stations.js、src/announcer.js | 两条旅程的景名、车内显示和双语提醒。修改 journeys 中的 points 即可调整景名与对应时间。 |
+| src/stations.js、src/announcer.js | 七条旅程的景名、车内显示和双语提醒。修改 journeys 中的 points 即可调整景名与对应时间。 |
 | src/lens.js、src/taps.js、src/ride.js | 镜头角度、滚轮和双指手势、焦距、近景护栏与渲染顺序 |
 | src/train.js、src/framing.js | 八节编组、流线型车头截面、车身材质、转向架、高架桥和外景镜头取景 |
 | src/forest.js、assets/wood/canopy.bin、tools/canopy.py | 林冠实例、光照数据和离线生成脚本 |
@@ -94,6 +103,8 @@ python3 -m http.server 8176 --bind 127.0.0.1
 | src/ripples.js | 世界坐标下的落雨水花、扩散波纹、反射扰动，海面和内陆水面共用。 |
 | src/vehicles.js | 跨海桥上两股车流的几何、行驶路径及批量绘制。 |
 | src/swell.js | 五组方向波驱动三维水面，船体和尾流共享波浪参数。近岸叠加向岸涌动的碎浪。 |
+| src/horizon.js | 日出和黄昏时，按太阳方位把三维地面高度投影到水面，预计算各点的遮挡仰角。只在方位改变时更新。屋顶、树梢和桥梁等小物体不计入该网格。 |
+| src/itinerary.js | 固定观景与无限穿越的轮换顺序 |
 | src/inland.js、src/headlands.js | 两条线路的内陆地形、田地和村落，南澳渔港与风车岬的高程取样、山体遮光与植被定位 |
 | src/coast.js、src/fishing.js | 南澳山体、海水反射、碎浪、灯塔、风机、渔船与尾流、跨海桥和沙湾 |
 | tools/build_coast.py、assets/coast/nanao.bin | 海岛远山高程与坡面日照 |

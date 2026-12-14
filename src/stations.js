@@ -10,6 +10,15 @@ export const journeys={
  prairie:{title:'呼伦贝尔',detail:'草原 · 曲水 · 牧场',sound:'草原风 · 虫鸣 · 流水',points:[
   [0,'草甸曲水'],[41,'白毡牧营'],[87,'九曲河湾'],[132,'远丘羊群']
  ]},
+ tianshan:{title:'新疆天山',detail:'云杉 · 雪峰 · 冰川',sound:'山风 · 融水',points:[
+  [0,'天山溪谷'],[35,'云杉草甸'],[79,'博格达雪峰'],[126,'冰川山口']
+ ]},
+ qinghai:{title:'青海湖',detail:'花田 · 碧水 · 远山',sound:'湖浪 · 湖畔风',points:[
+  [0,'金色湖岸'],[44,'浅滩水鸟'],[86,'青色湖心'],[135,'湖畔草原']
+ ]},
+ badain:{title:'巴丹吉林',detail:'沙峰 · 风纹 · 海子',sound:'风沙 · 湖畔微风',points:[
+  [0,'起伏沙海'],[23,'沙山海子'],[67,'风蚀沙脊'],[101,'碧水沙湾'],[142,'金沙长坡']
+ ]},
  coast:{title:'南澳海岸',detail:'灯塔 · 风车 · 海湾',points:[
   [0,'长山尾灯塔'],[24,'风车山岬'],[62,'跨海长桥'],[96,'渔港浮排'],[137,'青澳沙湾']
  ]}
@@ -36,5 +45,6 @@ export function journeyMenu(menu){
  return id=>{
   for(const b of buttons)b.setAttribute('aria-current',String(b.dataset.journey===id))
   document.querySelector('#journeyName').textContent=journeys[id].title
+  document.title='山河入窗 · '+journeys[id].title
  }
 }

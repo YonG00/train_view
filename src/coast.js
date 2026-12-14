@@ -1,4 +1,5 @@
-import {inland,coastSlope} from './inland.js?v=roam7'
+import {localHorizon} from './horizon.js?v=range8'
+import {inland,coastSlope} from './inland.js?v=range8'
 import {headlands} from './headlands.js?v=land5'
 import * as T from './three.module.min.js'
 import {bridgeTraffic} from './vehicles.js'
@@ -7,11 +8,11 @@ import {fishing} from './fishing.js?v=land5'
 import {daylight,dataFile} from './landscape-data.js'
 import {coastWoodland,woodlandData} from './forest.js?v=land5'
 import {seaMesh} from './swell.js?v=land5'
-import {skyCode} from './sky.js?v=roam7'
-import {atmosphere,lamps,waterLight,skyLighting} from './climate.js?v=roam7'
-import {basicVertex} from './gorge-shaders.js?v=roam7'
+import {skyCode} from './sky.js?v=range8'
+import {atmosphere,lamps,waterLight,skyLighting} from './climate.js?v=range8'
+import {basicVertex} from './gorge-shaders.js?v=range8'
 import {randomStream} from './random.js'
-import {outsideTrain} from './train.js?v=roam7'
+import {outsideTrain} from './train.js?v=range8'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
 // The beach profile is shared by the ground mesh and the moving surf.
@@ -104,7 +105,7 @@ const ocean=waterLight+coastLine+`
   float y=21.+19.*exp(-pow(abs(q.x-3610.)*.00291,2.));
   float distBridge=abs(-q.y+.99*y-356.-.00024*(q.x+.76*y-3660.)*(q.x+.76*y-3660.));
   color*=1.-.24*(1.-smoothstep(4.,14.,distBridge))*(1.-smoothstep(1015.,1130.,abs(q.x-3585.)));
-  vec3 oceanLight=waterFinish(color,ray,ref,dist,fleck);
+  vec3 oceanLight=waterFinish(color,ray,ref,dist,fleck,q);
   // Overcast skies desaturate foam, but light still passes through the
   // shallow shelf and the unbroken parts of a crest.
   vec3 pigment=color-vec3(dot(color,vec3(.24,.66,.1)));
@@ -456,7 +457,9 @@ export async function coast(scene,climate){
  const dome=new T.Mesh(new T.SphereGeometry(25000,40,25),shader(skyCode))
  dome.material.depthWrite=false;dome.renderOrder=-1;scene.add(dome)
  const relief=new Uint8Array(raw)
- const land=terrain(scene,uniforms,relief),animate=landmarks(scene,land)
+ const land=terrain(scene,uniforms,relief)
+ const updateHorizon=localHorizon(scene,dome,uniforms)
+ const animate=landmarks(scene,land)
  const boats=fishing(scene,uniforms),birds=flock(scene,true)
  const forest=coastWoodland(scene,uniforms,land,shore,shoreHeight)
  const water=seaMesh(uniforms,coastLine,ocean)
@@ -476,7 +479,7 @@ export async function coast(scene,climate){
  const mirror=new T.PerspectiveCamera()
  const render=(renderer,camera,t,moving,external=null,target=null,farWindow=false)=>{
   const x=t*47
-  lighting()
+  lighting();updateHorizon()
   camera.position.set(x,35,0)
   if(external&&!train){train=outsideTrain(scene,sky,climate.uniforms);shade()}
   train?.(camera,x,external)
@@ -487,9 +490,11 @@ export async function coast(scene,climate){
   else renderer.getDrawingBufferSize(uniforms.screen.value)
   if((camera.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)
   mirror.copy(camera)
-  mirror.position.y*=-1;mirror.rotation.x*=-1
+  mirror.position.y*=-1;mirror.rotation.x*=-1;mirror.rotation.z*=-1
+  uniforms.mirrored.value=1
   water.visible=false
   renderer.setRenderTarget(reflection);renderer.render(scene,mirror)
+  uniforms.mirrored.value=0
   water.visible=true
   renderer.setRenderTarget(target);renderer.render(scene,camera)
   if(target)renderer.setRenderTarget(null)

@@ -1,13 +1,14 @@
 import * as T from './three.module.min.js'
-import {elevation,profile} from './atlas.js?v=roam7'
+import {localHorizon} from './horizon.js?v=range8'
+import {elevation,profile} from './atlas.js?v=range8'
 import {randomStream} from './random.js'
 import {daylight} from './landscape-data.js'
-import {skyCode} from './sky.js?v=roam7'
-import {skyLighting,atmosphere,waterLight} from './climate.js?v=roam7'
-import {basicVertex} from './gorge-shaders.js?v=roam7'
-import {outsideTrain} from './train.js?v=roam7'
-import {habitat} from './groves.js?v=roam7'
-import {landSurface} from './biomes.js?v=roam7'
+import {skyCode} from './sky.js?v=range8'
+import {skyLighting,atmosphere,waterLight} from './climate.js?v=range8'
+import {basicVertex} from './gorge-shaders.js?v=range8'
+import {outsideTrain} from './train.js?v=range8'
+import {habitat} from './groves.js?v=range8'
+import {landSurface} from './biomes.js?v=range8'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
 // band exactly before doubling the interval. The railway is at d=0.
@@ -46,6 +47,8 @@ function ground(scene,material,height){
  }
 }
 
+const colors={forest:[.083,.194,.178],prairie:[.118,.288,.304],tianshan:[.102,.375,.414],
+ qinghai:[.028,.313,.543],badain:[.042,.373,.338]}
 const lake=waterLight+`
 uniform float clock;
 uniform sampler2D grain,mirror;
@@ -67,9 +70,15 @@ void main(){
  vec3 reflection=texture2D(mirror,clamp(uv+slope*vec2(.22,.86),.003,.997)).rgb;
  float fresnel=pow(clamp(1.+ray.y,0.,1.),4.);
  vec3 color=waterColor+vec3(.037,.079,.063)*wave(p*.019);
- color=mix(color,reflection,.24+.55*fresnel);
+ #ifdef QINGHAI
+  color+=vec3(.043,.359,.217)*(1.-smoothstep(95.,550.,abs(p.y)+87.*a));
+  color=mix(color,reflection,.085+.345*fresnel);
+  color=mix(color,skyTint,.47*smoothstep(720.,5750.,dist));
+ #else
+  color=mix(color,reflection,.24+.55*fresnel);
+ #endif
  color+=vec3(.073,.093,.11)*(.43*a+.32*b+.39*foam);
- gl_FragColor=vec4(wetSurface(waterFinish(color,ray,reflected,dist,foam),impacts,dist),1.);
+ gl_FragColor=vec4(wetSurface(waterFinish(color,ray,reflected,dist,foam,p),impacts,dist),1.);
 }`
 
 export async function landscape(scene,air,id){
@@ -82,7 +91,7 @@ export async function landscape(scene,air,id){
  const reflection=new T.WebGLRenderTarget(512,288)
  const uniforms={...air.uniforms,sky:{value:sky},grain:{value:grain},clock:{value:0},
   screen:{value:new T.Vector2()},mirror:{value:reflection.texture},
-  waterColor:{value:new T.Vector3(...(id==='forest'?[.083,.194,.178]:[.118,.288,.304]))}}
+  waterColor:{value:new T.Vector3(...colors[id])}}
  const shader=(fragmentShader,vertexShader=basicVertex)=>new T.ShaderMaterial({
   uniforms,vertexShader,fragmentShader,side:T.DoubleSide,defines:{[id.toUpperCase()]:1}
  })
@@ -91,6 +100,7 @@ export async function landscape(scene,air,id){
  const surface=shader(landSurface,`varying vec3 P,N;
  void main(){P=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`)
  const terrain=ground(scene,surface,height)
+ const updateHorizon=localHorizon(scene,skyDome,uniforms)
  const water=new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
  water.rotation.x=-Math.PI/2;water.position.x=4050;scene.add(water)
  const sun=new T.DirectionalLight(0xffedd0,2.13)
@@ -111,14 +121,16 @@ export async function landscape(scene,air,id){
   skyDome.position.copy(cam.position)
   uniforms.clock.value=t
   const reach=5.1/Math.max(air.uniforms.mist.value,.00042)
-  terrain(x,look,reach);animate(x,look,t);light()
+  terrain(x,look,reach);animate(x,look,t);light();updateHorizon()
   if((cam.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)
   if(target)uniforms.screen.value.set(target.width,target.height)
   else renderer.getDrawingBufferSize(uniforms.screen.value)
   mirror.copy(cam)
   mirror.position.y*=-1;mirror.rotation.x*=-1;mirror.rotation.z*=-1
+  uniforms.mirrored.value=1
   water.visible=false
   renderer.setRenderTarget(reflection);renderer.render(scene,mirror)
+  uniforms.mirrored.value=0
   water.visible=true
   renderer.setRenderTarget(target);renderer.render(scene,cam)
   if(target)renderer.setRenderTarget(null)

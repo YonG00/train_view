@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=rain4'
-import {climate} from './climate.js?v=roam7'
-import {gorge} from './gorge.js?v=roam7'
-import {halfView} from './lens.js?v=roam7'
+import {climate} from './climate.js?v=range8'
+import {gorge} from './gorge.js?v=range8'
+import {halfView} from './lens.js?v=range8'
 import {loadPortrait} from './travellers.js?v=rain4'
-import {coach} from './coach.js?v=roam7'
+import {coach} from './coach.js?v=range8'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -99,9 +99,9 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   try{
    render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=roam7')).coast(scene,air)
+    :id==='coast'?await (await import('./coast.js?v=range8')).coast(scene,air)
     :id==='east'?await gorge(scene,air)
-    :await (await import('./lands.js?v=roam7')).landscape(scene,air,id)
+    :await (await import('./lands.js?v=range8')).landscape(scene,air,id)
   }catch(error){
    release(scene,{})
    throw error

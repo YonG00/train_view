@@ -17,7 +17,8 @@ test('the nature mix follows all viewpoints smoothly and changes after seeking',
     assert.ok(Math.abs(gain-last[name])<.02)
    }
    if(id==='coast')assert.equal(mix.grove+mix.summer,0)
-   else assert.equal(mix.tide,0)
+   else if(!['qinghai','badain'].includes(id))assert.equal(mix.tide,0)
+   if(id==='badain')assert.equal(mix.grove+mix.stream+mix.summer,0)
    last=mix
   }
   for(const [at] of journey.points)distinct.add(JSON.stringify(natureMix(id,at+6)))

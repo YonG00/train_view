@@ -1,10 +1,11 @@
-import {skyUniforms} from './climate.js?v=roam7'
+import {sunriseRadius} from './horizon.js?v=range8'
+import {skyUniforms} from './climate.js?v=range8'
 
 // Spherical cloud coordinates are shared by the sky and its mirror image.
 export const skyCode=skyUniforms+`
  varying vec3 P;
  uniform sampler2D sky,grain;
- uniform float clock;
+ uniform float clock,mirrored;
  float noise(vec2 q){return texture2D(grain,q/256.,-.3).r;}
  float hash(vec2 p){
   vec3 a=fract(p.xyx*vec3(.1031,.11369,.13787));a+=dot(a,a.yzx+19.19);
@@ -49,15 +50,25 @@ export const skyCode=skyUniforms+`
   day=mix(day,rim,puff*.79);
   cover=max(cover,puff);
   day+=vec3(1.,.879,.667)*(.146*pow(a,5.)+.17*pow(a,52.));
-  vec3 top=mix(vec3(.204,.455,.72),vec3(.158,.161,.388),dusk);
-  vec3 band=mix(vec3(1.,.681,.581),vec3(.86,.314,.28),dusk);
-  vec3 afterglow=mix(band,top,smoothstep(.015,.55,h));
-  afterglow=mix(afterglow,skyTint,exp(-h*13.));
-  afterglow+=vec3(.41,.197,.041)*pow(a,6.)*exp(-h*3.);
-  vec3 cloudLight=mix(vec3(.308,.271,.401),vec3(1.,.655,.447),smoothstep(.49,.97,edge));
-  cloudLight+=vec3(.36,.185,.137)*pow(a,9.);
-  afterglow=mix(afterglow,cloudLight,cover*.84);
-  vec3 col=mix(day,afterglow,twilight);
+  vec3 col=day;
+  if(dusk>.0){
+   // Long grazing paths warm the low atmosphere. Keep the illuminated
+   // sector around the sun and carry the same light up the cloud bases.
+   float path=exp(-3.08*h);
+   float facing=pow(max(0.,a),3.);
+   float scatter=pow(a,12.)*exp(-1.5*h);
+   vec3 zenith=vec3(.292,.411,.565);
+   vec3 horizon=mix(vec3(.788,.695,.665),vec3(.98,.694,.487),facing);
+   vec3 air=mix(zenith,horizon,path);
+   air+=vec3(.102,.052,.045)*exp(-2.5*h)*(.23+.77*facing);
+   air+=vec3(.169,.122,.047)*scatter;
+   float light=smoothstep(.37,.91,.57*edge+.43*body+.12*high);
+   vec3 shade=mix(vec3(.396,.437,.534),vec3(.684,.556,.523),path);
+   vec3 lit=mix(vec3(.808,.715,.673),vec3(1.,.751,.515),facing);
+   vec3 cloudTone=mix(shade,lit,light*(.36+.59*path+.23*facing));
+   cloudTone+=vec3(.175,.096,.037)*scatter;
+   col=mix(air,cloudTone,cover*.83*smoothstep(.013,.14,h));
+  }
   if(night>.0){
    vec3 midnight=mix(vec3(.127,.224,.374),vec3(.012,.023,.079),sqrt(smoothstep(0.,.56,h)));
    midnight+=clouds*vec3(.083,.095,.121)*cover;
@@ -66,11 +77,13 @@ export const skyCode=skyUniforms+`
    col=midnight+sparkle*(1.-cover*.92)*smoothstep(.023,.175,h)*vec3(.84,.915,1.);
   }
   float d=length(ray-sunDir);
-  float r=mix(.016,.028,twilight)+.006*night;
-  float disc=1.-smoothstep(r-.0017,r+.0017,d);
-  vec3 tint=mix(vec3(1.,.769,.398),vec3(.55,.748,1.),night);
-  col+=tint*(1.-.51*cover)*(.59*exp(-d*18.)+.25*exp(-d*5.))*(1.-.42*night);
-  col=mix(min(col,vec3(1.)),mix(vec3(1.,.976,.817),vec3(.913,.953,1.),night),disc*(1.-.24*cover));
+  if(twilight<.5){
+   float r=.016+.006*night;
+   float disc=1.-smoothstep(r-.0017,r+.0017,d);
+   vec3 tint=mix(vec3(1.,.769,.398),vec3(.55,.748,1.),night);
+   col+=tint*(1.-.51*cover)*(.59*exp(-d*18.)+.25*exp(-d*5.))*(1.-.42*night);
+   col=mix(min(col,vec3(1.)),mix(vec3(1.,.976,.817),vec3(.913,.953,1.),night),disc*(1.-.24*cover));
+  }
   float dawn=twilight*(1.-dusk);
   if(dawn>.0){
    // Low-angle extinction reddens the disk and softens the sky around it.
@@ -94,12 +107,20 @@ export const skyCode=skyUniforms+`
   // In thick fog, merge the far ridge and the low sky into one air layer.
   float fogBank=smoothstep(.00015,.0039,mist);
   col=mix(skyTint,col,smoothstep(-.013+.094*fogBank,.061+.267*fogBank,h));
-  if(dawn>.0&&overcast<.75){
+  if(dusk>.0&&overcast<.75){
+   col+=vec3(.115,.106,.069)*exp(-18.*d);
+   if(mirrored<.5){
+    float aa=clamp(.6*fwidth(d),.00034,.002);
+    float disc=1.-smoothstep(${sunriseRadius}-aa,${sunriseRadius}+aa,d);
+    col=mix(col,vec3(1.,.953,.786),disc*(1.-.34*cover));
+   }
+  }
+  if(dawn>.0&&overcast<.75&&mirrored<.5){
    // Cut the disc at the physical horizon after the haze pass. Avoid bloom.
    // A shallow layer of humidity filters the bottom more strongly.
    vec3 offset=ray-sunDir;
    offset.y*=1.+.069*exp(-max(sunDir.y,0.)*37.);
-   float dist=length(offset),radius=.0145;
+   float dist=length(offset),radius=${sunriseRadius};
    float aa=clamp(.6*fwidth(dist),.00034,.002);
    float visible=1.-smoothstep(radius-aa,radius+aa,dist);
    float top=smoothstep(-radius,radius,offset.y);
@@ -113,6 +134,7 @@ export const skyCode=skyUniforms+`
    float haze=smoothstep(.46,.78,veil)*exp(-h*18.);
    col=mix(col,vec3(.722,.359,.342),.17*haze);
    col+=vec3(.095,.049,.011)*exp(-abs(dist-radius)*93.);
+   visible*=smoothstep(0.,aa,ray.y);
    col=mix(col,discColor,visible);
    col=mix(col,vec3(.972,.603,.416),(.09+.52*haze)*visible);
    col=mix(col,vec3(.766,.432,.378),.21*haze);

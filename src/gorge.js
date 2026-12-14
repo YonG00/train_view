@@ -1,13 +1,14 @@
-import {inland,valleySlope} from './inland.js?v=roam7'
+import {localHorizon} from './horizon.js?v=range8'
+import {inland,valleySlope} from './inland.js?v=range8'
 import * as T from './three.module.min.js'
 import {daylight,dataFile} from './landscape-data.js'
-import {skyCode} from './sky.js?v=roam7'
-import {atmosphere,lamps,skyLighting} from './climate.js?v=roam7'
-import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=roam7'
+import {skyCode} from './sky.js?v=range8'
+import {atmosphere,lamps,skyLighting} from './climate.js?v=range8'
+import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=range8'
 import {randomStream} from './random.js'
 import {woodlandData,woodland} from './forest.js?v=land5'
-import {outsideTrain} from './train.js?v=roam7'
-import {riverLife} from './river-life.js?v=roam7'
+import {outsideTrain} from './train.js?v=range8'
+import {riverLife} from './river-life.js?v=range8'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
  const file=folder+'/'+name+'.bin'
@@ -70,6 +71,7 @@ export async function gorge(scene,climate){
  dome.material.depthWrite=false;dome.renderOrder=-2;scene.add(dome)
  const rock=shader(landCode,groundVertex)
  land.mesh(scene,rock);horizon.mesh(scene,rock)
+ const updateHorizon=localHorizon(scene,dome,uniforms)
  const glass=new T.Mesh(new T.PlaneGeometry(24000,4800),shader(riverCode))
  glass.rotation.x=-Math.PI/2;glass.position.set(4000,0,-350)
  scene.add(glass)
@@ -89,7 +91,7 @@ export async function gorge(scene,climate){
     reflection.setSize(portrait?360:640,portrait?640:360)
    }
    const x=t*47
-   lighting()
+   lighting();updateHorizon()
    cam.position.set(x,east?35:43,0)
    if(outside&&!train){train=outsideTrain(scene,sky,climate.uniforms);shade()}
    train?.(cam,x,outside)
@@ -105,10 +107,12 @@ export async function gorge(scene,climate){
    mirrored.copy(cam)
    mirrored.position.y*=-1
    mirrored.rotation.x*=-1;mirrored.rotation.z*=-1
+   uniforms.mirrored.value=1
    glass.visible=false
    renderer.setRenderTarget(reflection)
    renderer.render(scene,mirrored)
    renderer.setRenderTarget(target)
+   uniforms.mirrored.value=0
    glass.visible=true
    renderer.render(scene,cam)
    if(target)renderer.setRenderTarget(null)

@@ -1,5 +1,5 @@
-import {nextLight} from './climate.js?v=roam7'
-import {journeys} from './stations.js?v=roam7'
+import {nextLight} from './climate.js?v=range8'
+import {journeys} from './stations.js?v=range8'
 
 const routes=Object.keys(journeys)
 const skies=['clear','cloud','rain','fog','storm']

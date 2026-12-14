@@ -1,3 +1,4 @@
+import {visibilityCode} from './horizon.js?v=range8'
 import {ripples} from './ripples.js'
 import * as T from './three.module.min.js'
 
@@ -14,7 +15,7 @@ const weatherValues={
 }
 const solar={
  // Horizontal bearing, height, night blend, warm light, evening blend.
- sunrise:[.355,-.009,0,1,0],day:[.55,.283,0,0,0],
+ sunrise:[.355,-.0165,0,1,0],day:[.55,.283,0,0,0],
  sunset:[.49,.056,0,1,1],night:[.32,.177,1,0,0]
 }
 // Linear depth ramp in the water shader uses independent shelf and offshore
@@ -28,7 +29,7 @@ const seaPalette={
 }
 export function climate(random=Math.random){
  const values={
-  cloudForm:new T.Vector4(),morning:1,sunDir:new T.Vector3(),skyTint:new T.Vector3(),overcast:0,mist:0,rain:0,
+  mirrored:0,cloudForm:new T.Vector4(),morning:1,sunDir:new T.Vector3(),skyTint:new T.Vector3(),overcast:0,mist:0,rain:0,
   night:0,twilight:0,dusk:0,shoal:new T.Vector3(),deep:new T.Vector3()
  }
  const uniforms=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
@@ -37,16 +38,17 @@ export function climate(random=Math.random){
   values.cloudForm.set(random()*6.283185,random()*179,random()*163,Math.floor(random()*4))
  }
  changeSky()
- let dawn=false,base=0
+ let dawn=false,base=0,bearingX=0
  const horizon=new T.Vector3()
  function tick(seconds){
   if(!dawn)return
   // First light at the horizon. Playback, pause and seeking share one clock.
   const sun=values.sunDir
-  sun.y=base+Math.min(173,Math.max(seconds,0))*.00029
+  sun.y=base+Math.min(173,Math.max(seconds,0))*.000316
   const gain=T.MathUtils.smoothstep(sun.y-base,0,.053)
   uniforms.morning.value=gain
   values.skyTint.copy(horizon).multiplyScalar(.59+.41*gain)
+  sun.x=bearingX*Math.sqrt(1-sun.y*sun.y)
   sun.z=-Math.sqrt(1-sun.x*sun.x-sun.y*sun.y)
  }
  function update(light,weather,coast){
@@ -57,15 +59,17 @@ export function climate(random=Math.random){
   dawn=light==='sunrise'
   uniforms.morning.value=dawn?0:1
   base=y
+  bearingX=x
   const [shallow,deep]=seaPalette[weather]||seaPalette.clear
   values.shoal.set(...shallow)
   values.deep.set(...deep)
   values.sunDir.set(x,y,-Math.sqrt(1-x*x-y*y))
   values.skyTint.set(.79,.853,.899)
-  if(w)values.skyTint.set(1,e?.607:.769,e?.42:.625)
+  if(w)values.skyTint.set(e?.885:1,e?.713:.769,e?.591:.625)
   if(cloud)values.skyTint.lerp(new T.Vector3(.78-.28*rain,.818-.261*rain,.84-.236*rain),cloud*(w?.65+.15*rain:1))
   if(n)values.skyTint.set(.09,.144,.226).multiplyScalar(1-.31*rain)
   horizon.copy(values.skyTint)
+  if(dawn)tick(0)
   for(const [k,v] of Object.entries({night:n,twilight:w,dusk:e,overcast:cloud,mist:fog,rain}))
    uniforms[k].value=v
  }
@@ -84,8 +88,8 @@ export const skyUniforms=`
 export const aerial=skyUniforms+`
  vec3 outdoor(vec3 pixel,float range){
   float lum=dot(pixel,vec3(.24,.66,.10));
-  vec3 evening=pixel*mix(vec3(.91,.763,.75),vec3(.88,.56,.48),dusk)
-              +vec3(.062,.029,.067)*(.4+lum);
+  vec3 evening=pixel*mix(vec3(.91,.763,.75),vec3(.902,.744,.644),dusk)
+              +vec3(.047,.032,.047)*(.4+lum);
   vec3 dawnColor=mix(pixel*vec3(.395,.437,.554)+vec3(.016,.018,.036),
       pixel*vec3(1.,.906,.815)+vec3(.064,.036,.019),morning);
   vec3 color=mix(pixel,mix(dawnColor,evening,dusk),twilight);
@@ -118,8 +122,8 @@ export function atmosphere(scene,uniforms,dome,water){
  }
 }
 
-export const waterLight=aerial+ripples+`
- vec3 waterFinish(vec3 base,vec3 ray,vec3 reflected,float dist,float wave){
+export const waterLight=aerial+ripples+visibilityCode+`
+ vec3 waterFinish(vec3 base,vec3 ray,vec3 reflected,float dist,float wave,vec2 point){
   float facingSun=max(0.,dot(reflected,sunDir));
   float horizon=max(0.,dot(ray,sunDir));
   float along=pow(max(0.,dot(normalize(ray.xz),normalize(sunDir.xz))),45.);
@@ -137,7 +141,13 @@ export const waterLight=aerial+ripples+`
   vec3 path=vec3(1.,.367,.14)*red*(.087+glitter)*sunTransmission;
   vec3 sunriseWater=mix(vec3(.19,.191,.257),vec3(.727,.407,.332),smoothstep(.57,1.,1.+ray.y));
   c=mix(c,sunriseWater*(.48+.52*morning),dawn*(1.-overcast)*(.25+.15*along));
-  path*=.085+.76*smoothstep(-.012,.024,sunDir.y)+.27*morning;
+  if(twilight>.0){
+   float lit=directLight(point);
+   path*=lit*(.08+.86*smoothstep(.0,.058,sunDir.y));
+   // Keep the sky reflected in shadow and remove the sharp glints.
+   beam*=lit*.67;
+   c=mix(c,c*vec3(1.03,.98,.963)+vec3(.022,.017,.012),dusk*(1.-overcast));
+  }
   c+=mix(glow*beam,path,dawn);
   return mix(c,skyTint,smoothstep(1600.,12900.,dist)*.93);
  }`
@@ -147,9 +157,8 @@ export const waterLight=aerial+ripples+`
 export function skyLighting(scene,uniforms){
  const direct=scene.children.filter(o=>o.isDirectionalLight).map(o=>[o,o.position.clone(),o.intensity])
  return ()=>{
-  const dawn=uniforms.twilight.value*(1-uniforms.dusk.value)
   for(const [lamp,initial,power] of direct){
-   lamp.position.copy(dawn?uniforms.sunDir.value:initial)
+   lamp.position.copy(uniforms.twilight.value?uniforms.sunDir.value:initial)
    lamp.intensity=power*(.15+.85*uniforms.morning.value)*(1-.6*uniforms.overcast.value)
   }
  }

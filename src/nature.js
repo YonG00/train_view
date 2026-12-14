@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {journeys} from './stations.js?v=roam7'
+import {journeys} from './stations.js?v=range8'
 
 // Loop periods exclude the 250 ms of continuation either side of the edit.
 // Slightly different speeds keep independent textures from repeating together.
@@ -22,6 +22,15 @@ const mixes={
  prairie:[
   [.79,0,.34,.04,.19],[.88,0,.07,.01,.27],
   [.66,0,.52,.01,.14],[.91,0,.04,0,.22]
+ ],
+ tianshan:[
+  [.77,0,.52,.04,0],[.71,0,.2,.34,0],[.91,0,.06,.05,0],[.8,0,.39,.01,0]
+ ],
+ qinghai:[
+  [.57,.29,0,.06,.12],[.51,.53,0,.12,.08],[.65,.48,0,.04,0],[.82,.21,0,.06,.17]
+ ],
+ badain:[
+  [.93,0,0,0,0],[.65,.15,0,0,0],[.84,0,0,0,0],[.59,.18,0,0,0],[.9,0,0,0,0]
  ],
  coast:[
   [.51,     .76,    0,      0,      0],   // rocky point

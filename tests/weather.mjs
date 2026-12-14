@@ -124,3 +124,63 @@ test('skies vary only on entry and sunrise exposure follows the clock in both di
  a.changeSky()
  assert.notDeepEqual(first,cloudForm.value)
 })
+
+test('the sunrise starts entirely below the sea and clears it gradually without bearing drift',async()=>{
+ const {sunriseRadius}=await import('../src/horizon.js')
+ const {uniforms,update,tick}=climate()
+ update('sunrise','clear',true)
+ const v=uniforms.sunDir.value,slope=v.x/v.z
+ assert.ok(v.y < -sunriseRadius)
+ for(let t=0;t<=172;t++){
+  tick(t)
+  assert.ok(Math.abs(v.x/v.z-slope)<1e-7)
+  if(t<90)assert.ok(v.y<sunriseRadius)
+  if(t>100)assert.ok(v.y>sunriseRadius)
+ }
+})
+
+test('each water sample sees the highest sunward obstruction, including a distant ridge beyond a saddle',async()=>{
+ const {skyline}=await import('../src/horizon.js')
+ const rows=[Array(40).fill(0),[0,0,6,0,0,0,16,0,28,0,0,0,0,78]]
+ for(let n=0;n<12;n++)rows.push(Array.from({length:151},(_,i)=>Math.max(0,33*Math.sin(i*.104+n)+17*Math.cos(i*.47-.5*n))))
+ for(const row of rows){
+  const angles=skyline(row,16)
+  row.forEach((_,i)=>{
+   let expected=0
+   for(let j=i;j<row.length;j++)if(row[j]>0)
+    expected=Math.max(expected,row[j]/Math.hypot((j-i)*16,row[j]))
+   assert.ok(Math.abs(angles[i]-expected)<1e-6)
+  })
+ }
+})
+
+test('the Nan’ao fishing harbour is in shade, even when a sliver of sun shows above the ridge',async()=>{
+ const {headlands}=await import('../src/headlands.js')
+ const {localHorizon,sunriseRadius}=await import('../src/horizon.js')
+ const {readFile}=await import('node:fs/promises')
+ const data=await readFile(new URL('../assets/coast/nanao.bin',import.meta.url))
+ const scene={children:[]}
+ headlands(data,(nx,ny,sample)=>{
+  const grid=Array.from({length:(nx+1)*(ny+1)},(_,k)=>sample(k%(nx+1)/nx,Math.floor(k/(nx+1))/ny))
+  const position={count:grid.length,getX:i=>grid[i][0],getY:i=>grid[i][1],getZ:i=>grid[i][2]}
+  scene.children.push({isMesh:true,geometry:{attributes:{position}}})
+ })
+ const air=climate(),u=air.uniforms
+ const refresh=localHorizon(scene,null,u)
+ air.update('sunrise','clear',true)
+ const image=u.ridge.value.image
+ const sample=(t,d)=>{
+  air.tick(t);refresh()
+  const x=Math.round((t*47+4096)/8),z=Math.round((d+512)/16)
+  return image.data[z*image.width+x]/1020
+ }
+ assert.ok(sample(116,227)>u.sunDir.value.y+sunriseRadius)
+ for(const t of [94,104,120])assert.ok(sample(t,224)>u.sunDir.value.y)
+ assert.equal(sample(149,250),0)
+ const first=u.ridge.value.version
+ sample(0,50)
+ assert.equal(first,u.ridge.value.version)
+ air.update('sunset','clear',true);refresh()
+ assert.equal(first+1,u.ridge.value.version)
+ u.ridge.value.dispose()
+})

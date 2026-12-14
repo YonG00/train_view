@@ -84,7 +84,7 @@ function standMaterial(uniforms){
      col=mix(col,vec3(dot(col,vec3(.26,.6,.14))),.09);
      col+=vec3(.019,.034,.05);
      float dist=length(cameraPosition-P);
-     col=mix(col,vec3(.55,.672,.761),1.-exp(-dist*.00052));
+     col=mix(col,vec3(.55,.672,.761),1.-exp(-dist*.00033));
      gl_FragColor=vec4(col,smoothstep(.24,.71,pixel.a));
     }`
  })
@@ -101,8 +101,9 @@ function groves(scene,height,id,uniforms,stamp){
    const x=300*k+i+random()*step,d=side*(j+random()*step)
    const y=height(x,d)
    if(y<1.28)continue
+   if(!forest&&(y>165||y<3||j<78||random()>.43))continue
    const patch=Math.sin(.019*x+.028*d)+.77*Math.cos(.031*x-.013*d)+.32*Math.sin(d*.13+x*.084)
-   const opening=forest&&zone===0?.52+.48*Math.cos(.0041*x):0
+   const opening=forest?(zone===0?.52+.48*Math.cos(.0041*x):0):.27+.22*Math.cos(.0052*x+.008*d)
    const clearing=opening*(.82+.17*Math.sin(x*.033+d*.05))
    if(random()>(forest?.84:.55)+.25*patch-clearing)continue
    const birch=forest&&random()<.37+patch*.24
@@ -203,16 +204,17 @@ export function habitat(scene,height,id,uniforms){
     if(w>0)data[j*4096+i]=Math.max(data[j*4096+i],strength*Math.min(1,w*1.7))
    }
  }
- const update=id==='forest'?groves(scene,height,id,uniforms,stamp):pastures(scene,height,stamp)
+ const update=['forest','tianshan'].includes(id)?groves(scene,height,id,uniforms,stamp)
+  :id==='prairie'?pastures(scene,height,stamp):()=>{}
  const tufts=groundCover(scene,height,id,uniforms)
- const birds=flock(scene)
- return (x,look,t)=>{update(x,look);tufts(x,look);birds(t)}
+ const birds=id==='badain'?null:flock(scene,id==='qinghai')
+ return (x,look,t)=>{update(x,look);tufts(x,look);birds?.(t)}
 }
 
 // Tufts close to the embankment and rushes beside slow water. One instanced
 // draw per stretch, with a common wind phase in world space.
 function groundCover(scene,height,id,uniforms){
- const forest=id==='forest',rng=randomStream(457)
+ const forest=id==='forest',bloom=id==='qinghai',dunes=id==='badain',rng=randomStream(457)
  const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock:uniforms.clock},
   vertexShader:`
    attribute vec4 root;
@@ -240,17 +242,18 @@ function groundCover(scene,height,id,uniforms){
  const list=[]
  for(let i=-2;i<43;i++)for(const side of [-1,1]){
   const roots=[],colors=[]
-  for(let j=0;j<(forest?1100:2850);j++){
+  for(let j=0;j<(dunes?800:forest?1100:2850);j++){
    const x=200*(i+rng()),d=side*(4+390*rng()**2)
    const y=height(x,d)
-   if(y<.02||y>7||Math.abs(d)<7&&Math.abs(x%32)<3)continue
+   if(y<.02||y>7||dunes&&y>2.3||Math.abs(d)<7&&Math.abs(x%32)<3)continue
    const bank=y<1.48,seed=rng()
    const patch=.56+.28*Math.sin(x*.19+d*.24)+.18*Math.sin(x*.33-d*.077)
    if(!bank&&seed>patch)continue
    const h=(bank?1.31:.31+.48*seed)*(.64+patch*.67)
    roots.push(x,y,-d,h)
    const k=.65+.54*rng()
-   colors.push(k*((forest?.36:.32)+.24*patch),k*(forest?.32:.47),k*.153)
+   if(bloom&&y>2)colors.push(.82+.22*seed,.62+.27*seed,.053)
+   else colors.push(k*((forest?.36:.32)+.24*patch),k*(forest?.32:.47),k*.153)
   }
   if(!roots.length)continue
   const g=new T.InstancedBufferGeometry()

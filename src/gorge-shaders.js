@@ -1,4 +1,4 @@
-import {waterLight} from './climate.js?v=roam7'
+import {waterLight} from './climate.js?v=range8'
 // The outdoor pass works in display-referred RGB, including the reflection target.
 // P is the fragment position in the valley. Y=0 is the water plane.
 export const groundVertex=`
@@ -268,5 +268,5 @@ void main(){
    foam+=.34*(1.-smoothstep(.45,1.91,width))*smoothstep(10.,17.,tail);
    c=mix(c,vec3(.90,.94,.87),clamp(foam*(.68+fine)*smoothstep(0.,3.,tail)*(1.-smoothstep(4.,68.,tail)),0.,1.));
  }
- gl_FragColor=vec4(wetSurface(waterFinish(air(c,ray,range),ray,reflect(ray,normal),range,fine),impacts,range),1.);
+ gl_FragColor=vec4(wetSurface(waterFinish(air(c,ray,range),ray,reflect(ray,normal),range,fine,p),impacts,range),1.);
 }`
