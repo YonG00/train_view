@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ruralEdges} from './countryside.js?v=bay2'
-import {towns} from './town.js'
+import {ruralEdges} from './countryside.js?v=sea3'
+import {towns} from './town.js?v=sea3'
 import {crossing} from './crossing.js'
 import {vegetation} from './grove.js'
 import {randomStream} from './random.js'
@@ -143,7 +143,7 @@ function stoneBridge(scene,box){
  }
 }
 
-export function riverLife(scene,height,uniforms,east){
+export function riverLife(scene,height,uniforms,east,windows){
  const woods=vegetation(scene,height,uniforms,east)
  scene.fog=new T.FogExp2(0xa6b7bd,.00082)
  const sky=new T.HemisphereLight(0xf4f5ff,0xe0bd94,1.64)
@@ -151,7 +151,7 @@ export function riverLife(scene,height,uniforms,east){
  sun.position.set(.77,.28,-.58)
  scene.add(sky,sun)
  const {box,finish}=blocks(scene)
- if(east)towns(height,box,woods.stamp)
+ if(east)towns(height,box,woods.stamp,windows)
  else hamlets(height,box,woods.stamp)
  stoneBridge(scene,box)
  const ferry=launch(scene,uniforms)

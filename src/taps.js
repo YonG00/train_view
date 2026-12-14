@@ -1,5 +1,4 @@
-// Count completed, nearby taps. Apply 2× immediately on tap two and promote
-// to 4× on tap three. Both decisions use the snapshot before the first tap.
+// Finish each pair immediately so the next two taps restore the old view.
 export function tapSequence(read,onZoom){
  let finger=null,series=null
  function cancel(){finger=series=null}
@@ -15,12 +14,12 @@ export function tapSequence(read,onZoom){
   finger=null
   const now=e.timeStamp
   if(!series||now-series.time>315||Math.hypot(x-series.x,y-series.y)>34){
-   series={time:now,x,y,initial:read(),count:1}
+   series={time:now,x,y,initial:read()}
    return
   }
-  series.count++;series.time=now
-  onZoom(series.initial,series.count===2?2:4,series.x,series.y)
-  if(series.count===3)series=null
+  const pair=series
+  series=null
+  onZoom(pair.initial,4,pair.x,pair.y)
  }
  return {down,moved,up,cancel}
 }

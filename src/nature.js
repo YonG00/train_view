@@ -24,7 +24,7 @@ const mixes={
  ]
 }
 const names=['wind',...Object.keys(tracks)]
-export function natureMix(route,time){
+export function natureMix(route,time,weather='clear'){
  const id=route==='coast'?'coast':'east'
  const {points}=journeys[id],rows=mixes[id]
  let i=0
@@ -34,6 +34,10 @@ export function natureMix(route,time){
  const w=f*f*(3-2*f)
  const mix={}
  names.forEach((key,n)=>{mix[key]=rows[i][n]+w*(rows[next][n]-rows[i][n])})
+ const power=weather==='storm'?1:weather==='rain'?.48:0
+ mix.rain=.86*power
+ mix.summer*=1-power
+ mix.grove*=1-.7*power
  return mix
 }
 
@@ -57,16 +61,37 @@ function breeze(ctx){
  return b
 }
 
+// A soft, broad patter with sparse nearby drops. Use a different period
+// from the wind and tide. No sound file or decoding is needed.
+function rainfall(ctx){
+ const random=randomStream(4718),rate=ctx.sampleRate
+ const b=ctx.createBuffer(2,rate*7,rate)
+ for(let c=0;c<2;c++){
+  const data=b.getChannelData(c)
+  let air=0,low=0,tap=0
+  const decay=Math.exp(-130/rate)
+  for(let i=0;i<data.length;i++){
+   const white=random()*2-1
+   air+=.49*(white-air)
+   low+=.043*(air-low)
+   tap*=decay
+   if(random()<46/rate)tap+=.24*random()**2
+   data[i]=((air-low)*(.145+tap)+.19*low)*Math.min(1,i/280,(data.length-i)/280)
+  }
+ }
+ return b
+}
+
 export function natureBed(ctx,output,decode){
  const channels={},pending=new Set()
- let mix,activeRoute,last=-Infinity
+ let mix,activeRoute,last=-Infinity,weather='clear'
  function start(key,buffer){
   const level=channels[key]=ctx.createGain()
   level.gain.value=0
   level.connect(output)
   const src=ctx.createBufferSource()
   src.buffer=buffer;src.loop=true
-  if(key!=='wind'){
+  if(key in tracks){
    const [period,speed]=tracks[key]
    src.playbackRate.value=speed
    src.loopStart=.25;src.loopEnd=.25+period
@@ -81,13 +106,15 @@ export function natureBed(ctx,output,decode){
   if(!force&&route===activeRoute&&Math.abs(t-last)<.1)return
   const jumped=route!==activeRoute||Math.abs(t-last)>1
   activeRoute=route;last=t
-  mix=natureMix(route,t)
+  mix=natureMix(route,t,weather)
   mix.wind*=1+.069*Math.sin(t*.56)+.097*Math.sin(t*.213-.9)
   for(const [key,level] of Object.entries(channels)){
    level.gain.setTargetAtTime(mix[key],ctx.currentTime,jumped?.22:.42)
   }
  }
- function select(route,t){
+ function select(route,t,condition='clear'){
+  weather=condition
+  if(!channels.rain&&(weather==='rain'||weather==='storm'))start('rain',rainfall(ctx))
   const id=route==='coast'?'coast':'east'
   move(id,t,true)
   // Load only sounds used along this journey. Reuse buffers on return.

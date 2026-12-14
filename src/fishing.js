@@ -1,3 +1,4 @@
+import {swellCode,seaLevel} from './swell.js'
 import * as T from './three.module.min.js'
 
 // One mesh per trawler, including the rigging. The hull sections are
@@ -63,12 +64,14 @@ function trawler(paint,roof,long){
 function wash(uniforms){
  // Disturbance is attached to the boat but its crest pattern moves aft.
  const mat=new T.ShaderMaterial({
-  uniforms:{clock:uniforms.clock,grain:uniforms.grain},transparent:true,depthWrite:false,
-  vertexShader:`
+  uniforms:{clock:uniforms.clock,rain:uniforms.rain,grain:uniforms.grain},transparent:true,depthWrite:false,
+  vertexShader:swellCode+`
    varying vec2 boat;
    void main(){
     boat=vec2(position.x-24.,position.y);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(boat.x,.048,-boat.y,1.);
+    vec4 p=modelMatrix*vec4(boat.x,0.,-boat.y,1.);
+    p.y=swellAt(p.xz).z+.082;
+    gl_Position=projectionMatrix*viewMatrix*p;
    }`,
   fragmentShader:`
    uniform sampler2D grain;uniform float clock;
@@ -86,7 +89,7 @@ function wash(uniforms){
       max(contact*.66,white*(.31+.62*n)));
    }`
  })
- const g=new T.PlaneGeometry(76,40)
+ const g=new T.PlaneGeometry(76,40,38,20)
  g.boundingSphere=new T.Sphere(new T.Vector3(-24,0,0),44)
  return {g,mat}
 }
@@ -118,7 +121,8 @@ export function fishing(scene,uniforms){
    if(!group.visible)return
    const travel=speed*18*Math.tanh(dt/18)
    group.position.set(x+travel*Math.cos(heading),0,-d-travel*Math.sin(heading))
-   vessel.position.y=.135*Math.sin(t*1.85+i)
+   const {x:a,z:b}=group.position
+   vessel.position.y=seaLevel(a,b,t,uniforms.rain.value)/scale
    vessel.rotation.z=.025*Math.sin(t*1.42+i)
    vessel.rotation.x=.049*Math.sin(t*1.72+i)
   }

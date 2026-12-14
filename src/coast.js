@@ -1,11 +1,14 @@
 import * as T from './three.module.min.js'
-import {flock} from './countryside.js?v=bay2'
-import {fishing} from './fishing.js'
+import {flock} from './countryside.js?v=sea3'
+import {fishing} from './fishing.js?v=sea3'
 import {daylight,dataFile} from './landscape-data.js'
-import {coastWoodland,woodlandData} from './forest.js?v=bay2'
-import {skyCode,basicVertex} from './gorge-shaders.js?v=bay2'
+import {coastWoodland,woodlandData} from './forest.js?v=sea3'
+import {seaMesh} from './swell.js'
+import {skyCode} from './sky.js'
+import {atmosphere,lamps,waterLight} from './climate.js'
+import {basicVertex} from './gorge-shaders.js?v=sea3'
 import {randomStream} from './random.js'
-import {outsideTrain} from './train.js'
+import {outsideTrain} from './train.js?v=sea3'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
 // The beach profile is shared by the ground mesh and the moving surf.
@@ -19,8 +22,8 @@ const shore=x=>67+29*Math.sin(x*.006)+14*Math.sin(x*.017)+12*Math.cos(x*.031)-27
  -152*smooth(2420,3130,x)*(1-smooth(4180,4780,x))
  +82*smooth(6260,6770,x)*(1-smooth(6880,7450,x))
 
-const ocean=coastLine+`
- varying vec3 P;
+const ocean=waterLight+coastLine+`
+ varying vec3 P,swellData;
  uniform float clock;
  uniform sampler2D grain,mirror;
  uniform vec2 screen;
@@ -49,7 +52,9 @@ const ocean=coastLine+`
   float gust=clamp(.86+.48*wind,.51,1.14);
   vec2 slope=vec2(.128*crossSea+.076*chop-.043*wave,
                   .146*wave+.072*swell+.092*chop+.056*crossSea);
-  slope=gust*(slope+fleck*vec2(.057,.085));
+  slope=gust*(slope+fleck*vec2(.057,.085))*(.84+.63*rain)-swellData.xy;
+  float foamTop=swellData.z+.34*chop+.16*crossSea;
+  slope+=.024*vec2(wave,swell)*sin(.182*q.y+.116*q.x+t*.77);
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   vec3 ref=reflect(ray,n);
   vec2 uv=gl_FragCoord.xy/screen;uv.y=1.-uv.y;
@@ -62,6 +67,8 @@ const ocean=coastLine+`
   vec3 blue=mix(vec3(.071,.329,.425),vec3(.056,.234,.364),smoothstep(240.,1200.,dist));
   vec3 color=mix(shallows,blue,smoothstep(44.,386.,depth+139.*shelf));
   color+=vec3(.029,.077,.075)*(shelf+.35*swell);
+  color+=vec3(.013,.057,.068)*(swellData.z+wave*.5);
+  color*=1.-.21*smoothstep(.026,.149,swellData.y);
   float fres=pow(clamp(1.+dot(n,ray),0.,1.),4.);
   color=mix(color,reflection,.094+.344*fres);
   color+=vec3(.078,.114,.126)*(wave*.52+chop*.42+crossSea*.42+fleck*.49)*gust;
@@ -70,8 +77,8 @@ const ocean=coastLine+`
   // after each crest. The local shoreline normal sets their actual spacing.
   float dx=(shore(q.x+1.)-shore(q.x-1.))*.5;
   float beach=depth*inversesqrt(1.+dx*dx);
-  float advance=beach+1.67*t+3.8*swell+.87*wave+2.1*wind+chop;
-  float phase=fract(advance/14.5+.118*sin(q.x*.077+swell));
+  float advance=depth+5.17*t+2.*swell+.84*wave+1.2*wind+chop;
+  float phase=fract(advance/17.75+.11*sin(q.x*.109+t*.31)+.065*sin(q.x*.057)+.42);
   float crest=smoothstep(.38,.68,phase)*(1.-smoothstep(.71,.97,phase));
   float air=1.21*chop+.9*fleck+.66*crossSea+.62*wave+.23*wind;
   float foam=smoothstep(.28,.98,crest+.77*air)*(1.-smoothstep(0.,36.+14.*wind,abs(beach)));
@@ -80,17 +87,15 @@ const ocean=coastLine+`
   float wash=1.-smoothstep(.02,.186,abs(reef-1.+swell*.17));
   color*=1.-.36*wash;
   foam+=wash*smoothstep(-.32,.57,air+.17*sin(t*1.33+q.x*.33));
-  foam+=.53*smoothstep(.7,1.14,air+swell*.45);
+  foam+=.46*smoothstep(.71,1.14,air+swell*.45);
+  foam+=smoothstep(.41,.94,foamTop)*smoothstep(-.12,.69,air+.32)*(.53+.31*rain);
+  foam+=smoothstep(.14,.46,foamTop)*(1.-smoothstep(2.,38.,abs(depth)))*(.7+.44*air);
   color=mix(color,vec3(.951,.992,.982),clamp(foam,0.,.91));
   // The shadow follows the curved, rising road deck.
   float y=21.+19.*exp(-pow(abs(q.x-3610.)*.00291,2.));
   float distBridge=abs(-q.y+.99*y-356.-.00024*(q.x+.76*y-3660.)*(q.x+.76*y-3660.));
   color*=1.-.24*(1.-smoothstep(4.,14.,distBridge))*(1.-smoothstep(1015.,1130.,abs(q.x-3585.)));
-  float b=max(0.,dot(ref,normalize(vec3(.55,.248,-.797))));
-  float sparkle=smoothstep(.02,.21,-ray.y);
-  color+=vec3(1.,.86,.62)*(.092*pow(b,49.)+sparkle*(1.97*pow(b,2090.)+.21*pow(b,207.)));
-  color=mix(color,vec3(.77,.866,.925),1.-exp(-dist*.00031));
-  gl_FragColor=vec4(color,1.);
+  gl_FragColor=vec4(waterFinish(color,ray,ref,dist,fleck),1.);
  }`
 
 const stone=`
@@ -99,7 +104,7 @@ const stone=`
  varying float beach,light;
  float n(vec2 q){return texture2D(grain,q/256.,-.52).r-.5;}
  void main(){
-  if(pos.y<-.015)discard;
+  if(pos.y<-.015&&cameraPosition.y<0.)discard;
   vec3 N=normalize(norm);
   vec2 u=vec2(pos.x+.37*pos.z,pos.z*.77+pos.y);
   vec2 v=vec2(pos.x-.25*pos.z+.38*pos.y,.47*pos.z+pos.y*1.4-pos.x*.86);
@@ -174,7 +179,7 @@ function terrain(scene,uniforms,relief){
   let count=0
   for(let i=0;i<index.length;i+=3){
    const a=index[i],b=index[i+1],c=index[i+2]
-   if(p.getY(a)<0&&p.getY(b)<0&&p.getY(c)<0)continue
+   if(p.getY(a)<-1&&p.getY(b)<-1&&p.getY(c)<-1)continue
    index[count++]=a;index[count++]=b;index[count++]=c
   }
   if(!count){g.dispose();return}
@@ -191,7 +196,12 @@ function terrain(scene,uniforms,relief){
  // Compressed south-facing relief of Nan'ao. Keep a single connected DEM
  // and bake terrain shadows in the same coordinates as this mesh.
  const sample=(i,j)=>2*(j*768+i)
- const elevation=(i,j)=>relief[sample(i,j)]*1.17-1.1
+ // Retain only the wind-farm headland. Taper the island into open sea.
+ const elevation=(i,j)=>{
+  const x=1880+(i-216)*16.4
+  const shore=smooth(1060,1590,x)*(1-smooth(2290,2790,x))
+  return shore*relief[sample(i,j)]*.68-3.
+ }
  for(let start=0;start<767;start+=96){
   const width=Math.min(96,767-start)
   grid(width,336,(u,v)=>{
@@ -242,15 +252,10 @@ function terrain(scene,uniforms,relief){
   return height
  }
  const cape=island(238,215,85,105,13)
- island(1120,725,283,147,58,2)
- island(2130,677,362,166,52,1)
- island(4650,442,404,207,78,5)
- island(5870,602,352,164,65,3.7)
- island(6800,242,223,143,39,4)
- island(7920,556,265,175,88,6)
- island(375,749,117,89,28,3)
- island(7260,838,125,74,27,2)
- island(-760,1580,504,297,97,1)
+ // Low abutments where the road bridge meets the water.
+ island(2440,710,166,92,16,1)
+ island(4740,623,184,94,19,5)
+ island(5880,677,213,106,26,3.7)
  return {cape,crest,islets,highland}
 }
 
@@ -352,7 +357,7 @@ function landmarks(scene,heights){
  }
  const rotors=[]
  for(let i=0;i<9;i++){
-  const [x,d,y]=heights.crest(1120+i*176)
+  const [x,d,y]=heights.crest(1340+i*143)
   const c=0xc9c9c1
   place(tower,c,x,y+31.5,d,2.48,75,2.48)
   place(box,c,x,y+69,d,4.3,4,8.9)
@@ -438,7 +443,7 @@ function landmarks(scene,heights){
  }
 }
 
-export async function coast(scene){
+export async function coast(scene,climate){
  const [sky,canopy,raw]=await Promise.all([daylight(),woodlandData(),dataFile('coast/nanao.bin',768*337*2)])
  const rand=randomStream(1809)
  const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>rand()*256),256,256,T.RedFormat)
@@ -446,16 +451,21 @@ export async function coast(scene){
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
  const reflection=new T.WebGLRenderTarget(512,288)
- const uniforms={canopy:{value:canopy},sky:{value:sky},grain:{value:grain},mirror:{value:reflection.texture},screen:{value:new T.Vector2()},clock:{value:0}}
+ const uniforms={...climate.uniforms,canopy:{value:canopy},sky:{value:sky},grain:{value:grain},mirror:{value:reflection.texture},screen:{value:new T.Vector2()},clock:{value:0}}
  const shader=code=>new T.ShaderMaterial({uniforms,vertexShader:basicVertex,fragmentShader:code,side:T.DoubleSide,defines:{EAST:1}})
- const dome=new T.Mesh(new T.SphereGeometry(25000,40,25),shader(skyCode.replace('.767,.276,-.579','.55,.248,-.797')))
+ const dome=new T.Mesh(new T.SphereGeometry(25000,40,25),shader(skyCode))
  dome.material.depthWrite=false;dome.renderOrder=-1;scene.add(dome)
  const land=terrain(scene,uniforms,new Uint8Array(raw)),animate=landmarks(scene,land)
  const boats=fishing(scene,uniforms),birds=flock(scene,true)
  const forest=coastWoodland(scene,uniforms,land,shore,shoreHeight)
- const water=new T.Mesh(new T.PlaneGeometry(48000,31000),shader(ocean))
- water.rotation.x=-Math.PI/2
- water.position.set(4000,0,-11500);scene.add(water)
+ const water=seaMesh(uniforms,coastLine,ocean)
+ scene.add(water)
+ const points=[[238,land.cape(238,214)+35,-210,3.15]]
+ for(let x=2460;x<4710;x+=45)
+  points.push([x,30+19*Math.exp(-((x-3630)**2)/118000),-350-.00024*(x-3660)**2,1.33])
+ lamps(scene,climate.uniforms,points)
+ const shade=atmosphere(scene,climate.uniforms,dome,water)
+ shade()
  scene.fog=new T.FogExp2(0xc5dbe6,.00058)
  const sun=new T.DirectionalLight(0xffefd6,2.12);sun.position.set(5,7,-4)
  scene.add(sun,new T.HemisphereLight(0xf6fcff,0xb0c3d9,1.76))
@@ -464,7 +474,7 @@ export async function coast(scene){
  return (renderer,camera,t,moving,external=null,target=null)=>{
   const x=t*47
   camera.position.set(x,35,0)
-  if(external&&!train)train=outsideTrain(scene,sky)
+  if(external&&!train){train=outsideTrain(scene,sky,climate.uniforms);shade()}
   train?.(camera,x,external)
   dome.position.copy(camera.position)
   uniforms.clock.value=t

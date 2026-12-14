@@ -1,6 +1,7 @@
-import {travelSound} from './soundscape.js?v=audio1'
-import {lookAround} from './lens.js?v=bay2'
-import {createRide} from './ride.js?v=bay2'
+import {travelSound} from './soundscape.js?v=sea3'
+import {times,skies} from './climate.js'
+import {lookAround} from './lens.js?v=sea3'
+import {createRide} from './ride.js?v=sea3'
 import {endTime,journeyMenu} from './stations.js?v=coast1'
 import {announcer,reminderBetween} from './announcer.js?v=coast1'
 
@@ -11,6 +12,12 @@ const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
 const reminder=$('#reminders input'),speech=announcer()
 const mark=reminder?journeyMenu($('#journeys')):null
 const params=new URLSearchParams(location.search)
+const settings={light:times,weather:skies}
+const environment={light:'day',weather:'clear'}
+for(const key of Object.keys(settings)){
+ const query=params.get(key)
+ if($('#conditions')&&Object.hasOwn(settings[key],query))environment[key]=query
+}
 let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
 let running=false,sound,blocked=false,last=performance.now(),dirty=true
 let timer,checkAudio,elapsed=0
@@ -79,7 +86,9 @@ function soundLabel(){
  soundButton.dataset.mode=blocked?'mute':mode
  if(!menu)return
  for(const b of menu.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
- $('#natureDetail').textContent=selected==='coast'?'海风 · 潮声':'流水 · 林风 · 虫鸣'
+ const wet=['rain','storm'].includes(environment.weather)
+ $('#natureDetail').textContent=selected==='coast'?(wet?'海风 · 潮声 · 雨声':'海风 · 潮声')
+   :(wet?'流水 · 林风 · 雨声':'流水 · 林风 · 虫鸣')
  reminder.disabled=mode!=='train'
  $('#reminderNote').hidden=!reminder.disabled
 }
@@ -101,7 +110,7 @@ function audio(chime=null){
     soundLabel()
    })
   }
-  sound?.select(audible?mode:'mute',selected,time)?.catch(fail)
+  sound?.select(audible?mode:'mute',selected,time,environment.weather)?.catch(fail)
   if(audible)checkAudio=setTimeout(fail,1400)
   else blocked=false
   if(audible&&mode==='train'&&chime)sound.chime(chime).catch(fail)
@@ -187,6 +196,36 @@ const ride=await createRide(el,selected).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
 })
+function applyEnvironment(){
+ ride.environment(environment.light,environment.weather)
+ for(const key of Object.keys(settings)){
+  const group=$('#'+key)
+  if(!group)continue
+  for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.value===environment[key]))
+ }
+ dirty=true
+}
+for(const [key,options] of Object.entries(settings)){
+ const group=$('#'+key)
+ if(!group)continue
+ for(const [value,title] of Object.entries(options)){
+  const b=document.createElement('button')
+  b.textContent=title
+  b.dataset.value=value
+  b.onclick=()=>{
+   if(environment[key]===value)return
+   environment[key]=value
+   applyEnvironment()
+   const url=new URL(location.href)
+   url.searchParams.set(key,value)
+   history.replaceState(null,'',url)
+   if(key==='weather')audio()
+   el.animate([{opacity:.76},{opacity:1}],{duration:360,easing:'ease-out'})
+  }
+  group.append(b)
+ }
+}
+applyEnvironment()
 ride.resize(innerWidth,innerHeight)
 window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=true})
 const lens=lookAround(el,params,wake,play)
@@ -205,6 +244,7 @@ if(route){
     try{
      await ride.select(next)
      selected=next
+     lens.changeRoute(selected)
      mark(selected)
      if(time>=endTime)elapsed=0
      const url=new URL(location.href)

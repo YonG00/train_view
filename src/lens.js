@@ -1,4 +1,4 @@
-import {tapSequence} from './taps.js'
+import {tapSequence} from './taps.js?v=sea3'
 import {exteriorFrame} from './framing.js'
 // Lens and head angles share a vertical field of view with both Three.js cameras.
 export function halfView(aspect){
@@ -11,12 +11,16 @@ const neutral=()=>innerWidth<innerHeight?.994:.754
 
 export function lookAround(el,params,wake,play){
  const badge=document.querySelector('#zoom')
- let yaw=0,pitch=0,zoom=clampZoom(Number(params.get('zoom'))||1)
+ let coastal=params.get('scene')==='coast'
+ // In portrait the seat's forward glance would crop the open sea and sun.
+ const seatAngle=()=>coastal&&innerWidth<innerHeight?.405:0
+ let seat=seatAngle()
+ let yaw=seat,pitch=0,zoom=clampZoom(Number(params.get('zoom'))||1)
  if(params.get('view')==='side'){yaw=side();pitch=.097}
  if(params.get('view')==='village'){yaw=neutral()-.257;pitch=.085}
  if(params.get('view')==='floor'){yaw=-.64;pitch=-1.055}
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}
- if(params.get('view')==='front'){yaw=neutral()-1.89;pitch=.196}
+ if(params.get('view')==='front'){yaw=neutral()-1.818;pitch=.243}
  const aisle=document.querySelector('#aisle')
  // Show the aisle, the reader and the window beyond, even in a narrow crop.
  const across=()=>neutral()-(innerWidth<innerHeight?2.983:2.466)
@@ -25,7 +29,7 @@ export function lookAround(el,params,wake,play){
  const eye={yaw,pitch,zoom}
  const circle=Math.PI*2
  const nearest=a=>a+circle*Math.round((eye.yaw-a)/circle)
- const home=()=>{yaw=nearest(0);pitch=0;zoom=1;forget();indicate();wake()}
+ const home=()=>{yaw=nearest(seat);pitch=0;zoom=1;forget();indicate();wake()}
  const train=document.querySelector('#train')
  let outside=Boolean(train&&params.get('view')==='train')
  const defaultOrbit=()=>({angle:1.45,lift:.073,zoom:1,offset:{x:0,y:0}})
@@ -40,13 +44,20 @@ export function lookAround(el,params,wake,play){
  let previous=null,lastTouch=-Infinity
  // Preserve the physical sightline across portrait / landscape rotation.
  // Reset the baseline only for the untouched seat framing.
+ const atSeat=()=>Math.abs(Math.sin((yaw-seat)*.5))<.001&&pitch===0&&zoom===1
+ function changeRoute(id){
+  const reset=atSeat()
+  coastal=id==='coast'
+  seat=seatAngle()
+  if(reset)yaw=eye.yaw=nearest(seat)
+ }
  let baseline=neutral(),savedAisle=across()
  window.addEventListener('resize',()=>{
   const delta=neutral()-baseline
   if(!delta)return
   const preset=Math.abs(Math.sin((yaw-savedAisle)*.5))<.001&&zoom===1
-  const homeView=Math.abs(Math.sin(yaw*.5))<.001&&zoom===1&&pitch===0
-  const shift=preset?across()-savedAisle:homeView?0:delta
+  const shift=preset?across()-savedAisle:atSeat()?seatAngle()-seat:delta
+  seat=seatAngle()
   yaw+=shift;eye.yaw+=shift
   if(preset)pitch=eye.pitch=aislePitch()
   if(previous)previous.yaw+=delta
@@ -61,7 +72,6 @@ export function lookAround(el,params,wake,play){
   else {yaw=view.yaw;pitch=view.pitch;zoom=view.zoom}
  }
  const taps=tapSequence(snapshot,(start,level,x,y)=>{
-  // A triple tap promotes the original 1× framing, never the interim 2×.
   restore(start)
   if(start.previous){restore(start.previous);previous=null}
   else if(start.zoom>=level){magnify(1);previous=null}
@@ -258,5 +268,5 @@ export function lookAround(el,params,wake,play){
   Object.assign(eye,{yaw,pitch,zoom})
   return true
  }
- return {step,eye,showWindow,exterior:()=>outside?chase:null}
+ return {step,eye,showWindow,changeRoute,exterior:()=>outside?chase:null}
 }

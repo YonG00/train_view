@@ -1,4 +1,4 @@
-import {saloon} from './saloon.js?v=bay2'
+import {saloon} from './saloon.js?v=sea3'
 import * as T from './three.module.min.js'
 
 
@@ -146,15 +146,22 @@ export function coach(scene,otherSide,portrait){
   }`
  }),.24,0,-.47)
  pane.layers.enable(1)
- scene.add(new T.HemisphereLight(0xfffaff,0x838090,1.46))
+ const cabinLight=new T.HemisphereLight(0xfffaff,0x838090,1.46)
+ scene.add(cabinLight)
  const bounce=new T.PointLight(0xe2eeff,1.05,2.5)
  bounce.position.set(.03,.104,-.568);scene.add(bounce)
  const sunlight=new T.DirectionalLight(0xfff3e4,.8)
  sunlight.position.set(2,4,-3)
  scene.add(sunlight)
- return (t,id,glassOnly=false)=>{
+ return (t,id,glassOnly=false,env)=>{
   if(!glassOnly)updateDisplay(t,id)
+  const night=env?.night.value||0,warm=env?.twilight.value||0,cloud=env?.overcast.value||0
+  cabinLight.intensity=1.46-.54*night-.12*cloud
+  bounce.intensity=1.05*(1-.91*night-.47*warm)*(1-.48*cloud)
+  bounce.color.set(warm?0xffb777:0xe2eeff)
+  sunlight.intensity=.8*(1-.95*night-.37*warm)*(1-.63*cloud)
+  sunlight.color.set(warm?0xffae79:0xfff3e4)
   const x=(t*47+5)%68-34
-  daylight.value=.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5)
+  daylight.value=Math.min(1.,night+.52*warm+.52*cloud+.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5))
  }
 }

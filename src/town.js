@@ -3,8 +3,8 @@ import {randomStream} from './random.js'
 
 // The village geometry shares draw calls with the bridges. Rotate whole lots,
 // including windows and roofs. Inset dark bands behind sunlit balcony edges.
-export function towns(height,box,stamp){
- const rand=randomStream(53681)
+export function towns(height,box,stamp,windows){
+ const rand=randomStream(53681),lit=randomStream(9738)
  const choose=list=>list[Math.floor(rand()*list.length)]
  const porcelain=[0xe5dfd2,0xc9bdac,0xd8d5d0,0xecebe4,0xc2bbaf,0x959387,0xe6e4d0]
  const tin=[0x58666a,0x567599,0xb24d38,0x7b7972,0x536678,0x914934]
@@ -36,6 +36,11 @@ export function towns(height,box,stamp){
     const base=at+(door?.04:.82)
     const breadth=!f&&i===0?2.7:w*.18
     part(u,base+size*.5,edge-.028,breadth,size,.11,choose(glass))
+    if(windows&&lit()<.36){
+     const front=edge-.21
+     windows.push([x+Math.cos(az)*u-Math.sin(az)*front,base+size*.5,
+       -d-Math.sin(az)*u-Math.cos(az)*front,1.1+lit()*.65])
+    }
     if(d<565&&f<4){
      part(u,base+size*.5,edge-.11,.071,size,.09,trim)
      part(u,base-.05,edge-.145,breadth+.24,.11,.38,rim)

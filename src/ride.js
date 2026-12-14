@@ -1,8 +1,10 @@
 import * as T from './three.module.min.js'
-import {gorge} from './gorge.js?v=bay2'
-import {halfView} from './lens.js?v=bay2'
+import {rainPass} from './weather.js'
+import {climate} from './climate.js'
+import {gorge} from './gorge.js?v=sea3'
+import {halfView} from './lens.js?v=sea3'
 import {loadPortrait} from './travellers.js?v=coast1'
-import {coach} from './coach.js?v=bay2'
+import {coach} from './coach.js?v=sea3'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -33,13 +35,13 @@ export async function createRide(canvas,initial='east'){
 // over a short shutter interval so that fast movement remains easy on the eyes.
 const rail=new T.Scene()
 const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{metres:{value:0},blur:{value:.23}},
+ transparent:true,depthWrite:false,uniforms:{light:{value:1},metres:{value:0},blur:{value:.23}},
  vertexShader:`
  varying vec2 pt;
  void main(){pt=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`
  varying vec2 pt;
- uniform float metres,blur;
+ uniform float metres,blur,light;
  float band(float x,float w){
   return clamp((min(x+blur,w)-max(x-blur,-w))/(2.*blur),0.,1.);
  }
@@ -56,12 +58,18 @@ const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
   c+=vec3(.29)*smoothstep(-2.36,-2.30,h);
   float p=band(pole,.075);
   c=mix(c,vec3(.14,.16,.17)+vec3(.20,.21,.22)*smoothstep(-.22,.17,pole),p);
-  gl_FragColor=vec4(c,max(max(steel,bars),p));
+  gl_FragColor=vec4(c*light,max(max(steel,bars),p));
  }`
 }))
 wall.position.z=-10.5;rail.add(wall)
 const plateau=location.pathname.split('/').pop().startsWith('plateau-')
 const fields=location.pathname.split('/').pop().startsWith('fields')
+ const air=climate(),wet=rainPass(air.uniforms)
+ let light='day',weather='clear'
+ function environment(time,sky){
+  light=time;weather=sky
+  air.update(light,weather,selected==='coast')
+ }
  const routes=new Map()
  let draw,selected
  async function select(id){
@@ -69,12 +77,13 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    const scene=new T.Scene()
    const render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=bay2')).coast(scene)
-    :await gorge(scene)
+    :id==='coast'?await (await import('./coast.js?v=sea3')).coast(scene,air)
+    :await gorge(scene,air)
    routes.set(id,render)
   }
   draw=routes.get(id)
   selected=id
+  environment(light,weather)
  }
  await select(initial)
  const updateLight=coach(inner,across.texture,await portrait)
@@ -88,7 +97,10 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   across.setSize(Math.round(w*density),Math.round(h*density))
  }
  function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null){
-  if(outside&&!plateau&&!fields){draw(renderer,chase,time,moving,outside);return}
+  if(outside&&!plateau&&!fields){
+   wet(renderer,chase,time,true,null,target=>draw(renderer,chase,time,moving,outside,target))
+   return
+  }
   if(cam.zoom!==zoom){
    eye.zoom=cam.zoom=zoom
    eye.updateProjectionMatrix();cam.updateProjectionMatrix()
@@ -105,17 +117,18 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
   const glassOnly=zoom>1&&glassFillsView(eye)
   eye.layers.set(glassOnly?1:0)
-  updateLight(time,selected,glassOnly)
+  updateLight(time,selected,glassOnly,air.uniforms)
   // Project a reverse traversal of the same 3D valley through the far windows.
   // The opposite gaze and direction of travel both reverse. Never pay for an
   // additional terrain pass when those windows are outside the field of view.
   if(!plateau&&!fields&&frustum.intersectsBox(right)){
    back.copy(cam)
    back.rotation.y+=Math.PI
-   draw(renderer,back,8100/47-time,moving,null,across)
+   wet(renderer,back,time,false,across,target=>draw(renderer,back,8100/47-time,moving,null,target))
   }
   if(frustum.intersectsBox(left)){
-   draw(renderer,cam,time,moving)
+   wet(renderer,cam,time,false,null,target=>draw(renderer,cam,time,moving,null,target))
+   wall.material.uniforms.light.value=1-.75*air.uniforms.night.value-.15*air.uniforms.overcast.value
    wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
    wall.material.uniforms.metres.value=dist
    wall.material.uniforms.blur.value=moving?.36:.012
@@ -126,5 +139,5 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   renderer.render(inner,eye)
   renderer.autoClear=true
  }
- return {resize,render,select}
+ return {resize,render,select,environment}
 }

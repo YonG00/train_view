@@ -8,11 +8,11 @@ button{background-color:#18272e75}
 #sound{right:var(--right)}
 #aisle[aria-pressed=true],#sound:not([data-mode=mute]){background:#fcfbf0ef;color:#142a2b}
 .idle #aisle,.idle #sound{opacity:0;visibility:hidden}
-#route section{width:min(252px,89vw);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));background:#0e1e26e6;padding:7px}
+#route section{width:min(303px,91vw);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));background:#0e1e26e6;padding:7px}
 #journeys{display:block}
 #route[aria-busy] #journeys{opacity:.56;cursor:progress}
 #route[aria-busy] #journeys button{pointer-events:none}
-#journeys button{display:grid;grid-template-columns:1fr auto;text-align:left;height:60px;gap:1px;padding:7px 13px;letter-spacing:.07em}
+#journeys button{transition:none;display:grid;grid-template-columns:1fr auto;text-align:left;height:60px;gap:1px;padding:7px 13px;letter-spacing:.07em}
 #journeys button small{font-size:12px;opacity:.7;grid-area:2/1}
 #journeys button[aria-current=true]{background:#ffffff21}
 #journeys button[aria-current=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
@@ -52,3 +52,19 @@ button{background-color:#18272e75}
 #reminderNote{font-size:11px;margin-left:8px;opacity:.68}
 #reminders:has(:disabled){opacity:.65;cursor:default}
 #reminders input:disabled{cursor:default;background:#ffffff29}
+
+#conditions{display:block;margin-top:6px;padding:0 5px 4px;border-top:1px solid #ffffff25}
+#conditions fieldset{margin:11px 0 0;padding:0;border:0;min-width:0}
+#conditions legend{padding:0 6px 6px;font-size:12px;color:#e2ebf0}
+#conditions fieldset div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+#conditions button{transition:none;padding:0;min-width:0;height:40px;font-size:13px;letter-spacing:.04em;justify-content:center;border-radius:10px;background:#ffffff0f}
+#conditions button:hover{background:#ffffff23}
+#conditions button[aria-pressed=true]{color:#192e36;background:#ffedc8}
+#route section{overscroll-behavior:contain}
+@media(max-height:490px) and (min-width:620px){
+ #route section{width:min(568px,90vw);grid-template-columns:230px 1fr;gap:0 8px}
+ #route[open] section{display:grid}
+ #conditions{border:0;margin:0;border-left:1px solid #ffffff25}
+ #conditions fieldset{margin-top:2px;margin-bottom:6px}
+ #scrub,#scrub+#reminders{margin:0}
+}

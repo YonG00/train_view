@@ -31,7 +31,7 @@ test('only a welcome and short courtesy message on the active playback clock',()
  assert.ok(messages[0].en.includes('welcome aboard'))
  assert.equal(reminderBetween(18,18),undefined)
 })
-function camera(){
+function camera(query='view=side'){
  const element=()=>({animate(){},setPointerCapture(){},setAttribute(){},getAttribute(){},querySelector(){return {}},addEventListener(){},classList:{toggle(){}}})
  const nodes=Object.fromEntries(['#zoom','#view','#train','#aisle'].map(k=>[k,element()]))
  const el=element()
@@ -44,7 +44,7 @@ function camera(){
   globalThis.innerHeight=w
   listeners.resize()
  }
- const lens=lookAround(el,new URLSearchParams('view=side'),()=>{},()=>{})
+ const lens=lookAround(el,new URLSearchParams(query),()=>{},()=>{})
  let ts=0
  function send(type,x,y=440,id=1){
   ts+=45
@@ -58,25 +58,23 @@ function camera(){
   for(let i=0;i<150;i++)lens.step(1/60)
   return JSON.parse(JSON.stringify(lens.exterior()||lens.eye))
  }
- return {send,settle,taps,nodes,rotate}
+ return {send,settle,taps,nodes,rotate,changeRoute:lens.changeRoute}
 }
-test('double and triple tap toggle zoom and restore the exact eye or orbit',()=>{
+test('double tap goes straight to 4× and the next pair restores the exact eye or orbit',()=>{
  const {settle,taps,nodes}=camera()
  for(const outside of [false,true]){
   if(outside)nodes['#train'].onclick()
   const start=settle()
-  for(const [first,second] of [[2,2],[2,3],[3,2],[3,3]]){
-   taps(first)
-   assert.equal(settle().zoom,first===2?2:4)
-   taps(second)
-   assert.deepEqual(settle(),start)
-  }
+  taps(2)
+  assert.equal(settle().zoom,4)
+  taps(2)
+  assert.deepEqual(settle(),start)
  }
 })
 test('orientation changes preserve a 4× close-up and its pre-zoom sightline',()=>{
  const {taps,settle,rotate}=camera()
  const start=settle()
- taps(3)
+ taps(2)
  const zoomed=settle()
  rotate()
  const wide=settle()
@@ -88,6 +86,17 @@ test('orientation changes preserve a 4× close-up and its pre-zoom sightline',()
  assert.equal(settle().zoom,1)
 })
 
+test('two consecutive pairs and a double tap after pinch preserve the original zoom',()=>{
+ const {settle,send,taps}=camera()
+ const start=settle()
+ taps(4)
+ assert.deepEqual(settle(),start)
+ send('down',90);send('down',190,440,2);send('move',290,440,2);send('up',290,440,2);send('up',90)
+ const partial=settle()
+ assert.equal(partial.zoom,2)
+ taps(2);assert.equal(settle().zoom,4)
+ taps(2);assert.deepEqual(settle(),partial)
+})
 test('pinch, cancelled touches and drag do not count as taps, rotation can exceed 360 degrees',()=>{
  const {send,settle}=camera()
  send('down',90);send('down',190,440,2);send('move',290,440,2);send('up',290,440,2)
@@ -223,4 +232,20 @@ test('a cancelled bell never speaks over a new view and the three moving loops s
   assert.equal(loops.length,3)
   assert.ok(loops.some(s=>s.buffer.size>600000))
  }finally{globalThis.fetch=originalFetch}
+})
+
+test('portrait coast frames open water without overriding a manual turn on route changes',()=>{
+ const {settle,send,rotate,changeRoute}=camera('scene=coast')
+ const coast=settle()
+ assert.ok(coast.yaw>0&&coast.yaw<.994)
+ rotate()
+ assert.equal(settle().yaw,0)
+ rotate()
+ assert.deepEqual(settle(),coast)
+ changeRoute('east')
+ assert.equal(settle().yaw,0)
+ send('down',20);send('move',185);send('up',185)
+ const manual=settle()
+ changeRoute('coast')
+ assert.deepEqual(settle(),manual)
 })

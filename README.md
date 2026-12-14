@@ -2,19 +2,23 @@
 
 [粤东窗景](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
-从靠窗座位望出去，可以沿着粤东的山林、石桥和稻田前行，也可以在南澳海岸看灯塔、风机、渔船和沙湾。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸采用南澳岛高程重建远山，实时绘制近岛、潮水和船只倒影。每程约 2 分 52 秒，线路和车型均为模拟。
+从靠窗座位望出去，可以沿着粤东的山林、石桥和稻田前行，也可以在南澳海岸看灯塔、风机、渔船和沙湾。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸将山脊集中在风车岬一带，远处保留开阔的海平线。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。
 
 车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://yong00.github.io/train_view/?view=front&zoom=2) 可查看车端门与旅客信息屏。
 
 想看局部细节，可以从[灯塔与礁岸](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[渔港](https://yong00.github.io/train_view/?scene=coast&view=side&t=111&zoom=2)或[石桥](https://yong00.github.io/train_view/?view=side&t=15)开始。
 
+试试[海边日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&sound=nature)、[灯塔黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[月下跨海桥](https://yong00.github.io/train_view/?scene=coast&view=train&angle=side&t=77&light=night)或[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
+
 ## 操作
 
+- 点左上角的旅程名，任选日出、白天、黄昏或夜晚，再选晴天、阴天、雾天、雨天或暴雨。暂停时也能切换。点击画面收起菜单，复制地址即可分享所选旅程、时刻和天气。
+
 - 点右下角的声音按钮，可选「列车声」「自然声」或「静音」。浏览器会记住选择。点「开始旅程」后才播放声音。
-- 「自然声」随景色渐变，关闭行车声、提示铃和语音。可以直接试听[粤东溪水与林风](https://yong00.github.io/train_view/?sound=nature)或[南澳海浪](https://yong00.github.io/train_view/?scene=coast&sound=nature)。
+- 「自然声」随景色渐变，雨天会叠加雨声，暴雨时雨声更明显。自然声模式关闭行车声、提示铃和语音。可以直接试听[粤东溪水与林风](https://yong00.github.io/train_view/?sound=nature)或[南澳海浪](https://yong00.github.io/train_view/?scene=coast&sound=nature)。
 - 「列车声」包含行车底声、轮轨声和气流声。可在左上角菜单单独关闭「双语乘车提醒」。
-- 座位固定。拖动画面可水平转一圈，抬头看行李架，低头看桌板和脚下。点左下角「车厢」看向过道和对侧车窗，再点「回正」。右上角窗景按钮转向侧窗。
-- 手机双击画面放大到 2 倍，快速连点三次放大到 4 倍。再次双击或三击返回放大前的取景。也支持双指捏合、鼠标滚轮，按 0 恢复 1 倍。
+- 座位固定。拖动画面可水平转一圈，抬头看行李架，低头看桌板和脚下。点左下角「车厢」看向过道和对侧车窗，再点「回正」。右上角山水按钮转向侧窗。
+- 手机双击画面直接放大到 4 倍，再次双击返回原先的角度和倍率。也支持双指捏合、鼠标滚轮，按 0 恢复 1 倍。
 - 点「整列」或按 T 进入跟拍，1 倍时拖动看车头、侧面与车尾。返回车内会恢复原来的角度和倍率。
 - 点左上角切换旅程，或拖动「旅程进度」回看刚刚经过的景色。回看会保留当前角度和倍率。沿途景名只在车内屏幕上更新。常规中英文提醒取决于设备的语音支持。
 

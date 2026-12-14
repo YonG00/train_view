@@ -1,3 +1,4 @@
+import {aerial} from './climate.js'
 import {exteriorFrame} from './framing.js'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
@@ -53,10 +54,10 @@ function skin(cab){
 
 // A continuous paint mask follows the curved nose, door reveals and window
 // recesses. Shade in display space to match the outdoor landscape pass.
-function enamel(cab,tail,clouds){
+function enamel(cab,tail,clouds,air){
  return new T.ShaderMaterial({
   side:T.DoubleSide,
-  uniforms:{back:{value:tail?1:0},cab:{value:cab?1:0},clouds:{value:clouds}},
+  uniforms:{...air,back:{value:tail?1:0},cab:{value:cab?1:0},clouds:{value:clouds}},
   vertexShader:`
    varying vec3 p,n,v;
    void main(){
@@ -66,7 +67,7 @@ function enamel(cab,tail,clouds){
     v=cameraPosition-pt.xyz;
     gl_Position=projectionMatrix*viewMatrix*pt;
    }`,
-  fragmentShader:`
+  fragmentShader:aerial+`
    uniform float back,cab;
    uniform sampler2D clouds;
    varying vec3 p,n,v;
@@ -122,7 +123,9 @@ function enamel(cab,tail,clouds){
     pane+=(vec3(.083,.092,.088)*blind-.054*seats*(1.-blind))*sideWindow;
     pane+=vec3(.049,.069,.055)*smoothstep(-.27,.17,R.y+.034*sin(16.*R.x));
     pane+=.012*sin(8.*p.x);
-    paint=mix(paint,pane,rect(q,vec2(.818,.372),.089)*sideWindow);
+    float windowPane=rect(q,vec2(.818,.372),.089)*sideWindow;
+    paint=mix(paint,pane,windowPane);
+    vec3 emission=vec3(1.,.799,.548)*windowPane*(.59+.25*rim-.25*blind-.32*seats);
     // Flush doors, narrow panes and a horizontal foot step.
     vec2 door=vec2(abs(p.x)-10.81,y-2.051);
     float hasDoor=sides*(1.-cab*step(0.,p.x));
@@ -172,6 +175,7 @@ function enamel(cab,tail,clouds){
      optic+=vec3(.21,.22,.235)*line(bulb-.17,.025);
      optic+=lightColor*(ring+.42*exp(-18.*bulb*bulb)+.71*line(d-.475,.023)*edge(lamp.y+.09));
      paint=mix(paint,optic,edge(d-.593)*light);
+     emission+=lightColor*step(.71,z)*(ring+.96*exp(-5.*d*d)+.28*exp(-1.14*d*d));
      paint=mix(paint,vec3(.295,.34,.34),line(s-.73,.014)*.81);
      paint=mix(paint,carbon,line(y-.891,.027)*edge(s-1.33));
      paint=mix(paint,vec3(.071,.097,.129),rect(vec2(z-.29,y-.694),vec2(.27,.063),.044)*edge(s-1.25));
@@ -183,7 +187,10 @@ function enamel(cab,tail,clouds){
     paint*=1.-.29*floorSeam;
     if(y>3.74)paint=mix(paint,vec3(.37,.412,.431),.28*line(mod(z+.033,.085)-.042,.009)*edge(1.34-z));
     paint+=sky*.094*f+gloss*.4;
-    gl_FragColor=vec4(mix(paint,vec3(.706,.765,.817),1.-exp(-length(v)*.00064)),1.);
+    float dist=length(v);
+    vec3 c=outdoor(mix(paint,vec3(.706,.765,.817),1.-exp(-dist*.00064)),dist);
+    c+=emission*(night+.47*twilight+.22*rain)*exp(-dist*mist);
+    gl_FragColor=vec4(c,1.);
    }`
  })
 }
@@ -230,15 +237,16 @@ function kit(parent,infrastructure=false){
  return {box,put,wheel,finish}
 }
 
-function cars(clouds){
+function cars(clouds,air){
  const train=new T.Group()
  const coach=skin(false),cab=skin(true)
- const surface=enamel(false,false,clouds)
+ const surface=enamel(false,false,clouds,air)
  const {box,wheel,put,finish}=kit(train)
  const vent=new RoundedBoxGeometry(1,1,1,2,.18)
  for(let j=0;j<8;j++){
   const end=j===0||j===7,x=(j-3.5)*25,sign=j===0?-1:1
-  const body=new T.Mesh(end?cab:coach,end?enamel(true,j===0,clouds):surface)
+  const body=new T.Mesh(end?cab:coach,end?enamel(true,j===0,clouds,air):surface)
+  body.userData.luminous=true
   body.position.x=x;body.rotation.y=sign<0?Math.PI:0
   train.add(body)
   if(j<7){
@@ -347,8 +355,8 @@ function viaduct(){
  return deck
 }
 
-export function outsideTrain(scene,sky){
- const train=cars(sky),track=viaduct()
+export function outsideTrain(scene,sky,air){
+ const train=cars(sky,air),track=viaduct()
  scene.add(train,track)
  train.visible=track.visible=false
  return (camera,x,exterior)=>{

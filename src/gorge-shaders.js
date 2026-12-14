@@ -1,3 +1,4 @@
+import {waterLight} from './climate.js'
 // The outdoor pass works in display-referred RGB, including the reflection target.
 // P is the fragment position in the valley. Y=0 is the water plane.
 export const groundVertex=`
@@ -57,35 +58,6 @@ vec3 air(vec3 base,vec3 ray,float range){
   return c+vec3(1.,.788,.49)*(.115*pow(a,11.)+.34*pow(a,235.))*smoothstep(40.,1080.,range);
 }
 `
-
-export const skyCode=atmosphere+`
-uniform sampler2D sky;
-void main(){
-  vec3 ray=normalize(P-cameraPosition);
-  vec2 uv=vec2(.48+atan(ray.x,-ray.z)*.159155,asin(clamp(ray.y,0.,1.))*.63662);
-  vec3 clouds=texture2D(sky,uv).rgb;
-  float a=facing(ray);
-  float b=smoothstep(.03,.62,ray.y);
-  float edge=dot(clouds,vec3(.45,.43,.12));
-  float cover=smoothstep(.53,.93,edge+.105*b);
-  vec3 clear=mix(vec3(.83,.886,.92),vec3(.108,.395,.707),pow(b,.52));
-  clear=mix(clear,vec3(1.,.756,.493),pow(a,4.)*(.63-.25*b));
-  vec3 puff=mix(vec3(.67,.737,.799),vec3(1.,.997,.942),smoothstep(.56,1.,edge));
-  puff*=vec3(1.,.995,.954)-vec3(.0,.06,.157)*pow(a,3.);
-  vec3 col=mix(clear,puff,cover);
-  col+=vec3(1.,.825,.606)*(.22*pow(a,32.)+.40*pow(a,270.)+2.*pow(a,18000.));
-  #if EAST
-   // Retain the cloud structure of the sky dome. Mie scattering washes
-   // out the horizon, with the brightest highlights towards the sun.
-   vec3 natural=clouds*vec3(1.06,1.01,.99);
-   natural=mix(natural,vec3(.19,.442,.70),.38*(1.-smoothstep(.46,.92,edge)));
-   float golden=pow(a,5.);
-   vec3 mist=mix(vec3(.787,.844,.884),vec3(1.,.922,.774),golden*.84);
-   col=mix(mist,mix(natural,mix(clear,puff,cover),.47),smoothstep(-.105,.38,ray.y));
-   col+=vec3(1.,.817,.54)*(.081*golden+.24*pow(a,95.)+.54*pow(a,1500.)+2.*pow(a,18000.));
-  #endif
-  gl_FragColor=vec4(col,1.);
-}`
 
 export const landCode=atmosphere+`
 uniform sampler2D shadows;
@@ -212,7 +184,7 @@ void main(){
   gl_FragColor=vec4(air(c,ray,dist),1.);
 }`
 
-export const riverCode=atmosphere+`
+export const riverCode=atmosphere+waterLight+`
 uniform vec2 screen,launch;
 uniform sampler2D mirror;
 void main(){
@@ -240,9 +212,6 @@ void main(){
    c+=vec3(.047,.056,.062)*(swell-.5);
  #endif
  vec3 normal=normalize(vec3(slope.x*3.,1.,slope.y));
- float beam=facing(reflect(ray,normal));
- float glint=pow(beam,820.)*(.15+smoothstep(.1,.31,abs(fine)));
- c+=vec3(1.,.842,.552)*(.155*pow(beam,43.)+1.09*glint);
  c+=.037*(fine+swell-.5);
  // Cast the crossing's shadow onto the water, using the same arc as the deck.
  float dx=p.x+32.*sun.x/sun.y-3670.;
@@ -270,5 +239,5 @@ void main(){
    foam+=.34*(1.-smoothstep(.45,1.91,width))*smoothstep(10.,17.,tail);
    c=mix(c,vec3(.90,.94,.87),clamp(foam*(.68+fine)*smoothstep(0.,3.,tail)*(1.-smoothstep(4.,68.,tail)),0.,1.));
  }
- gl_FragColor=vec4(air(c,ray,range),1.);
+ gl_FragColor=vec4(waterFinish(air(c,ray,range),ray,reflect(ray,normal),range,fine),1.);
 }`

@@ -116,8 +116,19 @@ function crowns(uniforms,coastal=false){
   const point=new T.Vector3()
   for(let i=0;i<roots.length;i+=4)limits.expandByPoint(point.fromArray(roots,i))
   geom.boundingSphere=limits.expandByScalar(38).getBoundingSphere(new T.Sphere())
-  const mesh=new T.Mesh(geom,mat)
   return new T.Mesh(geom,mat)
+ }
+}
+
+// Skip whole stands once fog transmits less than one percent of their colour.
+function visibility(tiles,uniforms,limit){
+ return x=>{
+  const range=4.61/(uniforms.mist?.value||0)
+  for(const tile of tiles){
+   const {center,radius}=tile.geometry.boundingSphere
+   const dx=center.x-x
+   tile.visible=Math.abs(dx)<limit&&dx*dx+center.z*center.z<(range+radius)**2
+  }
  }
 }
 
@@ -153,7 +164,7 @@ export function woodland(scene,land,uniforms){
   const mesh=stand(roots,growth,climate)
   scene.add(mesh);tiles.push(mesh)
  }
- return x=>{for(const tile of tiles)tile.visible=Math.abs(tile.geometry.boundingSphere.center.x-x)<2510}
+ return visibility(tiles,uniforms,2510)
 }
 
 // Only the foreground needs individual crowns. Keep the sand and exposed
@@ -206,5 +217,5 @@ export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight
   const mesh=stand(roots,growth,climate)
   scene.add(mesh);trees.push(mesh)
  }
- return x=>{for(const m of trees)m.visible=Math.abs(m.geometry.boundingSphere.center.x-x)<2490}
+ return visibility(trees,uniforms,2490)
 }

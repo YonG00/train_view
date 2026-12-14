@@ -1,10 +1,12 @@
 import * as T from './three.module.min.js'
 import {daylight,dataFile} from './landscape-data.js'
-import {groundVertex,basicVertex,skyCode,landCode,riverCode} from './gorge-shaders.js?v=bay2'
+import {skyCode} from './sky.js'
+import {atmosphere,lamps} from './climate.js'
+import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=sea3'
 import {randomStream} from './random.js'
-import {woodlandData,woodland} from './forest.js?v=bay2'
-import {outsideTrain} from './train.js'
-import {riverLife} from './river-life.js?v=bay2'
+import {woodlandData,woodland} from './forest.js?v=sea3'
+import {outsideTrain} from './train.js?v=sea3'
+import {riverLife} from './river-life.js?v=sea3'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
  const file=folder+'/'+name+'.bin'
@@ -48,7 +50,7 @@ async function readGrid(folder,name,x0,d0,step,nx,nd){
  return {mesh,sample,sun}
 }
 
-export async function gorge(scene){
+export async function gorge(scene,climate){
  const east=!location.pathname.split('/').pop().startsWith('gorge')
  const folder=east?'east':'gorge'
  const [land,horizon,sky,canopy]=await Promise.all([
@@ -63,7 +65,7 @@ export async function gorge(scene){
  grain.generateMipmaps=true;grain.needsUpdate=true
  const reflection=new T.WebGLRenderTarget(640,360)
  let portrait=false
- const uniforms={}
+ const uniforms={...climate.uniforms}
  for(const [key,value] of Object.entries({sky,grain,canopy,clock:0,shutter:1,screen:new T.Vector2(),mirror:reflection.texture}))uniforms[key]={value}
  const shader=(fragmentShader,vertexShader=basicVertex)=>new T.ShaderMaterial({defines:{EAST:east?1:0},uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
  const dome=new T.Mesh(new T.SphereGeometry(27500,48,24),shader(skyCode))
@@ -73,8 +75,12 @@ export async function gorge(scene){
  const glass=new T.Mesh(new T.PlaneGeometry(24000,2500),shader(riverCode))
  glass.rotation.x=-Math.PI/2;glass.position.set(4000,0,-700)
  scene.add(glass)
- const update=riverLife(scene,land.sample,uniforms,east)
+ const windows=[]
+ const update=riverLife(scene,land.sample,uniforms,east,windows)
+ lamps(scene,climate.uniforms,windows)
+ const shade=atmosphere(scene,climate.uniforms,dome,glass)
  const updateForest=east?woodland(scene,land,uniforms):null
+ shade()
  const mirrored=new T.PerspectiveCamera()
  let train
  return (renderer,cam,t,moving,outside=null,target=null)=>{
@@ -84,7 +90,7 @@ export async function gorge(scene){
    }
    const x=t*47
    cam.position.set(x,east?35:43,0)
-   if(outside&&!train)train=outsideTrain(scene,sky)
+   if(outside&&!train){train=outsideTrain(scene,sky,climate.uniforms);shade()}
    train?.(cam,x,outside)
    uniforms.shutter.value=moving?1:0
    dome.position.copy(cam.position)

@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {natureBed} from './nature.js'
+import {natureBed} from './nature.js?v=sea3'
 
 // Keep the two mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.
@@ -40,7 +40,7 @@ export function travelSound(){
  return {
   get state(){return ctx.state},
   onstate(callback){ctx.onstatechange=callback},
-  select(next,route,t){
+  select(next,route,t,weather){
    // Resume on the initiating tap, before allocating any source buffers.
    const ready=next!=='mute'?unlock():undefined
    if(next==='train'&&!train){
@@ -49,7 +49,7 @@ export function travelSound(){
    }
    if(next==='nature'){
     nature??=natureBed(ctx,natureOut,decode)
-    nature.select(route,t)
+    nature.select(route,t,weather)
    }
    if(next!==mode){
     mode=next

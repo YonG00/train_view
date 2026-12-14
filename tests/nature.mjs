@@ -149,3 +149,26 @@ test('a late train recording is still behind a zero gain, with wind available of
  const wind=sources.find(s=>s.output.output===nature)
  assert.ok(wind.output.gain.value>0)
 })
+
+test('rain is synthesized on demand only in the nature mix and stops on clearing',async t=>{
+ const {sound,sources,wait,train,nature,urls}=harness(t)
+ sound.select('nature','coast',0)
+ await wait(3)
+ sound.select('nature','coast',0,'rain')
+ await wait(4)
+ const rain=sources.at(-1).output
+ const wet=rain.gain.value
+ assert.ok(wet>0)
+ assert.equal(rain.output,nature)
+ sound.select('nature','east',120,'storm')
+ await wait(6)
+ assert.ok(rain.gain.value>wet)
+ assert.equal(train.gain.value,0)
+ assert.ok(urls.every(url=>!url.startsWith('g80')))
+ sound.select('nature','east',120,'clear')
+ assert.equal(rain.gain.value,0)
+ sound.select('nature','east',120,'storm')
+ assert.equal(sources.length,6)
+ sound.select('mute','east',120,'storm')
+ assert.equal(nature.gain.value,0)
+})

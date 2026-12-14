@@ -173,7 +173,7 @@ export function saloon(scene,materials,windowParts,otherSide,portrait){
    if(j===1||j===2)box(b-.13,-.469,z-.065,.014,.106,.16,.003,cloth,0,0,-.085)
   })
  }
- const updateBoard=displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base})
+ const updateBoard=displays(scene,box,plane,{wood,chrome,glass,dark,grey,ivory,base})
  for(const {geometry,material,items} of groups.values()){
   const batch=new T.InstancedMesh(geometry,material,items.length)
   items.forEach((m,i)=>batch.setMatrixAt(i,m))
@@ -195,25 +195,78 @@ export function saloon(scene,materials,windowParts,otherSide,portrait){
  return (time,id)=>{updateBoard(time,id);people(time)}
 }
 
-function displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
- const led=canvasPanel(1024,122),tv=canvasPanel(704,396)
+function displays(scene,box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
+ const led=canvasPanel(1280,144),tv=canvasPanel(960,540)
+ const warm=flat(0xffebbb),seal=flat(0x262730),metal=flat(0xb3aca0)
+ const band=canvasPanel(1100,144,c=>{
+  c.fillStyle='#dededa';c.fillRect(0,0,1100,144)
+  c.fillStyle='#393e49';c.font='bold 62px sans-serif'
+  c.fillText('自动门',162,91);c.fillText('请勿倚靠',670,91)
+  c.fillStyle='#ad443c'
+  for(let k=0;k<3;k++){c.fillRect(56+k*20,42,9,58);c.fillRect(1010+k*20,42,9,58)}
+ }).surface
+ const plaque=canvasPanel(600,156,c=>{
+  c.fillStyle='#203855';c.fillRect(0,0,600,156)
+  c.fillStyle='#fff';c.font='bold 86px sans-serif';c.fillText('02',22,112)
+  c.font='57px sans-serif';c.fillText('二等座',181,78)
+  c.font='30px sans-serif';c.fillText('SECOND CLASS',185,124)
+ }).surface
  for(const s of [-1,1]){
   const at=d=>centre+s*(length/2-d),face=-s*Math.PI/2
-  box(at(0),-.105,wall/2,.09,2.27,3.21,0,wood)
-  box(at(.063),-.197,aisle,.05,2,.915,.019,chrome)
-  box(at(.092),-.185,aisle,.035,1.914,.831,.016,glass)
-  box(at(.114),-.2,aisle,.014,1.923,.012,0,dark)
-  box(at(.12),.275,aisle,.012,.179,.32,.005,ivory)
-  box(at(.079),.848,aisle,.036,.132,1.16,.015,dark)
-  plane(at(.101),.848,aisle,1.08,.119,led.surface,face)
+  // Leave a real opening in the end partition. The vestibule continues
+  // behind tinted sliding doors to a recessed, illuminated gangway.
+  for(const sign of [-1,1]){
+   const edge=sign<0?-.42:2.8,z=aisle+sign*.49
+   box(at(0),-.12,(z+edge)/2,.09,2.34,Math.abs(z-edge),0,wood)
+   box(at(.057),-.188,z,.048,2.04,.077,.009,chrome)
+   box(at(.085),-.188,z-sign*.042,.026,2.02,.022,.004,dark)
+   box(at(.095),-.188,aisle+sign*.008,.032,1.986,.016,.003,seal)
+   box(at(.082),-1.118,aisle+sign*.227,.032,.142,.446,.004,chrome)
+   box(at(-.86),-.14,aisle+sign*.84,1.75,2.16,.1,.01,ivory)
+   box(at(-.83),-.94,aisle+sign*.782,1.78,.48,.032,.004,grey)
+   box(at(-.83),-.345,aisle+sign*.732,1.78,.048,.046,.01,chrome)
+   box(at(-.97),.835,aisle+sign*.51,1.81,.047,.085,.01,warm)
+   box(at(-1.8),-.13,aisle+sign*.638,.13,2.13,.44,.02,base)
+   for(let k=0;k<6;k++){
+    box(at(-1.88-k*.081),-.13,aisle+sign*.417,.061,2.04,.074,.01,dark)
+    if(sign>0)box(at(-1.88-k*.081),.735,aisle,.061,.08,.79,.008,dark)
+   }
+   // Side panes on the far partition, with a warm cabin beyond.
+   box(at(-2.48),-.182,aisle+sign*.207,.043,1.98,.373,.01,chrome)
+   box(at(-2.44),.002,aisle+sign*.207,.025,1.232,.31,.012,glass)
+   box(at(-2.421),.476,aisle+sign*.207,.012,.036,.29,.003,warm)
+  }
+  box(at(0),.907,wall/2,.09,.24,1.03,0,wood)
+  box(at(-1.32),.94,aisle,2.72,.13,1.79,0,ivory)
+  box(at(-1.32),-1.247,aisle,2.72,.11,1.79,0,base)
+  box(at(-2.57),-.15,aisle,.055,2.29,1.75,0,dark)
+  box(at(.082),-1.19,aisle,.21,.025,.932,0,chrome)
+  const door=new T.Mesh(new T.PlaneGeometry(.91,1.91),new T.MeshBasicMaterial({
+   color:0x182d35,transparent:true,opacity:.39,depthWrite:false,side:T.DoubleSide}))
+  door.rotation.y=face;door.position.set(at(.081),-.163,aisle);scene.add(door)
+  plane(at(.103),.254,aisle,.81,.106,band,face)
+  for(const h of [.18,.331])box(at(.106),h,aisle,.006,.008,.878,0,metal)
+  box(at(.072),.798,aisle,.081,.154,1.136,.012,chrome)
+  box(at(.112),.798,aisle,.031,.143,1.115,.009,seal)
+  plane(at(.132),.798,aisle,1.074,.121,led.surface,face)
   box(at(.07),.252,.38,.042,.339,.524,.017,grey)
+  plane(at(.097),.252,.38,.467,.121,plaque,face)
   box(at(.069),.314,2.296,.045,.319,.529,.014,base)
-  plane(at(.094),.314,2.296,.49,.276,tv.surface,face)
-  // Ceiling monitor faces the passengers, without a floating side sign.
-  const x=centre+s*3.8
-  box(x,.918,aisle,.105,.078,.307,.014,chrome)
-  box(x,.766,aisle,.07,.289,.485,.023,ivory,0,0,s*.13)
-  plane(x-s*.039,.762,aisle,.426,.239,tv.surface,face,.13)
+  plane(at(.098),.314,2.296,.49,.276,tv.surface,face)
+  // All layers of the inclined display share one local coordinate system.
+  const mount=new T.Group()
+  mount.position.set(centre+s*3.8,.717,aisle)
+  mount.rotation.set(0,face,s*.115,'ZXY')
+  scene.add(mount)
+  box(mount.position.x,.912,aisle,.139,.073,.39,.014,chrome)
+  box(mount.position.x,.868,aisle,.073,.071,.221,.009,dark)
+  function layer(g,mat,z){
+   const m=new T.Mesh(g,mat)
+   m.position.z=z;mount.add(m)
+  }
+  layer(new RoundedBoxGeometry(.552,.337,.081,3,.022),ivory,0)
+  layer(new RoundedBoxGeometry(.51,.294,.013,2,.006),seal,.041)
+  layer(new T.PlaneGeometry(.486,.273375),tv.surface,.049)
  }
  let last=-1
  return (time,id)=>{
@@ -221,19 +274,21 @@ function displays(box,plane,{wood,chrome,glass,dark,grey,ivory,base}){
   if(last===key)return
   last=key
   led.draw(c=>{
-   c.fillStyle='#1e1517';c.fillRect(0,0,1024,122)
-   c.fillStyle='#ff5a32';c.font='bold 75px sans-serif'
-   c.fillText('02 车    '+text,54,89)
+   c.fillStyle='#1e1517';c.fillRect(0,0,1280,144)
+   c.fillStyle='#ff5a32';c.font='bold 84px sans-serif'
+   c.fillText('02 车    '+text,135,101)
    c.fillStyle='#412318'
-   for(let k=0;k<122;k+=5)c.fillRect(0,k,1024,1)
+   for(let k=0;k<144;k+=5)c.fillRect(0,k,1280,1)
   })
   tv.draw(c=>{
-   c.fillStyle='#264572';c.fillRect(0,0,704,396)
-   c.fillStyle='#94c6eb';c.fillRect(0,0,704,77)
-   c.fillStyle='#142c4f';c.font='bold 32px sans-serif';c.fillText(title+'   ·   02 车',43,51)
-   c.fillStyle='#fff';c.font='bold 76px sans-serif';c.fillText(current,46,212)
-   c.fillStyle='#c2dcfe';c.font='41px sans-serif';c.fillText(text,46,300)
-   c.fillRect(46,348,610,4);c.fillStyle='#ffaa72';c.fillRect(46,344,610*progress,12)
+   c.fillStyle='#102b50';c.fillRect(0,0,960,540)
+   c.fillStyle='#bfe0f4';c.fillRect(0,0,960,96)
+   c.fillStyle='#163252';c.font='bold 47px sans-serif';c.fillText(title,50,65)
+   c.font='bold 44px sans-serif';c.fillText('02 车',783,64)
+   c.fillStyle='#fff';c.font='bold 106px sans-serif';c.fillText(current,54,259)
+   c.fillStyle='#c2dcfe';c.font='55px sans-serif';c.fillText(text,56,372)
+   c.fillStyle='#516b88';c.fillRect(60,455,840,9)
+   c.fillStyle='#ffba62';c.fillRect(60,455,840*progress,9)
   })
  }
 }
