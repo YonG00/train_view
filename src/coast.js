@@ -1,5 +1,5 @@
 import {localHorizon} from './horizon.js?v=range8'
-import {inland,coastSlope} from './inland.js?v=range8'
+import {inland,coastSlope} from './inland.js?v=ridge9'
 import {headlands} from './headlands.js?v=land5'
 import * as T from './three.module.min.js'
 import {bridgeTraffic} from './vehicles.js'
@@ -12,7 +12,7 @@ import {skyCode} from './sky.js?v=range8'
 import {atmosphere,lamps,waterLight,skyLighting} from './climate.js?v=range8'
 import {basicVertex} from './gorge-shaders.js?v=range8'
 import {randomStream} from './random.js'
-import {outsideTrain} from './train.js?v=range8'
+import {outsideTrain} from './train.js?v=ridge9'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
 // The beach profile is shared by the ground mesh and the moving surf.

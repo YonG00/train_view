@@ -1,5 +1,5 @@
 import {localHorizon} from './horizon.js?v=range8'
-import {inland,valleySlope} from './inland.js?v=range8'
+import {inland,valleySlope} from './inland.js?v=ridge9'
 import * as T from './three.module.min.js'
 import {daylight,dataFile} from './landscape-data.js'
 import {skyCode} from './sky.js?v=range8'
@@ -7,8 +7,8 @@ import {atmosphere,lamps,skyLighting} from './climate.js?v=range8'
 import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=range8'
 import {randomStream} from './random.js'
 import {woodlandData,woodland} from './forest.js?v=land5'
-import {outsideTrain} from './train.js?v=range8'
-import {riverLife} from './river-life.js?v=range8'
+import {outsideTrain} from './train.js?v=ridge9'
+import {riverLife} from './river-life.js?v=ridge9'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
  const file=folder+'/'+name+'.bin'

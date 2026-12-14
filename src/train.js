@@ -243,6 +243,7 @@ function kit(parent,infrastructure=false){
     #include <project_vertex>`)
    shader.fragmentShader='varying vec3 place;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec2 uv=vec2(place.x+.711*place.z,place.y);
+    float footprint=max(.001,fwidth(place.x));
     float mottling=fract(sin(dot(floor(uv*6.),vec2(66.14,39.8)))*5235.);
     float rain=fract(sin(floor(uv.x*4.)*32.73)*673.26);
     float lift=fract(place.y*.42);
@@ -250,6 +251,28 @@ function kit(parent,infrastructure=false){
     float shelter=smoothstep(22.,30.,place.y)*(1.-smoothstep(29.4,31.,place.y));
     float contact=1.-smoothstep(3.,7.3,place.y);
     float raw=.76+.129*rain+.124*mottling-.179*joint;
+    if(place.y>32.26&&place.y<32.655){
+     // Slab joints and rail seats stay aligned with the 640 mm fasteners.
+     // Filter short repeats out as the view approaches the vanishing point.
+     float axis=min(abs(place.z),abs(place.z+5.));
+     float across=abs(axis-.718);
+     float lateral=max(.001,fwidth(place.z));
+     float near=1.-smoothstep(.12,.65,footprint);
+     float chips=fract(sin(dot(floor(place.xz*22.),vec2(.236,17.67)))*931.91);
+     float grain=fract(sin(dot(floor(place.xz*6.),vec2(4.217,8.11)))*3137.23);
+     float end=abs(mod(place.x+3.52,6.4)-3.2);
+     float seam=(1.-smoothstep(.014,.026+footprint,end))*min(1.,.058/footprint);
+     float gap=abs(mod(place.x+.32,.64)-.32);
+     float pad=1.-smoothstep(.132,.174+footprint*.5,gap);
+     float seat=1.-smoothstep(.21,.28+lateral,across);
+     float stain=exp(-across*5.6);
+     float edge=smoothstep(1.41-lateral,1.53+lateral,axis);
+     raw=.868+near*(.17*(grain-.5)+.123*(chips-.5))-.18*stain;
+     raw+=.093*near*pad*seat-.37*seam-.141*edge;
+     raw-=.088*(1.-smoothstep(.43,.81,axis));
+     raw+=.045*sin(7.3*axis+.24*sin(.34*place.x));
+     outgoingLight*=mix(vec3(1.),vec3(.97,.86,.74),stain);
+    }
     vec3 mixLight=mix(vec3(.79,.852,.925),vec3(.985,.983,.972),smoothstep(26.,33.,place.y));
     outgoingLight*=mixLight*raw*(1.-.69*shelter)*(1.-.52*contact);
     outgoingLight+=vec3(.01,.018,.025)*(1.-contact);

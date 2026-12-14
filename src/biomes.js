@@ -99,6 +99,15 @@ void main(){
  vec3 haze=mix(vec3(.502,.648,.755),vec3(.821,.86,.882),smoothstep(600.,8700.,dist));
  haze=mix(haze,vec3(.993,.898,.764),.48*back);
  float fog=1.-exp(-dist*extinction*(.66+.42*exp(-max(0.,P.y)*.003)));
- base=mix(base,haze,fog);
+ // Increasing aerial perspective along the tracks avoids a hard end
+ // to a mountain spur seen against the next range.
+ float valley=.46*smoothstep(2850.,5810.,abs(eye.x));
+ #ifdef TIANSHAN
+  float summit=smoothstep(480.,1860.,P.y);
+  valley*=1.-summit;
+  fog*=1.-.38*summit;
+  haze=mix(haze,vec3(.644,.756,.844),.61*summit);
+ #endif
+ base=mix(base,haze,1.-(1.-fog)*(1.-valley));
  gl_FragColor=vec4(base+back*.053,1.);
 }`

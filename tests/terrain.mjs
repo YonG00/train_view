@@ -65,3 +65,26 @@ test('the harbour has separate foreground and background relief, with the channe
  assert.ok(shoreline.length>50)
  for(let i=0;i<9;i++)assert.ok(crest(1340+i*143)[2]>0)
 })
+
+test('valley tiles end at one continuous line across near and far terrain bands',async()=>{
+ const {ground}=await import('../src/lands.js')
+ const scene=new T.Scene(),material=new T.MeshBasicMaterial()
+ const draw=ground(scene,material,(_,d)=>Math.abs(d)*.1)
+ for(const x of [0,1147,3666,5011,8100]){
+  draw(x,0,12000)
+  const limits=new Map()
+  for(const {visible,geometry} of scene.children){
+   if(!visible)continue
+   const p=geometry.attributes.position
+   const band=(p.getZ(0)+p.getZ(p.count-1))/2
+   const [lo,hi]=limits.get(band)||[Infinity,-Infinity]
+   limits.set(band,[Math.min(lo,p.getX(0)),Math.max(hi,p.getX(p.count-1))])
+  }
+  assert.equal(limits.size,12)
+  const common=limits.values().next().value
+  for(const range of limits.values())assert.deepEqual(range,common)
+  assert.ok(x-common[0]>5580+120&&common[1]-x>5580+120)
+ }
+ scene.children.forEach(o=>o.geometry.dispose())
+ material.dispose()
+})

@@ -6,15 +6,42 @@ import {daylight} from './landscape-data.js'
 import {skyCode} from './sky.js?v=range8'
 import {skyLighting,atmosphere,waterLight} from './climate.js?v=range8'
 import {basicVertex} from './gorge-shaders.js?v=range8'
-import {outsideTrain} from './train.js?v=range8'
+import {outsideTrain} from './train.js?v=ridge9'
 import {habitat} from './groves.js?v=range8'
-import {landSurface} from './biomes.js?v=range8'
+import {landSurface} from './biomes.js?v=ridge9'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
 // band exactly before doubling the interval. The railway is at d=0.
 const bands=[[0,300,5,5],[300,780,10,10],[780,1580,10,16],
  [1580,3180,20,20],[3180,5580,20,30],[5580,10080,40,50]]
-function ground(scene,material,height){
+// Continue the valley beyond both ends of the running track. Rotate a
+// distant slice of the same relief across the end of the valley so the
+// forward camera sees the ridge on the far side of the pass.
+function valleyEnds(scene,material,height){
+ for(const side of [-1,1]){
+  const nx=244,nd=80
+  const g=new T.PlaneGeometry(1,1,nx,nd)
+  const p=g.attributes.position
+  for(let j=0;j<=nd;j++)for(let i=0;i<=nx;i++){
+   const z=(i/nx-.5)*21400,d=j/nd
+   const x=side*(6460+d*5270)+(side>0?8100:0)
+   const y=height(3720+z*.57,side*(900+5360*d))
+   // Cross the main crest with smaller saddles sampled along a bent
+   // transect. Both the spacing and the height vary with the relief.
+   const spur=height(3410+1.12*z-1600*d,side*(3150+3380*d+580*Math.sin(.0017*z)))
+   const rock=Math.abs(Math.sin(.005*z+.004*x+.009*spur))
+   const chain=.83+.17*Math.cos(.0011*z+.0002*x)
+   const fade=T.MathUtils.smoothstep(d,0,.29)*T.MathUtils.smoothstep(1-d,0,.19)
+   p.setXYZ(j*(nx+1)+i,x,-12+fade*(96+1.47*y+.205*spur-82*rock)*chain,z)
+  }
+  g.computeVertexNormals()
+  const n=g.attributes.normal
+  if(side>0)for(let j=0;j<n.count;j++)n.setXYZ(j,-n.getX(j),-n.getY(j),-n.getZ(j))
+  scene.add(new T.Mesh(g,material))
+ }
+}
+
+export function ground(scene,material,height){
  const tiles=[]
  for(let k=-8;k<18;k++)for(const side of [-1,1]){
   const x0=k*800
@@ -40,8 +67,10 @@ function ground(scene,material,height){
   }
  }
  return (x,look,reach)=>{
+  // One longitudinal cutoff for every resolution. Staggered cutoffs
+  // leave holes under distant ridges when looking down either track.
+  const range=Math.min(reach,5750)
   for(const tile of tiles){
-   const range=Math.min(reach,3700+tile.near*1.42)
    tile.mesh.visible=(!look||look===tile.side)&&Math.abs(x-tile.x)<range+520&&tile.near<reach
   }
  }
@@ -98,9 +127,18 @@ export async function landscape(scene,air,id){
  const skyDome=new T.Mesh(new T.SphereGeometry(26800,48,24),shader(skyCode))
  skyDome.renderOrder=-1;skyDome.material.depthWrite=false;scene.add(skyDome)
  const surface=shader(landSurface,`varying vec3 P,N;
- void main(){P=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`)
+ void main(){
+  P=position;N=normal;
+  if(position.x>=-6400.&&position.x<=14400.){
+   // Let the last rows meet the valley floor before their tiles unload.
+   float end=smoothstep(4210.,5580.,abs(position.x-cameraPosition.x));
+   P.y=mix(P.y,min(P.y,1.),end);
+  }
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+ }`)
  const terrain=ground(scene,surface,height)
  const updateHorizon=localHorizon(scene,skyDome,uniforms)
+ if(id==='tianshan')valleyEnds(scene,surface,height)
  const water=new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
  water.rotation.x=-Math.PI/2;water.position.x=4050;scene.add(water)
  const sun=new T.DirectionalLight(0xffedd0,2.13)
