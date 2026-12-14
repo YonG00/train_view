@@ -1,4 +1,4 @@
-import {saloon} from './saloon.js?v=rain4'
+import {saloon} from './saloon.js?v=dawn6'
 import * as T from './three.module.min.js'
 
 
@@ -160,8 +160,13 @@ export function coach(scene,otherSide,portrait){
   bounce.intensity=1.05*(1-.91*night-.47*warm)*(1-.48*cloud)
   bounce.color.set(warm?0xffb777:0xe2eeff)
   sunlight.intensity=.8*(1-.95*night-.37*warm)*(1-.63*cloud)
+  const gain=env?.morning?.value??1
+  if(warm&&env?.sunDir&&env.dusk.value===0)sunlight.position.copy(env.sunDir.value)
+  else sunlight.position.set(2,4,-3)
+  sunlight.intensity*=.08+.92*gain
+  bounce.intensity*=.51+.49*gain
   sunlight.color.set(warm?0xffae79:0xfff3e4)
   const x=(t*47+5)%68-34
-  daylight.value=Math.min(1.,night+.52*warm+.52*cloud+.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5))
+  daylight.value=Math.min(1.,night+.52*warm+.29*(1-gain)+.52*cloud+.17*(1+Math.sin(t*.56))+.085*(1+Math.sin(t*1.59))+.38*Math.exp(-x*x/5))
  }
 }

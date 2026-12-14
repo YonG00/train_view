@@ -62,10 +62,15 @@ test('sunrise emerges from sea level, advances on the journey clock, and rewinds
  assert.ok(dir.y<0&&dir.y>-.0235)
  const first=dir.clone()
  air.tick(15)
- assert.ok(dir.y>.0235&&dir.y<.04)
+ assert.ok(dir.y<0&&dir.y>first.y)
+ const startGain=air.uniforms.morning.value
+ air.tick(60)
+ assert.ok(dir.y>0&&dir.y<.0145)
+ assert.ok(air.uniforms.morning.value>startGain)
  assert.ok(Math.abs(dir.length()-1)<1e-7)
  air.tick(152)
- assert.ok(dir.y>.1)
+ assert.ok(dir.y>.03&&dir.y<.05)
+ assert.ok(air.uniforms.morning.value>.88)
  air.tick(0)
  assert.deepEqual(dir,first)
  air.update('night','cloud',true)
@@ -101,4 +106,21 @@ test('finishing four rides preserves weather throughout a full day',()=>{
    assert.deepEqual([rain.value,mist.value,overcast.value],start)
   }
  }
+})
+
+test('skies vary only on entry and sunrise exposure follows the clock in both directions',()=>{
+ let n=0
+ const a=climate(()=>++n*.086)
+ const {morning,cloudForm,skyTint}=a.uniforms
+ const first=cloudForm.value.clone()
+ a.update('sunrise','clear',true);a.tick(0)
+ const tint=skyTint.value.clone()
+ a.tick(80)
+ assert.ok(morning.value>.2&&morning.value<.6)
+ assert.ok(skyTint.value.length()>tint.length())
+ a.tick(0)
+ assert.deepEqual(skyTint.value,tint)
+ assert.deepEqual(first,cloudForm.value)
+ a.changeSky()
+ assert.notDeepEqual(first,cloudForm.value)
 })

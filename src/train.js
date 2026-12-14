@@ -1,5 +1,5 @@
-import {aerial} from './climate.js?v=rain4'
-import {exteriorFrame} from './framing.js?v=land5'
+import {aerial} from './climate.js?v=dawn6'
+import {exteriorFrame} from './framing.js?v=dawn6'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
 
@@ -54,10 +54,25 @@ function skin(cab){
 
 // A continuous paint mask follows the curved nose, door reveals and window
 // recesses. Shade in display space to match the outdoor landscape pass.
+let lettering
+function nameplate(){
+ if(lettering)return lettering
+ const sheet=document.createElement('canvas')
+ sheet.width=1024;sheet.height=256
+ const ctx=sheet.getContext('2d')
+ ctx.fillStyle='#fff'
+ ctx.textBaseline='middle';ctx.textAlign='center'
+ ctx.font='bold 202px "Kaiti SC","STKaiti","KaiTi","Noto Serif CJK SC",serif'
+ ctx.transform(1,0,-.13,1,16,0)
+ Array.from('和谐号').forEach((letter,i)=>ctx.fillText(letter,218+294*i,130))
+ lettering=new T.CanvasTexture(sheet)
+ lettering.anisotropy=4
+ return lettering
+}
 function enamel(cab,tail,clouds,air){
  return new T.ShaderMaterial({
   side:T.DoubleSide,
-  uniforms:{...air,back:{value:tail?1:0},cab:{value:cab?1:0},clouds:{value:clouds}},
+  uniforms:{...air,label:{value:cab?nameplate():clouds},back:{value:tail?1:0},cab:{value:cab?1:0},clouds:{value:clouds}},
   vertexShader:`
    varying vec3 p,n,v;
    void main(){
@@ -69,7 +84,7 @@ function enamel(cab,tail,clouds,air){
    }`,
   fragmentShader:aerial+`
    uniform float back,cab;
-   uniform sampler2D clouds;
+   uniform sampler2D clouds,label;
    varying vec3 p,n,v;
    float edge(float x){float w=max(.003,fwidth(x)*.6);return 1.-smoothstep(-w,w,x);}
    float rect(vec2 q,vec2 size,float r){
@@ -91,7 +106,7 @@ function enamel(cab,tail,clouds,air){
     float env=smoothstep(-.092,.13,R.y);
     float gloss=pow(max(dot(R,normalize(vec3(.77,.32,-.57))),0.),55.);
     // The coated glass picks up the same sky as the landscape dome.
-    vec2 uv=vec2(fract(.48+atan(R.x,-R.z)*.159155),asin(clamp(R.y,0.,1.))*.63662);
+    vec2 uv=vec2(fract(.48+(atan(R.x,-R.z)-cloudForm.x)*.159155),asin(clamp(R.y,0.,1.))*.63662);
     vec3 cloud=texture2D(clouds,uv,1.15).rgb;
     vec3 sky=mix(vec3(.135,.185,.143),mix(vec3(.62,.745,.81),cloud,.78),env)+gloss*.82;
     vec3 paint=mix(vec3(.58,.627,.663),vec3(.87,.902,.917),smoothstep(-.27,.37,N.y));
@@ -106,8 +121,8 @@ function enamel(cab,tail,clouds,air){
     vec3 carbon=vec3(.055,.068,.08)+.075*sky;
     vec3 pano=vec3(.018,.046,.056);
     float red=edge(abs(ty-1.92)-(.095-.064*l))*sides*mix(1.,smoothstep(.93,3.9,s),cab);
-    paint=mix(paint,vec3(.692,.047,.088)+face*.24,red);
-    paint=mix(paint,vec3(.928,.665,.33),line(ty-1.77,.015)*sides*(1.-l));
+    paint=mix(paint,vec3(.024,.166,.42)+face*.15,red);
+    paint=mix(paint,vec3(.174,.435,.708),line(ty-1.77,.015)*sides*(1.-l));
     paint=mix(paint,carbon,band);
     float wx=mod(p.x+1.076,2.152)-1.076;
     vec2 q=vec2(wx,y-2.623);
@@ -186,6 +201,10 @@ function enamel(cab,tail,clouds,air){
      float hatch=rect(vec2(s-7.958,y-2.16),vec2(1.312,1.205),.174);
      hatch-=rect(vec2(s-7.958,y-2.16),vec2(1.293,1.188),.157);
      paint=mix(paint,vec3(.117,.13,.14),hatch*sides*(1.-cockpit)*smoothstep(6.78,7.05,s));
+    }
+    if(cab>.5&&abs(s-10.73)<1.9&&y>.87&&y<1.75){
+     vec2 mark=vec2(.5+sign(p.z)*(10.73-s)/3.8,.5+(y-1.31)/.88);
+     paint=mix(paint,vec3(.029,.071,.141),texture2D(label,mark).a*sides);
     }
     float floorSeam=line(fract((p.x+.1)/1.89)-.5,.009)*edge(y-.92);
     paint*=1.-.29*floorSeam;
@@ -396,7 +415,7 @@ export function outsideTrain(scene,sky,air){
   camera.fov=fov*360/Math.PI
   // When crossing the track axis, the eye passes through the catenary.
   // Start the frustum beyond those wires but before the nearest cab.
-  camera.near=.45+15.4*(1-T.MathUtils.smoothstep(Math.abs(cz),1,13))
+  camera.near=exterior.nose?.09:.45+15.4*(1-T.MathUtils.smoothstep(Math.abs(cz),1,13))
   camera.zoom=exterior.zoom
   camera.updateProjectionMatrix()
  }

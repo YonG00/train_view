@@ -1,8 +1,8 @@
-import {travelSound} from './soundscape.js?v=sea3'
-import {times,skies,nextLight} from './climate.js?v=rain4'
-import {lookAround} from './lens.js?v=land5'
-import {createRide} from './ride.js?v=land5'
-import {endTime,journeyMenu} from './stations.js?v=rain4'
+import {travelSound} from './soundscape.js?v=dawn6'
+import {times,skies,nextLight} from './climate.js?v=dawn6'
+import {lookAround} from './lens.js?v=dawn6'
+import {createRide} from './ride.js?v=dawn6'
+import {endTime,journeyMenu} from './stations.js?v=dawn6'
 import {announcer,reminderBetween} from './announcer.js?v=coast1'
 
 const $=s=>document.querySelector(s)

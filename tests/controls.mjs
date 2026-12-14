@@ -264,3 +264,14 @@ test('an outside drag crosses both cab ends and retains the inland angle after a
  nodes['#train'].onclick()
  assert.deepEqual(settle(),turned)
 })
+
+test('the forward camera supports touch rotation and a reversible zoom',()=>{
+ const {settle,send,taps,nodes}=camera('view=nose')
+ assert.equal(settle().nose,true)
+ send('down',55);send('move',214);send('up',214)
+ const turned=settle()
+ assert.ok(turned.offset.x>0)
+ taps(2);assert.equal(settle().zoom,4)
+ taps(2);assert.deepEqual(settle(),turned)
+ nodes['#train'].onclick();assert.equal(settle().nose,undefined)
+})

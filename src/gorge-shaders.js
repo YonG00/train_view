@@ -1,4 +1,4 @@
-import {waterLight} from './climate.js?v=rain4'
+import {waterLight} from './climate.js?v=dawn6'
 // The outdoor pass works in display-referred RGB, including the reflection target.
 // P is the fragment position in the valley. Y=0 is the water plane.
 export const groundVertex=`

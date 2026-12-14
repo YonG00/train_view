@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {natureBed} from './nature.js?v=sea3'
+import {natureBed} from './nature.js?v=dawn6'
 
 // Keep the two mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.

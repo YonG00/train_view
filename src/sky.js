@@ -1,4 +1,4 @@
-import {skyUniforms} from './climate.js?v=rain4'
+import {skyUniforms} from './climate.js?v=dawn6'
 
 // Spherical cloud coordinates are shared by the sky and its mirror image.
 export const skyCode=skyUniforms+`
@@ -20,18 +20,34 @@ export const skyCode=skyUniforms+`
  void main(){
   vec3 ray=normalize(P-cameraPosition);
   float h=max(0.,ray.y),a=max(0.,dot(ray,sunDir));
-  vec2 uv=vec2(.48+atan(ray.x,-ray.z)*.159155,asin(clamp(h,0.,1.))*.63662);
-  // Across the inland meridian atan jumps by a full turn. Blend to a
-  // continuous local patch here to avoid a bright mip seam in the clouds.
-  vec2 drift=vec2(.000063*clock,0.);
+  // Rotate the dome rather than scrolling a flat background. The texture,
+  // upper cloud deck and low broken layer share one seed and one clock.
+  float spin=cloudForm.x,kind=cloudForm.w;
+  vec2 bearing=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*ray.xz;
+  vec2 uv=vec2(.48+atan(bearing.x,-bearing.y)*.159155,asin(clamp(h,0.,1.))*.63662);
+  vec2 drift=clock*vec2(.000045,0.);
   vec3 clouds=texture2D(sky,uv+drift).rgb;
-  vec2 inland=vec2(.181-.159155*ray.x,uv.y);
-  clouds=mix(clouds,texture2D(sky,inland+drift).rgb,smoothstep(.899,.979,ray.z/max(.001,length(ray.xz))));
+  vec3 patchSky=texture2D(sky,vec2(.21-.159155*bearing.x,uv.y)+drift).rgb;
+  clouds=mix(clouds,patchSky,smoothstep(.89,.97,bearing.y/max(.001,length(bearing))));
+  vec2 plane=bearing/(h+.137);
+  vec2 q0=cloudForm.yz+clock*vec2(.012,-.005);
+  vec2 warp=vec2(noise(q0+plane*1.14),noise(q0.yx+plane*.84))-.5;
+  plane+=.46*warp;
+  vec2 q1=q0+plane*(kind==1.?vec2(1.54,2.82):kind==2.?vec2(3.8):vec2(1.76));
+  float body=noise(q1)*.48+noise(q1*2.07)*.27+noise(q1*4.23)*.16+noise(q1*8.46)*.09;
+  float high=noise(q0+plane*vec2(1.13,4.85))*.67+noise(q0*.44+plane*vec2(2.9,9.6))*.33;
+  float cloud=smoothstep(kind==0.?.62:kind==3.?.38:.51,.77,body+.11*(high-.5));
   float edge=dot(clouds,vec3(.4,.46,.14));
   float cover=smoothstep(.53,.956,edge+.09*h);
+  cover*=kind==0.?.24:kind==1.?.45:.84;
+  float wisps=smoothstep(.47,.79,high)*smoothstep(.01,.24,h)*(kind==1.?.31:.13);
+  float puff=max(wisps,(kind==1.?.57:1.)*cloud*smoothstep(.018,.12,h));
   float height=smoothstep(-.054,.54,h);
   vec3 day=mix(vec3(.757,.85,.921),vec3(.061,.344,.652),sqrt(height));
   day=mix(day,clouds*vec3(1.037,1.04,1.03),.24+.67*cover);
+  vec3 rim=mix(vec3(.643,.733,.816),vec3(1.,.993,.968),smoothstep(.34,.73,body+.09*a));
+  day=mix(day,rim,puff*.79);
+  cover=max(cover,puff);
   day+=vec3(1.,.879,.667)*(.146*pow(a,5.)+.17*pow(a,52.));
   vec3 top=mix(vec3(.204,.455,.72),vec3(.158,.161,.388),dusk);
   vec3 band=mix(vec3(1.,.681,.581),vec3(.86,.314,.28),dusk);
@@ -64,9 +80,12 @@ export const skyCode=skyUniforms+`
    col=mix(rose,lit,cover*.76*smoothstep(.029,.26,h));
    col+=vec3(.136,.115,.049)*exp(-5.4*d);
    col+=vec3(.062,.041,.005)*exp(-26.*d);
+   col*=mix(vec3(.49,.56,.72),vec3(1.04,1.03,1.02),morning);
+   col+=vec3(.31,.105,.049)*pow(a,13.)*exp(-h*4.)*(.62+.38*morning);
+   col=mix(col,day,.33*morning*smoothstep(.04,.37,h));
   }
   if(overcast>.0){
-   vec2 q=ray.xz/(.12+h)*1.63+clock*vec2(.019,.002);
+   vec2 q=bearing/(.12+h)*1.63+q0;
    float cloud=noise(q)*.53+noise(q*2.46)*.26+noise(q*5.9)*.14+noise(q*14.2)*.07;
    vec3 grey=skyTint*(.82-.29*sqrt(height)+(.41*cloud+.36*edge-.364)*smoothstep(0.,.16,h));
    grey+=vec3(.119,.111,.098)*(1.-rain)*pow(a,4.)*(1.-night);
@@ -80,11 +99,11 @@ export const skyCode=skyUniforms+`
    // A shallow layer of humidity filters the bottom more strongly.
    vec3 offset=ray-sunDir;
    offset.y*=1.+.069*exp(-max(sunDir.y,0.)*37.);
-   float dist=length(offset),radius=.0235;
+   float dist=length(offset),radius=.0145;
    float aa=clamp(.6*fwidth(dist),.00034,.002);
    float visible=1.-smoothstep(radius-aa,radius+aa,dist);
    float top=smoothstep(-radius,radius,offset.y);
-   float high=smoothstep(.004,.113,h);
+   float high=smoothstep(.004,.077,h);
    vec3 discColor=mix(vec3(.979,.119,.054),vec3(1.,.397,.118),top);
    discColor=mix(discColor,vec3(1.,.671,.315),high*.87);
    float limb=smoothstep(.73,1.,dist/radius);
@@ -97,7 +116,8 @@ export const skyCode=skyUniforms+`
    col=mix(col,discColor,visible);
    col=mix(col,vec3(.972,.603,.416),(.09+.52*haze)*visible);
    col=mix(col,vec3(.766,.432,.378),.21*haze);
-   col=mix(col,vec3(.796,.376,.288),.19*exp(-h*188.));
+   col=mix(col,vec3(.796,.376,.288),.13*exp(-h*188.));
+   col=mix(col,skyTint,smoothstep(.0,.003,-ray.y-.0017));
   }
   gl_FragColor=vec4(col,1.);
  }`

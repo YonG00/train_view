@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=rain4'
-import {climate} from './climate.js?v=rain4'
-import {gorge} from './gorge.js?v=land5'
-import {halfView} from './lens.js?v=land5'
+import {climate} from './climate.js?v=dawn6'
+import {gorge} from './gorge.js?v=dawn6'
+import {halfView} from './lens.js?v=dawn6'
 import {loadPortrait} from './travellers.js?v=rain4'
-import {coach} from './coach.js?v=rain4'
+import {coach} from './coach.js?v=dawn6'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -77,10 +77,11 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    const scene=new T.Scene()
    const render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=land5')).coast(scene,air)
+    :id==='coast'?await (await import('./coast.js?v=dawn6')).coast(scene,air)
     :await gorge(scene,air)
    routes.set(id,render)
   }
+  if(selected&&selected!==id)air.changeSky()
   draw=routes.get(id)
   selected=id
   environment(light,weather)

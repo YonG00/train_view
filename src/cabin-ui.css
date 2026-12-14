@@ -68,3 +68,8 @@ button{background-color:#18272e75}
  #conditions fieldset{margin-top:2px;margin-bottom:6px}
  #scrub,#scrub+#reminders{margin:0}
 }
+#cameras{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(max(3.5dvh,env(safe-area-inset-top,0px)) + 57px);white-space:nowrap;transition:opacity .45s}
+#cameras button{min-width:46px;font-size:13px;height:34px;padding:0 12px}
+.idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
+@media(min-width:1000px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
+@media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}}
