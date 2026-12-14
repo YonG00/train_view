@@ -1,0 +1,268 @@
+import * as T from './three.module.min.js'
+import {randomStream} from './random.js'
+import {flock} from './countryside.js?v=sea3'
+
+// Build an atlas of branching larches and broadleaf birches once. Each
+// instance has independent taper, colour, root, height and wind phase.
+let atlas
+function foliage(){
+ if(atlas)return atlas
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=1024
+ const ctx=canvas.getContext('2d'),rand=randomStream(113)
+ ctx.lineCap='round'
+ for(let i=0;i<16;i++){
+  ctx.save()
+  ctx.translate((i%4)*256,Math.floor(i/4)*256)
+  ctx.beginPath();ctx.rect(1,1,254,254);ctx.clip()
+  const birch=i>=10,lean=rand()*14-7
+  function branch(x,y,u,v,w,c){
+   ctx.lineWidth=w;ctx.strokeStyle=c
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+  }
+  branch(128,255,128+lean,18,4,birch?'#b9b7a4':'#4b4336')
+  const span=birch?94:74+rand()*27
+  for(let j=0;j<167;j++){
+   const f=rand(),y=9+f*(birch?173:206),a=j*2.399
+   const width=span*(birch?Math.sin(.2+f*2.73)**.59:f**.73)*(.56+.58*rand())
+   const stem=128+lean*(1-f),end=stem+Math.cos(a)*width
+   const top=y+(birch?-16:width*.14)+13*rand()
+   branch(stem,y,end,top,1.35,'#4c4934')
+   for(let k=0;k<14;k++){
+    const s=rand(),x=stem+(end-stem)*s,v=y+(top-y)*s+7*(rand()-.5)
+    const h=rand()*(birch?19:13)+3
+    const tone=Math.min(246,Math.max(25,Math.floor(92+48*Math.sin(a)+57*s+42*rand()-28*f)))
+    ctx.fillStyle='rgb('+tone+','+tone+','+tone+')'
+    for(let l=0;l<14;l++){
+     const u=rand(),off=(rand()-.5)*(birch?18:11)*(1-.73*u)
+     ctx.fillRect(x+off+(end-stem)*u*.072,v-h*u,1.3+3.5*rand(),2+3*rand())
+    }
+   }
+  }
+  ctx.restore()
+ }
+ atlas=new T.CanvasTexture(canvas)
+ return atlas
+}
+
+function standMaterial(uniforms){
+ return new T.ShaderMaterial({
+  uniforms:{atlas:{value:foliage()},grain:uniforms.grain,clock:uniforms.clock},
+  side:T.DoubleSide,alphaToCoverage:true,
+  vertexShader:`
+    attribute vec4 root,habit;
+    attribute vec3 tint;
+    uniform float clock;
+    varying vec2 st; varying vec3 P,leaf;
+    void main(){
+     vec2 toEye=normalize(cameraPosition.xz-root.xz);
+     vec2 tangent=vec2(toEye.y,-toEye.x);
+     vec2 tile=vec2(mod(habit.x,4.),floor(habit.x*.25));
+     st=(tile+.007+.986*uv)*.25;
+     float sway=sin(clock*1.23+habit.y*196.)*.005*uv.y*uv.y;
+     float h=root.w;
+     float gap=distance(root.xz,cameraPosition.xz);
+     vec2 offset=h*(tangent*(position.x*habit.z+habit.w*uv.y+sway)+toEye*.052*(1.-abs(position.x*2.)));
+     P=root.xyz+vec3(offset.x,h*(uv.y-.075-.98*smoothstep(1300.,1820.,gap)),offset.y);
+     leaf=tint;
+     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+    }`,
+  fragmentShader:`
+    uniform sampler2D atlas,grain;
+    varying vec2 st; varying vec3 P,leaf;
+    void main(){
+     vec4 pixel=texture2D(atlas,st,-.3);
+     if(pixel.a<.24)discard;
+     float level=fract(st.y*4.);
+     float light=clamp(.48+.55*sunDir.x*(fract(st.x*4.)-.5)+sunDir.y,.19,1.);
+     float noise=texture2D(grain,(P.xy+.28*P.z)*.0046).r;
+     float mottled=.75+.42*noise+.23*texture2D(grain,P.xz*.000024).r;
+     vec3 col=leaf*(.19+.98*pixel.r+.23*level);
+     col*=mottled*(.56+.59*light)*(.45+.61*smoothstep(.05,.83,level));
+     float hollow=texture2D(grain,(P.xz+P.y*.48)*.000073).r;
+     col*=.64+.58*hollow+.23*noise;
+     col=mix(col,vec3(dot(col,vec3(.26,.6,.14))),.09);
+     col+=vec3(.019,.034,.05);
+     float dist=length(cameraPosition-P);
+     col=mix(col,vec3(.55,.672,.761),1.-exp(-dist*.00052));
+     gl_FragColor=vec4(col,smoothstep(.24,.71,pixel.a));
+    }`
+ })
+}
+function groves(scene,height,id,uniforms,stamp){
+ const forest=id==='forest',random=randomStream(51843)
+ const mat=standMaterial(uniforms),base=new T.PlaneGeometry(1,1,2,1)
+ const stands=[]
+ for(let k=-5;k<33;k++)for(const side of [-1,1])for(let zone=0;zone<4;zone++){
+  const start=[9,195,515,965][zone],end=[195,515,965,1470][zone]
+  const step=[4.7,6.4,8.7,11.3][zone]
+  const roots=[],habits=[],colors=[]
+  for(let i=0;i<300;i+=step)for(let j=start;j<end;j+=step){
+   const x=300*k+i+random()*step,d=side*(j+random()*step)
+   const y=height(x,d)
+   if(y<1.28)continue
+   const patch=Math.sin(.019*x+.028*d)+.77*Math.cos(.031*x-.013*d)+.32*Math.sin(d*.13+x*.084)
+   const opening=forest&&zone===0?.52+.48*Math.cos(.0041*x):0
+   const clearing=opening*(.82+.17*Math.sin(x*.033+d*.05))
+   if(random()>(forest?.84:.55)+.25*patch-clearing)continue
+   const birch=forest&&random()<.37+patch*.24
+   const gold=forest&&random()<.57+.34*Math.cos(.009*x+.022*d)+.15*patch
+   const h=(1-.53*clearing)*Math.min(zone?27:17,(9.7+random()*10+zone*1.7)*(birch?.83:1)*(.9+.09*patch))
+   const hue=random(),lux=(.77+.45*random())*(.88+.17*Math.cos(.016*x-.028*d))
+   const rgb=gold?(birch?[.49+.23*hue,.29+.28*hue,.088+.075*hue]:[.423+.226*hue,.196+.26*hue,.076]):
+    [.096+.087*hue,.137+.114*hue,.086+.046*hue]
+   colors.push(...rgb.map(v=>v*lux))
+   roots.push(x,y,-d,h)
+   habits.push(birch?10+(random()*6|0):random()*10|0,random(),(birch?.62:.36)+random()*.24,(random()-.5)*.072)
+   stamp(x-.28*h,-d+.21*h,h*.52,184)
+  }
+  if(!roots.length)continue
+  const g=new T.InstancedBufferGeometry()
+  g.index=base.index
+  for(const key of ['position','uv'])g.setAttribute(key,base.attributes[key])
+  for(const [key,values,size] of [['root',roots,4],['habit',habits,4],['tint',colors,3]])
+   g.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(values),size))
+  g.instanceCount=roots.length/4
+  const bounds=new T.Box3(),point=new T.Vector3()
+  for(let i=0;i<roots.length;i+=4)bounds.expandByPoint(point.fromArray(roots,i))
+  g.boundingSphere=bounds.expandByScalar(33).getBoundingSphere(new T.Sphere())
+  const mesh=new T.Mesh(g,mat)
+  scene.add(mesh);stands.push({x:300*k+150,side,mesh})
+ }
+ return (x,look)=>{
+  for(const tile of stands)tile.mesh.visible=(!look||tile.side===look)&&Math.abs(tile.x-x)<2050
+ }
+}
+
+function pastures(scene,height,stamp){
+ const rand=randomStream(1334),batches=new Map(),object=new T.Object3D()
+ const hut=new T.CylinderGeometry(.99,1,1,32),roof=new T.CylinderGeometry(.21,1,1,32)
+ const block=new T.BoxGeometry(),body=new T.SphereGeometry(1,10,7)
+ function place(g,x,y,d,w,h,l,color,yaw=0,tilt=0){
+  const key=Math.floor(x/420)
+  if(!batches.has(key))batches.set(key,new Map())
+  const batch=batches.get(key)
+  if(!batch.has(g))batch.set(g,[])
+  object.position.set(x,y,-d);object.rotation.set(0,yaw,tilt,'YXZ');object.scale.set(w,h,l)
+  object.updateMatrix();batch.get(g).push([object.matrix.clone(),new T.Color(color)])
+ }
+ for(const [u,v] of [[185,112],[926,-160],[1890,113],[2850,412],[4215,-202],[5120,173],[6540,126],[7860,-220]]){
+  for(let i=0;i<10;i++){
+   const x=u+21*(i%4)+rand()*5,d=v+Math.floor(i/4)*19+rand()*6
+   const y=height(x,d),r=3.7+rand()*1.9
+   if(y<2.4||Math.abs(height(x,d+r)-y)>.95)continue
+   const trim=rand()<.66?0x305580:0x9e401d
+   place(hut,x,y+.72,d,r,2.9,r,0xe4dfd2)
+   place(roof,x,y+2.99,d,r+.17,1.66,r+.17,0xf6f2e6)
+   for(const off of [.28,1.68,2.11])place(hut,x,y+off,d,r+.045,.105,r+.045,trim)
+   place(hut,x,y+3.84,d,r*.224,.19,r*.224,trim)
+   place(block,x,y+.93,d-Math.sign(d)*r,1.35,2.1,.29,trim)
+   place(block,x,y+.91,d-Math.sign(d)*(r+.17),1.11,1.8,.12,0x482a1f)
+   stamp(x-2,-d+2,r*1.6,199)
+  }
+  for(let i=-13;i<32;i++){
+   const x=u+i*4.5,d=v-Math.sign(v)*(22+5*Math.sin(i*.18)),y=height(x,d)
+   if(y<1.7)continue
+   place(block,x,y+.57,d,.12,1.56,.12,0x645243)
+   const next=height(x+4.5,d)
+   place(block,x+2.25,(y+next)*.5+.95,d,4.57,.065,.074,0x6d5442,0,Math.atan2(next-y,4.5))
+  }
+ }
+ for(let j=0;j<31;j++){
+  const cx=125+j*266,cd=(j%3===1?-1:1)*(57+rand()*102)
+  for(let k=0;k<84;k++){
+   const x=cx+rand()*92,d=cd+rand()*38+11*Math.sin(x*.071),y=height(x,d)
+   if(y<2.1)continue
+   const a=rand()*6.28,black=rand()<.09
+   place(body,x,y+.66,d,.71,.415,.396,black?0x493628:0xede6da,a)
+   place(body,x+.62*Math.cos(a),y+.63+.37*rand(),d+.62*Math.sin(a),.26,.24,.18,0x574636,a)
+   for(const s of [-1,1])place(block,x+s*.37*Math.cos(a),y+.26,d+s*.37*Math.sin(a),.139,.52,.145,0x6c604a,a)
+   stamp(x,-d,1.77,183)
+  }
+ }
+ const mat=new T.MeshLambertMaterial(),clusters=[]
+ for(const [k,group] of batches)for(const [g,items] of group){
+  const mesh=new T.InstancedMesh(g,mat,items.length)
+  items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+  scene.add(mesh);clusters.push({x:k*420+210,mesh})
+ }
+ return x=>{for(const c of clusters)c.mesh.visible=Math.abs(c.x-x)<1760}
+}
+
+export function habitat(scene,height,id,uniforms){
+ const data=new Uint8Array(4096*768)
+ const shade=new T.DataTexture(data,4096,768,T.RedFormat)
+ shade.magFilter=shade.minFilter=T.LinearFilter;shade.needsUpdate=true
+ uniforms.shadeMap={value:shade}
+ function stamp(x,z,r,strength){
+  if(Math.abs(z)>765)return
+  const u=(x+1070)*.4,v=(z+768)*.5,a=r*.4,b=r*.5
+  for(let j=Math.max(0,Math.floor(v-b));j<Math.min(768,v+b);j++)
+   for(let i=Math.max(0,Math.floor(u-a));i<Math.min(4096,u+a);i++){
+    const w=1-((i+.5-u)/a)**2-((j+.5-v)/b)**2
+    if(w>0)data[j*4096+i]=Math.max(data[j*4096+i],strength*Math.min(1,w*1.7))
+   }
+ }
+ const update=id==='forest'?groves(scene,height,id,uniforms,stamp):pastures(scene,height,stamp)
+ const tufts=groundCover(scene,height,id,uniforms)
+ const birds=flock(scene)
+ return (x,look,t)=>{update(x,look);tufts(x,look);birds(t)}
+}
+
+// Tufts close to the embankment and rushes beside slow water. One instanced
+// draw per stretch, with a common wind phase in world space.
+function groundCover(scene,height,id,uniforms){
+ const forest=id==='forest',rng=randomStream(457)
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock:uniforms.clock},
+  vertexShader:`
+   attribute vec4 root;
+   attribute vec3 shade;
+   varying vec3 leaf;
+   uniform float clock;
+   void main(){
+    float sweep=.22*sin(.21*root.x+.33*root.z+1.28*clock);
+    vec3 dir=normalize(vec3(cameraPosition.z-root.z,0.,root.x-cameraPosition.x));
+    vec3 p=root.xyz+root.w*(dir*(position.x+sweep*position.y)+vec3(0.,position.y,position.z));
+    leaf=shade*(.43+.72*position.y);
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 leaf;
+   void main(){
+    gl_FragColor=vec4(mix(leaf,vec3(.55,.62,.67),.0011/gl_FragCoord.w),1.);
+   }`})
+ const pos=[]
+ for(let i=0;i<7;i++){
+  const x=(i-3)*.17,z=rng()*.6-.3
+  pos.push(x-.13,-.14,z,x+.11,-.14,z,x*1.56+.07,.46+.71*rng(),z)
+ }
+ const blade=new T.Float32BufferAttribute(pos,3)
+ const list=[]
+ for(let i=-2;i<43;i++)for(const side of [-1,1]){
+  const roots=[],colors=[]
+  for(let j=0;j<(forest?1100:2850);j++){
+   const x=200*(i+rng()),d=side*(4+390*rng()**2)
+   const y=height(x,d)
+   if(y<.02||y>7||Math.abs(d)<7&&Math.abs(x%32)<3)continue
+   const bank=y<1.48,seed=rng()
+   const patch=.56+.28*Math.sin(x*.19+d*.24)+.18*Math.sin(x*.33-d*.077)
+   if(!bank&&seed>patch)continue
+   const h=(bank?1.31:.31+.48*seed)*(.64+patch*.67)
+   roots.push(x,y,-d,h)
+   const k=.65+.54*rng()
+   colors.push(k*((forest?.36:.32)+.24*patch),k*(forest?.32:.47),k*.153)
+  }
+  if(!roots.length)continue
+  const g=new T.InstancedBufferGeometry()
+  g.setAttribute('position',blade)
+  g.setAttribute('root',new T.InstancedBufferAttribute(new Float32Array(roots),4))
+  g.setAttribute('shade',new T.InstancedBufferAttribute(new Float32Array(colors),3))
+  g.instanceCount=roots.length/4
+  const mesh=new T.Mesh(g,material),x=i*200+100
+  mesh.frustumCulled=false
+  scene.add(mesh);list.push({mesh,x,side})
+ }
+ return (x,look)=>{
+  for(const item of list)item.mesh.visible=Math.abs(item.x-x)<550&&(!look||item.side===look)
+ }
+}

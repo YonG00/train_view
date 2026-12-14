@@ -1,4 +1,4 @@
-import {skyUniforms} from './climate.js?v=dawn6'
+import {skyUniforms} from './climate.js?v=roam7'
 
 // Spherical cloud coordinates are shared by the sky and its mirror image.
 export const skyCode=skyUniforms+`

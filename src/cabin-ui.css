@@ -73,3 +73,22 @@ button{background-color:#18272e75}
 .idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
 @media(min-width:1000px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}}
+#playback{display:block;padding:5px 5px 10px}
+#travelMode{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#0002;padding:3px;border-radius:13px}
+#travelMode button{justify-content:center;letter-spacing:1px;font-size:13px;height:35px}
+#travelMode button[aria-pressed=true]{background:#ffedc8;color:#192e36}
+#modeNote{display:block;opacity:.78;padding:6px 5px 0;font-size:12px}
+#journeys{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#journeys button{height:54px;background:#ffffff08;padding:6px 9px;font-size:14px}
+#journeys button small{font-size:11px;letter-spacing:0;grid-area:2/1/3/3}
+#journeys button[aria-current=true]:after{grid-area:1/2}
+#journeys button[aria-current=true]{background:#ffffff24}
+#route section{width:min(328px,93vw)}
+@media(max-height:490px) and (min-width:620px){
+ #route section{width:min(610px,93vw);grid-template-columns:280px 1fr}
+ #playback,#journeys{grid-column:1}
+ #conditions,#scrub,#reminders{grid-column:2}
+ #conditions{grid-row:1/3}
+ #scrub{grid-row:2;align-self:end}
+ #reminders{grid-row:3}
+}

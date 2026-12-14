@@ -1,13 +1,13 @@
-import {inland,valleySlope} from './inland.js?v=dawn6'
+import {inland,valleySlope} from './inland.js?v=roam7'
 import * as T from './three.module.min.js'
 import {daylight,dataFile} from './landscape-data.js'
-import {skyCode} from './sky.js?v=dawn6'
-import {atmosphere,lamps,skyLighting} from './climate.js?v=dawn6'
-import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=dawn6'
+import {skyCode} from './sky.js?v=roam7'
+import {atmosphere,lamps,skyLighting} from './climate.js?v=roam7'
+import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=roam7'
 import {randomStream} from './random.js'
 import {woodlandData,woodland} from './forest.js?v=land5'
-import {outsideTrain} from './train.js?v=dawn6'
-import {riverLife} from './river-life.js?v=dawn6'
+import {outsideTrain} from './train.js?v=roam7'
+import {riverLife} from './river-life.js?v=roam7'
 
 async function readGrid(folder,name,x0,d0,step,nx,nd){
  const file=folder+'/'+name+'.bin'
@@ -83,7 +83,7 @@ export async function gorge(scene,climate){
  const lighting=skyLighting(scene,climate.uniforms)
  const mirrored=new T.PerspectiveCamera()
  let train
- return (renderer,cam,t,moving,outside=null,target=null,farWindow=false)=>{
+ const render=(renderer,cam,t,moving,outside=null,target=null,farWindow=false)=>{
    if(portrait!==(cam.aspect<1)){
     portrait=cam.aspect<1
     reflection.setSize(portrait?360:640,portrait?640:360)
@@ -113,4 +113,6 @@ export async function gorge(scene,climate){
    renderer.render(scene,cam)
    if(target)renderer.setRenderTarget(null)
  }
+ render.dispose=()=>reflection.dispose()
+ return render
 }

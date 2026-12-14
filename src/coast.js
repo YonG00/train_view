@@ -1,4 +1,4 @@
-import {inland,coastSlope} from './inland.js?v=dawn6'
+import {inland,coastSlope} from './inland.js?v=roam7'
 import {headlands} from './headlands.js?v=land5'
 import * as T from './three.module.min.js'
 import {bridgeTraffic} from './vehicles.js'
@@ -7,11 +7,11 @@ import {fishing} from './fishing.js?v=land5'
 import {daylight,dataFile} from './landscape-data.js'
 import {coastWoodland,woodlandData} from './forest.js?v=land5'
 import {seaMesh} from './swell.js?v=land5'
-import {skyCode} from './sky.js?v=dawn6'
-import {atmosphere,lamps,waterLight,skyLighting} from './climate.js?v=dawn6'
-import {basicVertex} from './gorge-shaders.js?v=dawn6'
+import {skyCode} from './sky.js?v=roam7'
+import {atmosphere,lamps,waterLight,skyLighting} from './climate.js?v=roam7'
+import {basicVertex} from './gorge-shaders.js?v=roam7'
 import {randomStream} from './random.js'
-import {outsideTrain} from './train.js?v=dawn6'
+import {outsideTrain} from './train.js?v=roam7'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
 // The beach profile is shared by the ground mesh and the moving surf.
@@ -474,7 +474,7 @@ export async function coast(scene,climate){
  let train
  const lighting=skyLighting(scene,climate.uniforms)
  const mirror=new T.PerspectiveCamera()
- return (renderer,camera,t,moving,external=null,target=null,farWindow=false)=>{
+ const render=(renderer,camera,t,moving,external=null,target=null,farWindow=false)=>{
   const x=t*47
   lighting()
   camera.position.set(x,35,0)
@@ -494,4 +494,6 @@ export async function coast(scene,climate){
   renderer.setRenderTarget(target);renderer.render(scene,camera)
   if(target)renderer.setRenderTarget(null)
  }
+ render.dispose=()=>reflection.dispose()
+ return render
 }

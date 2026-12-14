@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=rain4'
-import {climate} from './climate.js?v=dawn6'
-import {gorge} from './gorge.js?v=dawn6'
-import {halfView} from './lens.js?v=dawn6'
+import {climate} from './climate.js?v=roam7'
+import {gorge} from './gorge.js?v=roam7'
+import {halfView} from './lens.js?v=roam7'
 import {loadPortrait} from './travellers.js?v=rain4'
-import {coach} from './coach.js?v=dawn6'
+import {coach} from './coach.js?v=roam7'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -70,19 +70,45 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   light=time;weather=sky
   air.update(light,weather,selected==='coast')
  }
- const routes=new Map()
- let draw,selected
- async function select(id){
-  if(!routes.has(id)){
-   const scene=new T.Scene()
-   const render=plateau ? await (await import('./lake.js')).mountains(scene)
-    :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=dawn6')).coast(scene,air)
-    :await gorge(scene,air)
-   routes.set(id,render)
+ // Retain only the current world. The sky, train lettering and foliage
+ // atlas are shared. Ground textures, buffers and reflection targets are local.
+ function release(scene,render){
+  const geometry=new Set(),materials=new Set(),textures=new Set()
+  scene.traverse(o=>{
+   if(o.geometry)geometry.add(o.geometry)
+   if(o.isInstancedMesh)o.dispose()
+   if(o.material)materials.add(o.material)
+  })
+  for(const m of materials){
+   for(const [name,{value}] of Object.entries(m.uniforms||{})){
+    if(value?.isTexture&&!value.isRenderTargetTexture&&!['sky','canopy','atlas','clouds','label'].includes(name))
+     textures.add(value)
+   }
+   m.dispose()
   }
-  if(selected&&selected!==id)air.changeSky()
-  draw=routes.get(id)
+  geometry.forEach(g=>g.dispose())
+  textures.forEach(t=>t.dispose())
+  render.dispose?.()
+  scene.clear()
+ }
+ let draw,selected,world
+ async function select(id){
+  if(selected===id)return
+  const scene=new T.Scene()
+  let render
+  try{
+   render=plateau ? await (await import('./lake.js')).mountains(scene)
+    :fields ? await (await import('./lingnan.js')).lingnan(scene)
+    :id==='coast'?await (await import('./coast.js?v=roam7')).coast(scene,air)
+    :id==='east'?await gorge(scene,air)
+    :await (await import('./lands.js?v=roam7')).landscape(scene,air,id)
+  }catch(error){
+   release(scene,{})
+   throw error
+  }
+  if(world){release(world,draw);air.changeSky()}
+  world=scene
+  draw=render
   selected=id
   environment(light,weather)
  }

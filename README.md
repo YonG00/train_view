@@ -1,6 +1,6 @@
-# 山河入窗 · 粤东窗景与南澳海岸
+# 山河入窗 · 和谐号观景之旅
 
-[粤东窗景](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
+[无限穿越](https://yong00.github.io/train_view/?scene=forest&mode=infinite) · [大兴安岭](https://yong00.github.io/train_view/?scene=forest) · [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie&view=side&t=41) · [粤东窗景](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
 从靠窗座位望出去，可以沿着粤东的山林、石桥和稻田前行，也可以在南澳海岸看灯塔、风机、渔船和沙湾。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出约 80 秒后整个日轮离开地平线，环境光与倒影同步变化。
 
@@ -12,7 +12,8 @@
 
 ## 操作
 
-- 每趟结束会回到同一线路的起点继续播放，时刻按「日出 → 白天 → 黄昏 → 夜晚 → 日出」轮换。天气、视角、倍率和声音模式保持不变。点暂停可以停在当前画面。
+- 左上角可选择「固定观景」或「无限穿越」。无限穿越每程换线路和时刻，同一条线路再次出现时更换天气。新地区的高程取样和设计说明见[地形资料](notices/ranges.md)。
+- 固定观景每趟结束会回到同一线路的起点继续播放，时刻按「日出 → 白天 → 黄昏 → 夜晚 → 日出」轮换。天气、视角、倍率和声音模式保持不变。点暂停可以停在当前画面。
 - 晴天日出时，太阳从海平面升起。海水颜色和反光随天气变化，雨天能看到车窗上滑落的水滴，也能在海面、河面和鱼塘看到落雨波纹。试试[海上日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=6)、[风车岬](https://yong00.github.io/train_view/?scene=coast&view=side&t=37)、[雨中青澳湾](https://yong00.github.io/train_view/?scene=coast&weather=rain&t=154&view=side&sound=nature)。
 
 - 点左上角的旅程名，任选日出、白天、黄昏或夜晚，再选晴天、阴天、雾天、雨天或暴雨。暂停时也能切换。点击画面收起菜单，复制地址即可分享所选旅程、时刻和天气。

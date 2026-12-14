@@ -6,7 +6,7 @@ import {reminderBetween} from '../src/announcer.js'
 import {lookAround} from '../src/lens.js'
 
 test('two continuous journeys change their internal signage without arrival speech',()=>{
- assert.deepEqual(Object.keys(journeys),['east','coast'])
+ assert.deepEqual(Object.keys(journeys),['east','forest','prairie','coast'])
  for(const [id,{title,points}] of Object.entries(journeys)){
   assert.equal(points[0][0],0)
   points.forEach(([t,name],i)=>{

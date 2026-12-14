@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {journeys} from './stations.js?v=dawn6'
+import {journeys} from './stations.js?v=roam7'
 
 // Loop periods exclude the 250 ms of continuation either side of the edit.
 // Slightly different speeds keep independent textures from repeating together.
@@ -15,6 +15,14 @@ const mixes={
   [.79,     0,      .06,    .31,    .22], // paddy fields
   [.58,     0,      .47,    .36,    .13]  // ponds
  ],
+ forest:[
+  [.51,0,.36,.71,.04],[.71,0,.09,.67,.08],
+  [.43,0,.69,.42,.09],[.65,0,.14,.8,.03]
+ ],
+ prairie:[
+  [.79,0,.34,.04,.19],[.88,0,.07,.01,.27],
+  [.66,0,.52,.01,.14],[.91,0,.04,0,.22]
+ ],
  coast:[
   [.51,     .76,    0,      0,      0],   // rocky point
   [.82,     .48,    0,      0,      0],   // windy ridge
@@ -25,7 +33,7 @@ const mixes={
 }
 const names=['wind',...Object.keys(tracks)]
 export function natureMix(route,time,weather='clear'){
- const id=route==='coast'?'coast':'east'
+ const id=Object.hasOwn(mixes,route)?route:'east'
  const {points}=journeys[id],rows=mixes[id]
  let i=0
  while(i+1<points.length&&time>=points[i+1][0]+5)i++
@@ -115,7 +123,7 @@ export function natureBed(ctx,output,decode){
  function select(route,t,condition='clear'){
   weather=condition
   if(!channels.rain&&(weather==='rain'||weather==='storm'))start('rain',rainfall(ctx))
-  const id=route==='coast'?'coast':'east'
+  const id=Object.hasOwn(mixes,route)?route:'east'
   move(id,t,true)
   // Load only sounds used along this journey. Reuse buffers on return.
   for(const key of Object.keys(tracks)){

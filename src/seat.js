@@ -1,8 +1,9 @@
-import {travelSound} from './soundscape.js?v=dawn6'
-import {times,skies,nextLight} from './climate.js?v=dawn6'
-import {lookAround} from './lens.js?v=dawn6'
-import {createRide} from './ride.js?v=dawn6'
-import {endTime,journeyMenu} from './stations.js?v=dawn6'
+import {travelSound} from './soundscape.js?v=roam7'
+import {times,skies,nextLight} from './climate.js?v=roam7'
+import {lookAround} from './lens.js?v=roam7'
+import {createRide} from './ride.js?v=roam7'
+import {modes,nextPass} from './itinerary.js?v=roam7'
+import {endTime,journeyMenu,journeys} from './stations.js?v=roam7'
 import {announcer,reminderBetween} from './announcer.js?v=coast1'
 
 const $=s=>document.querySelector(s)
@@ -21,7 +22,32 @@ for(const key of Object.keys(settings)){
 let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
 let running=false,sound,blocked=false,last=performance.now(),dirty=true
 let timer,checkAudio,elapsed=0
-let selected=mark&&params.get('scene')==='coast'?'coast':'east'
+let selected=mark&&Object.hasOwn(journeys,params.get('scene'))?params.get('scene'):'east'
+let switching=false
+const historySky=new Map([[selected,environment.weather]])
+const travelMode=$('#travelMode')
+let travel=travelMode&&params.get('mode')==='infinite'?'infinite':'fixed'
+function indicateMode(){
+ if(!travelMode)return
+ for(const b of travelMode.children)b.setAttribute('aria-pressed',String(b.dataset.travel===travel))
+ $('#modeNote').textContent=travel==='fixed'?'沿原线路循环，只变换时刻':'每程换景换时刻，重游时天气也会变'
+}
+if(travelMode){
+ for(const [key,name] of Object.entries(modes)){
+  const b=document.createElement('button')
+  b.dataset.travel=key;b.textContent=name
+  b.onclick=()=>{
+   if(switching||travel===key)return
+   travel=key;historySky.clear();historySky.set(selected,environment.weather)
+   const url=new URL(location.href)
+   url.searchParams.set('mode',key)
+   history.replaceState(null,'',url)
+   indicateMode()
+  }
+  travelMode.append(b)
+ }
+ indicateMode()
+}
 mark?.(selected)
 const seek=$('#seek'),position=$('#position')
 const timestamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -86,7 +112,7 @@ function soundLabel(){
  if(!menu)return
  for(const b of menu.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
  const wet=['rain','storm'].includes(environment.weather)
- $('#natureDetail').textContent=selected==='coast'?(wet?'海风 · 潮声 · 雨声':'海风 · 潮声')
+ $('#natureDetail').textContent=journeys[selected].sound?journeys[selected].sound+(wet?' · 雨声':''):selected==='coast'?(wet?'海风 · 潮声 · 雨声':'海风 · 潮声')
    :(wet?'流水 · 林风 · 雨声':'流水 · 林风 · 虫鸣')
  reminder.disabled=mode!=='train'
  $('#reminderNote').hidden=!reminder.disabled
@@ -184,22 +210,53 @@ function controls(){
  dirty=true;last=performance.now()
  audio();wake()
 }
-// The next pass changes only daylight. Keep the user's lens, route, weather,
-// sound and elapsed reminder clock. Never roll forward while scrubbing.
-function continueJourney(){
+// Keep only one scene switch in flight. Never advance the clock or commit
+// a route until all of its resources have arrived.
+async function transfer(next){
+ switching=true
+ route?.setAttribute('aria-busy','true')
+ if(seek)seek.disabled=true
+ try{
+  await ride.select(next)
+  selected=next
+  lens.changeRoute(next)
+  mark?.(next)
+ }finally{
+  switching=false
+  route?.removeAttribute('aria-busy')
+  if(seek)seek.disabled=false
+  last=performance.now()
+ }
+}
+async function continueJourney(){
+ if(switching)return
+ const plan=nextPass(travel,selected,environment.light,environment.weather,historySky)
+ if(plan.scene!==selected){
+  try{await transfer(plan.scene)}
+  catch{
+   // A missing download must not stop the trip. Retry at the next boundary.
+   plan.weather=environment.weather
+   if(travelMode)$('#modeNote').textContent='下一段暂时无法加载，本程沿原线路继续'
+  }
+ }
  time=Math.max(0,time-endTime)
- environment.light=nextLight(environment.light)
+ environment.light=plan.light
+ environment.weather=plan.weather
+ historySky.set(selected,plan.weather)
  applyEnvironment()
  const url=new URL(location.href)
- url.searchParams.set('light',environment.light)
+ if(mark)url.searchParams.set('scene',selected)
+ url.searchParams.set('light',plan.light)
+ url.searchParams.set('weather',plan.weather)
  url.searchParams.delete('t')
  history.replaceState(null,'',url)
- updatePosition()
+ updatePosition();audio()
+ el.style.opacity=''
  el.animate([{opacity:.08},{opacity:1}],{duration:920,easing:'ease-out'})
 }
 function play(){
  document.body.classList.add('inside')
- if(!running&&time>=endTime)continueJourney()
+ if(!switching&&!running&&time>=endTime)continueJourney()
  running=!running
  if(!running)quiet()
  controls()
@@ -225,13 +282,13 @@ for(const [key,options] of Object.entries(settings)){
   b.textContent=title
   b.dataset.value=value
   b.onclick=()=>{
-   if(environment[key]===value)return
+   if(switching||environment[key]===value)return
    environment[key]=value
    applyEnvironment()
    const url=new URL(location.href)
    url.searchParams.set(key,value)
    history.replaceState(null,'',url)
-   if(key==='weather')audio()
+   if(key==='weather'){historySky.set(selected,value);audio()}
    el.animate([{opacity:.76},{opacity:1}],{duration:360,easing:'ease-out'})
   }
   group.append(b)
@@ -252,12 +309,10 @@ if(route){
    if(!stop||route.hasAttribute('aria-busy'))return
    const next=stop.dataset.journey
    if(next&&next!==selected){
-    route.setAttribute('aria-busy','true')
     try{
-     await ride.select(next)
-     selected=next
-     lens.changeRoute(selected)
-     mark(selected)
+     await transfer(next)
+     historySky.set(selected,environment.weather)
+     indicateMode()
      if(time>=endTime)elapsed=0
      const url=new URL(location.href)
      url.searchParams.set('scene',selected)
@@ -267,7 +322,7 @@ if(route){
     }catch{
      stop.querySelector('small').textContent='载入失败，点击重试'
      return
-    }finally{route.removeAttribute('aria-busy')}
+    }
    }else if(!next)time=Number(stop.dataset.time)
    route.open=false
    if(!next)lens.showWindow(true)
@@ -279,14 +334,14 @@ function frame(now){
  requestAnimationFrame(frame)
  const dt=Math.max(0,Math.min(.12,(now-last)/1000));last=now
  const changing=lens.step(dt)
- if((!running||seeking)&&!dirty&&!changing)return
+ if(switching||(!running||seeking)&&!dirty&&!changing)return
  dirty=false
  const {yaw,pitch,zoom}=lens.eye
- if(running&&!seeking&&!document.hidden){
+ if(running&&!switching&&!seeking&&!document.hidden){
   const prompt=reminderBetween(elapsed,elapsed+dt)
   elapsed+=dt
   time+=dt
-  if(time>=endTime)continueJourney()
+  if(time>=endTime){continueJourney();return}
   else if(mode==='train'&&reminder?.checked&&prompt)audio(()=>speech.say(prompt))
  }
  const fading=running&&!seeking&&time>endTime-.7
