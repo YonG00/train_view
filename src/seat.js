@@ -1,9 +1,10 @@
-import {travelSound} from './soundscape.js?v=li11'
+import {soundDetail} from './nature.js?v=snow12'
+import {travelSound} from './soundscape.js?v=snow12'
 import {times,skies,nextLight} from './climate.js?v=li11'
 import {lookAround} from './lens.js?v=li11'
-import {createRide} from './ride.js?v=li11'
-import {nextPass} from './itinerary.js?v=li11'
-import {endTime,journeyMenu,journeys} from './stations.js?v=li11'
+import {createRide} from './ride.js?v=snow12'
+import {nextPass} from './itinerary.js?v=snow12'
+import {endTime,journeyMenu,journeys} from './stations.js?v=snow12'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
@@ -117,14 +118,7 @@ function soundLabel(){
  if(!menu)return
  for(const b of menu.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
  const {weather,light}=environment
- const rain=weather==='storm'?'雷雨':weather==='rain'?'雨声':''
- const backdrop={
-  east:'溪水',guilin:'江流',forest:'林风',prairie:'草原风',tianshan:'山风 · 融水',
-  qinghai:'湖浪',badain:'沙丘风',coast:'海风 · 潮声'
- }
- const living=['east','guilin','forest','prairie'].includes(selected)
- const detail=light==='night'||light==='sunset'?'虫鸣':selected==='prairie'?'草虫':'鸟鸣'
- $('#natureDetail').textContent=[backdrop[selected],living&&!rain?detail:'',rain].filter(Boolean).join(' · ')
+ $('#natureDetail').textContent=soundDetail(selected,time,weather,light)
 }
 function audio(){
  clearTimeout(checkAudio)
@@ -154,6 +148,7 @@ function showSounds(open){
  menu.hidden=!open
  soundButton.setAttribute('aria-expanded',String(open))
  if(open){
+  soundLabel()
   if(route)route.open=false
   menu.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
  }
@@ -359,6 +354,7 @@ function frame(now){
  const fading=running&&!seeking&&time>endTime-.7
  if(fading||el.style.opacity)el.style.opacity=fading?String(.08+.92*(endTime-time)/.7):''
  if(route?.open)updatePosition()
+ if(menu&&!menu.hidden&&Math.floor(time)!==Math.floor(time-dt))soundLabel()
  if(mode!=='mute'&&running)sound?.move(selected,time,yaw)
  ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior())
  if(caption&&$('#start').disabled){

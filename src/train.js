@@ -254,7 +254,7 @@ function kit(parent,infrastructure=false){
     if(place.y>32.26&&place.y<32.655){
      // Slab joints and rail seats stay aligned with the 640 mm fasteners.
      // Filter short repeats out as the view approaches the vanishing point.
-     float axis=min(abs(place.z),abs(place.z+5.));
+     float axis=abs(place.z);
      float across=abs(axis-.718);
      float lateral=max(.001,fwidth(place.z));
      float near=1.-smoothstep(.12,.65,footprint);
@@ -350,13 +350,13 @@ function cars(clouds,air){
   }
  }
  // Contact shadow in the ballastless track bed, including the inter-car gaps.
- const shadow=new T.Mesh(new T.PlaneGeometry(205,6.7),new T.ShaderMaterial({
+ const shadow=new T.Mesh(new T.PlaneGeometry(205,5.3),new T.ShaderMaterial({
   transparent:true,depthWrite:false,
   vertexShader:`varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 q;void main(){float a=1.-smoothstep(96.,102.,abs(q.x));
     float k=(1.-smoothstep(1.3,3.33,abs(q.y)))*a;gl_FragColor=vec4(.022,.032,.042,k*.68);}`
  }))
- shadow.position.set(-.48,-.145,.28);shadow.rotation.x=-Math.PI/2;train.add(shadow)
+ shadow.position.set(-.48,-.145,0);shadow.rotation.x=-Math.PI/2;train.add(shadow)
  finish()
  return train
 }
@@ -372,51 +372,45 @@ function viaduct(){
  function span(y,z,h,w,color){
   for(let i=-33;i<=33;i++)box(128*i,y,z,128,h,w,color)
  }
- // Two slab tracks. Repeat the bridge by a whole number of 32 m spans.
- for(const z of [0,-5]){
-  span(-.32,z,.3,3.04,0x92928e)
-  for(const side of [-1,1]){
-   const edge=z+side*.718
-   span(-.12,edge,.16,.145,0x635449)
-   span(-.024,edge,.051,.079,0xddd8ce)
-   for(let i=-480;i<480;i++)box(i*.64,-.146,edge,.21,.078,.372,0x534e48)
-  }
-  span(5.365,z,.021,.024,0x474240)
- }
- span(-.71,-2.5,.48,12.14,slab)
- span(-1.08,-2.5,.39,10.9,0x696866)
- span(-2.31,-2.5,2.38,6.86,0x97948c)
- for(const z of [3.37,-8.37]){
-  span(-.426,z,.36,.39,cap)
+ // One centred slab and a cantilever from the inland (+Z) parapet.
+ // The passenger window looks towards -Z, away from the supports.
+ span(-.32,0,.3,3.04,0x92928e)
+ span(5.365,0,.021,.024,0x474240)
+ span(-.71,0,.48,6.24,slab)
+ span(-1.08,0,.39,5.59,0x696866)
+ span(-2.31,0,2.38,4.32,0x97948c)
+ for(const side of [-1,1]){
+  const edge=side*.718
+  span(-.12,edge,.16,.145,0x635449)
+  span(-.024,edge,.051,.079,0xddd8ce)
+  for(let i=-480;i<480;i++)box(i*.64,-.146,edge,.21,.078,.372,0x534e48)
+  const z=side*2.94
+  span(-.426,z,.36,.36,cap)
   for(const h of [-.05,.25,.59])span(h,z,.051,.048,steel)
+  span(-.84,z,.19,.08,0xd4d2cd)
   for(let i=-368;i<=368;i++)box(i*2,.12,z,.063,1.01,.07,steel)
  }
- // Keep the deck and sparse supports going into the haze in end-on views.
  for(let x=1568;x<=4288;x+=32)for(const side of [-1,1])
-  box(x*side,-21.97,-2.5,3.36,37.1,7.12,0xacb1aa)
+  box(x*side,-21.97,0,3.2,37.1,4.45,0xacb1aa)
  for(let x=-1536;x<=1536;x+=32){
-  put(collar,x,-4.51,-2.5,4.39,1.15,7.62,0x90938d)
-  put(tapered,x,-21.97,-2.5,3.36,34.74,7.12,0xacb1aa)
-  put(collar,x,-29.9,-2.5,4.3,2.76,8.1,0x797e78)
-  box(x,-3.87,-2.5,4.54,.14,7.81,0xb0aaa2)
-  box(x,-2.24,.95,.144,2.36,.07,steel)
-  box(x+16,-2.98,.94,31.85,.13,.17,0x73746b)
-  box(x+16,-.84,3.59,31.94,.19,.08,0xd4d2cd)
-  box(x,-1.45,-2.5,.21,1.97,9.84,0x747575)
-  for(const dx of [-1,1])box(x+dx,-3.74,-2.5,1.05,.64,6.93,0x545658)
-  if(x%64===0){
-   box(x,3.8,-8.22,.235,8.8,.24,0x7a7974)
-   box(x,7.46,-4,.17,.26,9.52,steel)
-   box(x,6.46,-6.37,.13,.17,4.13,steel,-.5)
-   for(const z of [0,-5]){
-    box(x,6.37,z,.088,1.94,.074,0x363638)
-    box(x,5.61,z,.062,.081,1.32,steel)
-    for(let j=-4;j<4;j++){
-     const a=6.28+.036*j*j,b=6.28+.036*(j+1)*(j+1)
-     box(x+36+j*8,(a+b)*.5,z,8.02,.024,.024,steel,0,0,Math.atan2(b-a,8))
-     box(x+32+j*8,a*.5+2.68,z,.017,a-5.36,.021,steel)
-    }
-   }
+  put(collar,x,-4.51,0,4.19,1.15,4.92,0x90938d)
+  put(tapered,x,-21.97,0,3.2,34.74,4.45,0xacb1aa)
+  put(collar,x,-29.9,0,4.3,2.76,5.3,0x797e78)
+  box(x,-3.87,0,4.41,.14,5.13,0xb0aaa2)
+  box(x,-2.24,2.19,.144,2.36,.07,steel)
+  box(x+16,-2.98,2.21,31.85,.13,.17,0x73746b)
+  box(x,-1.45,0,.21,1.97,5.08,0x747575)
+  for(const dx of [-1,1])box(x+dx,-3.74,0,1.05,.64,4.3,0x545658)
+  if(x%64!==0)continue
+  box(x,3.61,2.84,.215,8.04,.221,0x7a7974)
+  box(x,7.46,1.23,.125,.15,3.53,steel)
+  box(x,6.65,1.62,.09,.10,2.94,steel,.58)
+  box(x,6.37,0,.078,1.94,.069,0x363638)
+  box(x,5.61,0,.062,.081,1.32,steel)
+  for(let j=-4;j<4;j++){
+   const a=6.28+.036*j*j,b=6.28+.036*(j+1)*(j+1)
+   box(x+36+j*8,(a+b)*.5,0,8.02,.024,.024,steel,0,0,Math.atan2(b-a,8))
+   box(x+32+j*8,a*.5+2.68,0,.017,a-5.36,.021,steel)
   }
  }
  finish()

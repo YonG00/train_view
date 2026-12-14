@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {setTimeout as delay} from 'node:timers/promises'
-import {natureMix} from '../src/nature.js'
+import {natureMix,soundDetail} from '../src/nature.js'
 import {journeys,endTime} from '../src/stations.js'
 import {travelSound} from '../src/soundscape.js'
 
@@ -198,16 +198,16 @@ test('each landscape responds to light, fog, changing rain and loss of daylight'
 test('daylight and weather changes retune a running mix without railway audio',async t=>{
  const {sound,wait,sources,urls}=harness(t)
  sound.select('nature','guilin',15,'clear','sunrise')
- await wait(5)
+ await wait(4)
  const birds=sources.find(s=>s.loopEnd===29.25)
  assert.ok(birds.output.gain.value>0)
  sound.select('nature','guilin',15,'clear','night')
  assert.equal(birds.output.gain.value,0)
  sound.select('nature','guilin',15,'storm','night')
- await wait(6)
+ await wait(5)
  sound.select('nature','guilin',15,'clear','day')
  assert.ok(birds.output.gain.value>0)
- assert.deepEqual(urls.sort(),['grove.mp3','lap.mp3','summer.mp3'])
+ assert.deepEqual(urls.sort(),['grove.mp3','lap.mp3'])
 })
 test('thunder is delayed and stops on pause, clearing, muting or seeking',async t=>{
  const {sound,sources,wait,train,nature}=harness(t)
@@ -230,4 +230,33 @@ test('thunder is delayed and stops on pause, clearing, muting or seeking',async 
  sound.move('coast',75,0)
  assert.ok(shot.stopped)
  assert.equal(sources.at(-1),shot)
+})
+
+test('winter has no meltwater, dry dunes have no water, and calls follow habitat',()=>{
+ for(let t=0;t<endTime;t+=.5){
+  const m=natureMix('tianshan',t)
+  assert.ok(m.snow>0)
+  assert.equal(m.grove+m.lap+m.tide+m.summer+m.stream+m.lark+m.gull,0)
+ }
+ assert.ok(natureMix('forest',45).pine>0)
+ assert.ok(natureMix('prairie',45).lark>0)
+ assert.equal(natureMix('prairie',45,'clear','night').lark,0)
+ assert.ok(natureMix('qinghai',3).gull>0)
+ assert.equal(natureMix('qinghai',65).gull,0)
+ assert.equal(natureMix('badain',60).lap,0)
+ assert.ok(natureMix('badain',110).lap>0)
+ assert.equal(natureMix('badain',60,'rain').sand,0)
+ assert.doesNotMatch(soundDetail('tianshan',20,'clear','day'),/水|溪流|虫鸣/)
+})
+test('changing from winter to grassland silences the blizzard and reuses the right clips',async t=>{
+ const {sound,sources,urls,wait}=harness(t)
+ sound.select('nature','tianshan',5)
+ await wait(2)
+ const snow=sources.at(-1)
+ assert.ok(snow.output.gain.value>0)
+ sound.select('nature','prairie',29)
+ await wait(3)
+ assert.equal(snow.output.gain.value,0)
+ assert.ok(sources.at(-1).output.gain.value>0)
+ assert.deepEqual(urls,['snow.mp3','lark.mp3'])
 })

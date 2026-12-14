@@ -2,6 +2,8 @@
 
 [桂林漓江](https://yong00.github.io/train_view/?scene=guilin&t=104&sound=nature) · [海岸雷阵雨](https://yong00.github.io/train_view/?scene=coast&weather=storm&sound=nature) · [自动切换](https://yong00.github.io/train_view/?scene=forest&mode=auto) · [大兴安岭](https://yong00.github.io/train_view/?scene=forest) · [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie&view=side&t=41) · [新疆天山](https://yong00.github.io/train_view/?scene=tianshan) · [青海湖](https://yong00.github.io/train_view/?scene=qinghai&view=nose) · [巴丹吉林](https://yong00.github.io/train_view/?scene=badain&t=104&view=side) · [粤东水乡](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
+主线采用单线高架，接触网立柱布置在远离观景窗的一侧。天山采用全程冬景，雪原、云杉和冰河伴随列车。选择自然声可以听到雪岭风、大兴安岭的松涛、草原云雀和青海湖水鸟。沙漠中只在海子附近能听见拍岸水声。
+
 可以从粤东稻田出发，沿桂林漓江看峰林和竹筏，穿过大兴安岭的秋林、呼伦贝尔的草原，沿天山雪峰、青海湖花田和巴丹吉林沙丘行驶，最后到达南澳海岸。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
 
 车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://yong00.github.io/train_view/?view=front&zoom=2) 可查看车端门与旅客信息屏。

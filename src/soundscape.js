@@ -1,6 +1,6 @@
 import {randomStream} from './random.js'
 import {thunderTrack} from './thunder.js?v=li11'
-import {natureBed} from './nature.js?v=li11'
+import {natureBed} from './nature.js?v=snow12'
 
 // Keep the two mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.
@@ -146,7 +146,7 @@ function trainBed(ctx,master,decode){
    if(Math.abs(t-lastUpdate)<.075)return
    lastUpdate=t
    // Low pressure pulses from catenary masts coincide with the visual pass.
-   const x=((t*47+5)%68)-34
+   const x=((t*47+32)%64)-32
    const gust=.23*Math.exp(-x*x/21)
    const passing=.31*Math.exp(-Math.pow((t-78)*.92,2))
    set(air.gain,.77+.084*Math.sin(t*.41)+gust+passing,.07)

@@ -1,15 +1,15 @@
 import * as T from './three.module.min.js'
 import {localHorizon} from './horizon.js?v=range8'
-import {elevation,profile} from './atlas.js?v=li11'
+import {elevation,profile} from './atlas.js?v=snow12'
 import {randomStream} from './random.js'
 import {daylight} from './landscape-data.js'
 import {skyCode} from './sky.js?v=li11'
 import {skyLighting,atmosphere,waterLight} from './climate.js?v=li11'
-import {basicVertex} from './gorge-shaders.js?v=li11'
-import {outsideTrain} from './train.js?v=li11'
-import {rafts} from './li.js?v=li11'
-import {habitat} from './groves.js?v=li11'
-import {landSurface} from './biomes.js?v=li11'
+import {basicVertex} from './gorge-shaders.js?v=snow12'
+import {outsideTrain} from './train.js?v=snow12'
+import {rafts} from './li.js?v=snow12'
+import {habitat} from './groves.js?v=snow12'
+import {landSurface} from './biomes.js?v=snow12'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
 // band exactly before doubling the interval. The railway is at d=0.
@@ -62,6 +62,20 @@ export function ground(scene,material,height){
     const sz=((j<nd?p.getY(b+nx+1):height(x,d+side*dd))-(j?p.getY(b-nx-1):height(x,d-side*dd)))/(2*dd*side)
     n.setXYZ(b,sx,1,sz)
    }
+   // Neighbouring slopes occlude the open sky at the base of a ridge.
+   // Use symmetric samples so curved saddles retain detail in deep shade.
+   const basin=new Float32Array(p.count)
+   const stride=nx+1
+   for(let j=0;j<=nd;j++)for(let a=0;a<=nx;a++){
+    const b=j*stride+a
+    const radius=Math.min(4,a,nx-a,j,nd-j)
+    if(!radius)continue
+    const off=radius*stride,h=p.getY(b)
+    const curve=(p.getY(b-radius)+p.getY(b+radius)-2*h)/dx+
+     (p.getY(b-off)+p.getY(b+off)-2*h)/dd
+    basin[b]=Math.max(-1,Math.min(1,curve/radius))
+   }
+   g.setAttribute('basin',new T.BufferAttribute(basin,1))
    const mesh=new T.Mesh(g,material)
    scene.add(mesh)
    tiles.push({mesh,side,x:x0+400,near})
@@ -81,7 +95,7 @@ const colors={guilin:[.053,.336,.279],forest:[.083,.194,.178],prairie:[.118,.288
  qinghai:[.028,.313,.543],badain:[.042,.373,.338]}
 const lake=waterLight+`
 uniform float clock;
-uniform sampler2D grain,mirror;
+uniform sampler2D grain,mirror,relief;
 uniform vec2 screen;
 uniform vec3 waterColor;
 varying vec3 P;
@@ -96,8 +110,11 @@ void main(){
  vec4 impacts=waterRain(p,clock,foam);
  vec2 slope=vec2(.055*b+.02*foam,.11*a+.026*b)*(1.+.7*rain)+.14*impacts.xy;
  #ifdef GUILIN
-  slope*=.19+.45*rain;
+  slope*=.14+.45*rain;
   slope.y+=.004*wave(p*vec2(.47,2.7)-clock*.19);
+ #endif
+ #if defined(BADAIN) || defined(FOREST) || defined(PRAIRIE)
+  slope*=.26+.48*rain;
  #endif
  vec3 reflected=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
  vec2 uv=gl_FragCoord.xy/screen;uv.y=1.-uv.y;
@@ -107,10 +124,24 @@ void main(){
  #ifdef GUILIN
   float light=wave(p*.0038)+.5*wave(p*.015+clock*.024);
   color+=vec3(.055,.128,.096)*light;
-  color=mix(color,reflection,.22+.43*fresnel);
+  color=mix(color,reflection,.28+.49*fresnel);
   color*=.87+.1*wave(p*vec2(.12,1.78)+clock*.15);
+ #elif defined(TIANSHAN)
+  // The river is frozen under blowing snow. The exposed central ice
+  // retains a little reflected light, with white fractures and leads.
+  vec3 ice=texture2D(relief,p*vec2(.007,.013)).rgb;
+  float cracks=1.-smoothstep(.035,.225,ice.r);
+  vec3 glacier=mix(vec3(.284,.568,.715),vec3(.838,.921,.967),smoothstep(.28,.8,ice.g+.28*a));
+  color=mix(glacier,reflection,.12+.17*fresnel)+cracks*.183;
+  gl_FragColor=vec4(outdoor(color,dist),1.);
+  return;
  #elif defined(QINGHAI)
-  color+=vec3(.043,.359,.217)*(1.-smoothstep(95.,550.,abs(p.y)+87.*a));
+  float band=wave(p*vec2(.002,.012))+.27*wave(p*.029);
+  float shelf=1.-smoothstep(134.,845.,abs(p.y)+131.*band);
+  color=mix(vec3(.014,.258,.534),vec3(.026,.702,.713),shelf);
+  color+=vec3(.038,.132,.116)*band;
+  float whitecap=smoothstep(.31,.54,a*.86+.46*b+.25*foam);
+  color+=vec3(.42,.39,.31)*whitecap*(.37+rain);
   color=mix(color,reflection,.085+.345*fresnel);
   color=mix(color,skyTint,.47*smoothstep(720.,5750.,dist));
  #else
@@ -121,14 +152,17 @@ void main(){
 }`
 
 export async function landscape(scene,air,id){
- const [data,sky]=await Promise.all([elevation(id),daylight()])
+ const [data,sky,relief]=await Promise.all([elevation(id),daylight(),
+  new T.TextureLoader().loadAsync(new URL('../assets/ranges/relief.jpg',import.meta.url).href)])
+ relief.wrapS=relief.wrapT=T.RepeatWrapping
+ relief.anisotropy=4
  const height=profile(id,data),random=randomStream(37)
  const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>255*random()),256,256,T.RedFormat)
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
  const reflection=new T.WebGLRenderTarget(512,288)
- const uniforms={...air.uniforms,sky:{value:sky},grain:{value:grain},clock:{value:0},
+ const uniforms={...air.uniforms,sky:{value:sky},relief:{value:relief},grain:{value:grain},clock:{value:0},
   screen:{value:new T.Vector2()},mirror:{value:reflection.texture},
   waterColor:{value:new T.Vector3(...colors[id])}}
  const shader=(fragmentShader,vertexShader=basicVertex)=>new T.ShaderMaterial({
@@ -137,8 +171,10 @@ export async function landscape(scene,air,id){
  const skyDome=new T.Mesh(new T.SphereGeometry(26800,48,24),shader(skyCode))
  skyDome.renderOrder=-1;skyDome.material.depthWrite=false;scene.add(skyDome)
  const surface=shader(landSurface,`varying vec3 P,N;
+ attribute float basin;
+ varying float hollow;
  void main(){
-  P=position;N=normal;
+  P=position;N=normal;hollow=basin;
   if(position.x>=-6400.&&position.x<=14400.){
    // Let the last rows meet the valley floor before their tiles unload.
    float end=smoothstep(4210.,5580.,abs(position.x-cameraPosition.x));
@@ -149,6 +185,7 @@ export async function landscape(scene,air,id){
  const terrain=ground(scene,surface,height)
  const updateHorizon=localHorizon(scene,skyDome,uniforms)
  if(id==='tianshan')valleyEnds(scene,surface,height)
+ // Keep the reflection off the far bank when viewing from the high orbit.
  const water=new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
  water.rotation.x=-Math.PI/2;water.position.x=4050;scene.add(water)
  const sun=new T.DirectionalLight(0xffedd0,2.13)

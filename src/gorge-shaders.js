@@ -199,10 +199,10 @@ void main(){
   #if EAST
    if(P.z> -8.){
     float dx=mod(P.x+16.,32.)-16.;
-    float contact=length(vec2(dx*.47,(P.z+2.5)*.284));
+    float contact=length(vec2(dx*.47,P.z*.43));
     float base=1.-smoothstep(.81,1.95,contact);
-    float shed=1.-smoothstep(5.,10.,abs(P.z+2.5-(32.-P.y)*.83));
-    float pillar=(1.-smoothstep(1.9,4.,abs(mod(P.x+16.+(P.z+2.5)*1.32,32.)-16.)))
+    float shed=1.-smoothstep(2.4,6.,abs(P.z-(32.-P.y)*.83));
+    float pillar=(1.-smoothstep(1.9,4.,abs(mod(P.x+16.+P.z*1.32,32.)-16.)))
       *smoothstep(-3.,1.,P.z)*(1.-smoothstep(16.,24.,P.z));
     c*=1.-.42*max(pillar,shed)-.43*base;
    }

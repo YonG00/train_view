@@ -1,12 +1,13 @@
 import {randomStream} from './random.js'
-import {journeys} from './stations.js?v=li11'
+import {journeys} from './stations.js?v=snow12'
 
 // Loop periods exclude the 250 ms of continuation either side of the edit.
 // Slightly different speeds keep independent textures from repeating together.
-const tracks={tide:[37,.94],stream:[8,.78],grove:[29,.94],summer:[11,.84],lap:[31,.88]}
+const tracks={tide:[37,.94],stream:[8,.78],grove:[29,.94],summer:[11,.84],lap:[31,.88],
+ snow:[37,.94],pine:[39,.87],lark:[33,1],gull:[16,.97]}
 const mixes={
  // The rows follow the waypoint order in stations.js. Values are amplitudes.
- //          wind    tide    stream  grove   summer  lap
+ //          wind, tide, stream, grove, summer, lap, snow, pine, lark, gull
  east:[
   [.59,     0,      .54,    .46,    .05], // water village
   [.56,     0,      .69,    .24,    .02], // stone bridge
@@ -16,25 +17,27 @@ const mixes={
   [.58,     0,      .47,    .36,    .13]  // ponds
  ],
  guilin:[
-  [.26,0,0,.38,.06,.49],[.44,0,0,.55,.11,.39],[.19,0,0,.23,.07,.52],
-  [.17,0,0,.42,.05,.32],[.29,0,0,.31,.17,.44]
+  [.19,0,0,.29,0,.385],[.33,0,0,.44,0,.246],[.16,0,0,.18,0,.49],
+  [.14,0,0,.35,0,.29],[.23,0,0,.24,0,.35]
  ],
  forest:[
-  [.51,0,.36,.71,.04],[.71,0,.09,.67,.08],
-  [.43,0,.69,.42,.09],[.65,0,.14,.8,.03]
+  [.21,0,0,.58,0,0,0,.24],[.26,0,0,.27,0,0,0,.53],
+  [.18,0,.21,.41,0,0,0,.27],[.29,0,0,.55,0,0,0,.38]
  ],
  prairie:[
-  [.79,0,.34,.04,.19],[.88,0,.07,.01,.27],
-  [.66,0,.52,.01,.14],[.91,0,.04,0,.22]
+  [.58,0,0,0,0,0,0,0,.24],[.67,0,0,0,0,0,0,0,.39],
+  [.49,0,0,0,0,0,0,0,.28],[.76,0,0,0,0,0,0,0,.19]
  ],
  tianshan:[
-  [.77,0,.52,.04,0],[.71,0,.2,.34,0],[.91,0,.06,.05,0],[.8,0,.39,.01,0]
+  [.27,0,0,0,0,0,.51],[.23,0,0,0,0,0,.36],
+  [.39,0,0,0,0,0,.67],[.34,0,0,0,0,0,.57]
  ],
  qinghai:[
-  [.57,0,0,.06,.02,.42],[.51,0,0,.12,0,.71],[.65,0,0,.04,0,.56],[.82,0,0,.06,.02,.27]
+  [.32,0,0,0,0,.46,0,0,0,.14],[.35,0,0,0,0,.69],
+  [.41,0,0,0,0,.53,0,0,0,.18],[.47,0,0,0,0,.35]
  ],
  badain:[
-  [.93,0,0,0,0],[.65,0,0,0,0,.19],[.84,0,0,0,0],[.59,0,0,0,0,.24],[.9,0,0,0,0]
+  [.68],[.43,0,0,0,0,.13],[.83],[.51,0,0,0,0,.14],[.61]
  ],
  coast:[
   [.51,     .76,    0,      0,      0],   // rocky point
@@ -57,7 +60,15 @@ const outside={
  fog:[.38,.64,.8,.48,.24,0],rain:[1.18,1.08,1.05,.16,.025,.49],
  storm:[1.44,1.22,1.13,0,0,.91]
 }
-const cricket={east:.38,guilin:.31,prairie:.28,forest:.135}
+const cricket={east:.38,guilin:.24,prairie:.26,forest:.093}
+// Distance in seconds to the closest bend, rookery or patch of reeds.
+function proximity(t,centres,radius){
+ const r=Math.min(...centres.map(x=>Math.abs(x-t)))/radius
+ return r>=1?0:(1-r*r)**2
+}
+const factors={wind:0,tide:1,stream:2,grove:3,summer:4,lap:1,snow:0,pine:0,lark:3,gull:3}
+const dunes=[1420/47,5160/47]
+const gulls=[3.5,109]
 export function natureMix(route,time,weather='clear',light='day'){
  const id=Object.hasOwn(mixes,route)?route:'east'
  const {points}=journeys[id],rows=mixes[id]
@@ -72,20 +83,74 @@ export function natureMix(route,time,weather='clear',light='day'){
   mix[key]=first+w*((rows[next][n]||0)-first)
  })
  const hour=hours[light]||hours.day,sky=outside[weather]||outside.clear
- names.forEach((key,n)=>{
-  const k=key==='lap'?1:n
+ names.forEach(key=>{
+  const k=factors[key]
   mix[key]=Math.min(1,mix[key]*hour[k]*sky[k])
  })
  mix.summer*=.29
  if(id==='coast')mix.tide*=.83
- if(id==='tianshan')mix.grove*=.35
+ // Gate distant calls at the two overflights, and fade the lark between
+ // phrases. The ice stream stays frozen even when the time changes.
+ mix.gull*=proximity(time,gulls,5.9)
+ mix.lark*=.32+.68*(.5+.5*Math.sin(.49*time+.57*Math.sin(.23*time)))**2
+ mix.sand=0
+ if(id==='badain'){
+  const pond=proximity(time,dunes,8.4)
+  mix.lap*=pond
+  mix.sand=mix.wind*(1-.84*pond)*(.16+.18*(.5+.5*Math.sin(.44*time))**2)
+  if(weather==='rain'||weather==='storm')mix.sand=0
+ }
+ if(id==='forest'){
+  mix.stream*=proximity(time,[87,99,116],9.3)
+  mix.pine*=.84
+ }
+ if(id==='guilin')mix.lap*=.79+.19*Math.cos(.34*time)
+ if(id==='tianshan')mix.snow*=.81+.12*Math.cos(.233*time)
  mix.crickets=(cricket[id]||0)*hour[5]*sky[4]
  mix.rain=sky[5]
  // Broad open air is the main subject in the dunes. In a sheltered
  // valley, leave space for the stream and bamboo instead.
  const exposed=id==='badain'||id==='tianshan'||id==='prairie'
- mix.wind*=exposed?.96:id==='coast'?.43:.36
+ mix.wind*=exposed?.89:id==='coast'?.43:.36
  return mix
+}
+
+// Use the same gains as playback for the label visible on the sound menu.
+export function soundDetail(route,t,weather,light){
+ const m=natureMix(route,t,weather,light)
+ const wind={coast:'海风',east:'田野风',tianshan:'雪岭风',qinghai:'湖风',badain:'沙丘风',
+  forest:'松涛',prairie:'草原风',guilin:'竹林风'}
+ const sounds=[wind[route]||'风声']
+ if(m.rain)sounds.push(weather==='storm'?'雷雨':'雨声')
+ else if(m.lark>.04)sounds.push('云雀')
+ else if(m.gull>.026)sounds.push('水鸟')
+ else if(m.grove>.074)sounds.push('林鸟')
+ else if(m.crickets>.06||m.summer>.043)sounds.push('虫鸣')
+ if(m.tide>.1)sounds.push('潮声')
+ else if(m.lap>.024)sounds.push(route==='guilin'?'江水':route==='badain'?'海子水声':'湖浪')
+ else if(m.stream>.07)sounds.push('溪流')
+ else if(m.sand>.05)sounds.push('流沙')
+ return sounds.join(' · ')
+}
+
+// Sparse grains driven by short gusts. Filter each transient individually,
+// leaving gaps, instead of adding a continuous white noise layer.
+function driftingSand(ctx){
+ const rand=randomStream(7365),rate=ctx.sampleRate
+ const b=ctx.createBuffer(2,rate*19,rate)
+ for(let ch=0;ch<2;ch++){
+  const data=b.getChannelData(ch)
+  let grain=0,muffled=0
+  for(let j=0;j<data.length;j++){
+   const t=j/rate
+   const gust=(.48+.29*Math.sin(2.1*t)+.2*Math.cos(3.31*t+.2*ch))**2
+   grain*=Math.exp(-1840/rate)
+   if(rand()<(200+2500*gust)/rate)grain+=.18*(rand()-.5)
+   muffled+=Math.min(1,8300/rate)*(grain-muffled)
+   data[j]=(grain-muffled*.76)*(.42+1.5*gust)*Math.min(1,j/(rate*.2),(data.length-j)/(rate*.2))
+  }
+ }
+ return b
 }
 
 // Two slow, band-limited gusts with moving resonances. No direct white
@@ -194,6 +259,7 @@ export function natureBed(ctx,output,decode){
  function select(route,t,condition='clear',moment='day'){
   weather=condition
   light=moment
+  if(!channels.sand&&route==='badain')start('sand',driftingSand(ctx))
   if(!channels.crickets&&cricket[route]&&light!=='day')start('crickets',crickets(ctx))
   if(!channels.rain&&(weather==='rain'||weather==='storm'))start('rain',rainfall(ctx))
   const id=Object.hasOwn(mixes,route)?route:'east'

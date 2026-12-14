@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=li11'
 import {climate} from './climate.js?v=li11'
-import {gorge} from './gorge.js?v=li11'
+import {gorge} from './gorge.js?v=snow12'
 import {halfView} from './lens.js?v=li11'
 import {loadPortrait} from './travellers.js?v=rain4'
-import {coach} from './coach.js?v=li11'
+import {coach} from './coach.js?v=snow12'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -31,7 +31,7 @@ export async function createRide(canvas,initial='east'){
  const frustum=new T.Frustum(),clip=new T.Matrix4()
  const openings=z=>new T.Box3(new T.Vector3(-10,-.34,z-.03),new T.Vector3(10,.34,z+.03))
  const left=openings(-.461),right=openings(2.86)
-// Rail-side objects occupy a separate near pass. Integrate the post silhouettes
+// Rail-side objects occupy a separate near pass. Integrate the parapet uprights
 // over a short shutter interval so that fast movement remains easy on the eyes.
 const rail=new T.Scene()
 const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
@@ -48,17 +48,14 @@ const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
  void main(){
   float x=pt.x+metres;
   float h=pt.y;
-  float pole=mod(x+5.,68.)-34.;
-  float post=mod(x,3.6)-1.8;
+  float post=mod(x+1.,2.)-1.;
   float base=1.-smoothstep(-3.31,-3.22,h);
   float cap=1.-smoothstep(.025,.046,abs(h+2.36));
   float steel=max(cap,base);
-  float bars=band(post,.052)*step(h,-2.36);
+  float bars=band(post,.032)*step(h,-2.36);
   vec3 c=mix(vec3(.115,.146,.166),vec3(.39,.43,.45),smoothstep(-3.31,-3.20,h));
   c+=vec3(.29)*smoothstep(-2.36,-2.30,h);
-  float p=band(pole,.075);
-  c=mix(c,vec3(.14,.16,.17)+vec3(.20,.21,.22)*smoothstep(-.22,.17,pole),p);
-  gl_FragColor=vec4(c*light,max(max(steel,bars),p));
+  gl_FragColor=vec4(c*light,max(steel,bars));
  }`
 }))
 wall.position.z=-10.5;rail.add(wall)
@@ -99,9 +96,9 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   try{
    render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=li11')).coast(scene,air)
+    :id==='coast'?await (await import('./coast.js?v=snow12')).coast(scene,air)
     :id==='east'?await gorge(scene,air)
-    :await (await import('./lands.js?v=li11')).landscape(scene,air,id)
+    :await (await import('./lands.js?v=snow12')).landscape(scene,air,id)
   }catch(error){
    release(scene,{})
    throw error
@@ -158,7 +155,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
    wet(renderer,cam,time,false,null,target=>{
     draw(renderer,cam,time,moving,null,target)
     wall.material.uniforms.light.value=1-.75*air.uniforms.night.value-.15*air.uniforms.overcast.value
-    wall.position.z=cam.position.z-4.25;wall.position.x=cam.position.x;wall.position.y=cam.position.y
+    wall.position.z=cam.position.z-2.94;wall.position.x=cam.position.x;wall.position.y=cam.position.y
     wall.material.uniforms.metres.value=dist
     wall.material.uniforms.blur.value=moving?.36:.012
     if(target)renderer.setRenderTarget(target)

@@ -12,6 +12,10 @@ RATE = 24000
 OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "audio"
 # Source, trim start, period, overlap, channels, filters (Hz), RMS in dBFS.
 LOOPS = {
+    "snow": ("abisko.wav", 2, 37, 3, 2, 88, 2050, -24.0),
+    "pine": ("pine.ogg", 6, 39, 4, 2, 104, 2700, -24.0),
+    "lark": ("lark.ogg", 3, 33, 3, 1, 840, 6100, -24.0),
+    "gull": ("gull.mp3", 1, 16, 2, 1, 420, 3900, -24.0),
     "tide": ("waves.ogg", 10, 37, 3, 2, 84, 7900, -22.5),
     "lap": ("lap.ogg", 93, 31, 3, 2, 84, 5900, -23.0),
     "stream": ("river.ogg", .25, 8, 2, 2, 125, 6500, -23.0),

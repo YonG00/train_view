@@ -2,7 +2,7 @@
 
 新线路的高程网格取自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)，使用 AWS Open Data 的 Terrarium 12 级数据。原始数据的制作方与许可见 [Mapzen 高程数据署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。地图数据署名包括 Mapzen、Mapzen 数据贡献者及 SRTM、USGS 等相应来源。
 
-每个区域用相邻 3 × 2 块瓦片，转换为 768 × 512 个小端有符号 16 位整数，单位为米。文件由 tools/build_ranges.py 生成。运行网页只需要 assets/ranges/ 下的二进制文件。开发时可用安装了 NumPy 和 Pillow 的 Python 执行 `python3 tools/build_ranges.py /tmp/train-terrain forest prairie tianshan qinghai badain guilin`，缓存目录不纳入版本控制。
+每个区域用相邻 3 × 2 块瓦片，转换为 768 × 512 个小端有符号 16 位整数，单位为米。文件由 tools/build_ranges.py 生成。运行网页还会读取 assets/ranges/relief.jpg。它由 tools/build_relief.py 使用 NumPy、SciPy 和 Pillow 生成，三个通道分别储存细部起伏、粗尺度高度和局部坡度。开发时可用安装了 NumPy 和 Pillow 的 Python 执行 `python3 tools/build_ranges.py /tmp/train-terrain forest prairie tianshan qinghai badain guilin`，缓存目录不纳入版本控制。
 
 - 桂林漓江选用 x3304–3306、y1754–1755。参考[漓江景区的兴坪黄布倒影介绍](https://www.liriver.com.cn/page/article/zglj.hbdy)与[漓江沿岸景点](https://www.liriver.org.cn/page/article/zjlj.ljjj)。程序调整高程中的低洼河谷，重建江岸与竹筏航迹。
 - 大兴安岭选用 x3429–3431、y1362–1363。秋林和溪谷参考[大兴安岭地区行政公署的五花山介绍](https://www.dxal.gov.cn/dxal/c100145/202410/c13_294584.shtml)。
