@@ -77,7 +77,7 @@ export const winterGround=`
  float noise(vec2 p){return texture2D(grain,p/256.).r;}
  void main(){
   float waterline=-83.*(1.-smoothstep(923.,1150.,P.x));
-  if(P.y<waterline)discard;
+
   vec2 q=P.xz;
   vec3 n=normalize(N);
   float d=distance(P,cameraPosition);
@@ -92,7 +92,10 @@ export const winterGround=`
   vec3 snow=mix(shade,vec3(.996,.985,.97),direct);
   snow+=vec3(.06,.044,.024)*smoothstep(.48,.84,powder)*direct;
   snow*=light+.073*drift.g+.049*drift.b+.042*(banks-.5);
-  snow=mix(vec3(.427,.561,.694),snow,smoothstep(.02,1.42,P.y-waterline+.22*drift.g));
+  // Shelter at the bank makes its snow cooler than the sunny uplands.
+  float toe=max(.0,P.y-waterline);
+  float melt=smoothstep(.0,.76,toe);
+  snow=mix(vec3(.598,.698,.773)+.076*(banks-.5),snow,melt);
   // Distant tree cover closes gradually as individuals shrink below a pixel.
   float cover=smoothstep(761.,1335.,d)*smoothstep(2.,32.,P.y-waterline);
   float stipple=.36*noise(q*vec2(.32,.185))+.49*noise(q*.124)+.15*banks;
@@ -220,67 +223,103 @@ export const winterSky=skyUniforms+`
  }`
 
 export const iceVertex=`
- attribute vec2 section;
- varying vec2 reach;
+ attribute float depthMetres;
+ varying float depth;
  varying vec3 P;
  void main(){
-  P=(modelMatrix*vec4(position,1.)).xyz;
-  reach=section;
+  P=position;
+  depth=depthMetres;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`
 export const iceWater=waterLight+`
- uniform float clock;
+ uniform float clock,ridgeLight;
  uniform vec2 screen;
  uniform sampler2D grain,mirror,relief;
- uniform float ridgeLight;
  varying vec3 P;
- varying vec2 reach;
- float n(vec2 q){return texture2D(grain,q/256.,-.55).r-.5;}
+ varying float depth;
+ float n(vec2 q){return texture2D(grain,q/256.,.15).r-.5;}
  void main(){
-  if(reach.y<.5)discard;
   vec2 q=P.xz;
   vec3 eye=P-cameraPosition,ray=normalize(eye);
   float d=length(eye);
-  float bend=n(q*.041)+.56*n(q*.193)+.27*n(q*.632);
-  float bank=reach.y-abs(q.y+reach.x);
-  float deepFreeze=smoothstep(4300.,4920.,P.x)*(1.-smoothstep(5670.,5900.,P.x));
-  float lip=.239+.062*n(q*.013)+.691*deepFreeze;
-  float run=bank+11.*bend-reach.y*lip;
-  run+=deepFreeze*(14.*n(vec2(.026*q.x,.04*q.y))-.86);
-  float ice=1.-smoothstep(-.39,.43,run);
-  float wave=n(vec2(q.x*.24+clock*.41,q.y*.94))+.37*n(q*1.53+clock*.49);
-  vec2 uv=gl_FragCoord.xy/screen;
-  uv.y=1.-uv.y;
-  uv+=vec2(.002,.012)*wave*(1.-ice);
-  vec3 reflection=texture2D(mirror,clamp(uv,.002,.998)).rgb;
-  float f=pow(clamp(1.+ray.y,0.,1.),3.);
-  vec3 water=mix(vec3(.032,.167,.23),reflection,.27+.55*f)+wave*.054;
-  vec3 fractures=texture2D(relief,q*vec2(.008,.017)).rgb;
-  float frost=smoothstep(.07,.64,fractures.g+.375*bend+.32*deepFreeze);
-  vec3 crystal=mix(vec3(.42,.587,.734),vec3(.911,.957,.993),frost);
-  crystal+=.133*(fractures.r-.5)+.128*(1.-smoothstep(.19,.69,abs(run)));
-  crystal=mix(crystal,vec3(.893,.929,.979),1.-smoothstep(1.,13.,bank+4.*bend));
-  float seam=exp(-abs(run)/1.46);
-  float rim=abs(q.y+reach.x)/max(reach.y,1.);
-  float shoals=smoothstep(.016,.94,rim);
-  float field=n(q*.036)+.29*n(q*.15)+.56*n(q*.006+clock*.002);
-  water+=vec3(.024,.069,.087)*shoals*(.78+.52*field);
-  float glancing=pow(max(0.,dot(normalize(ray.xz),normalize(sunDir.xz))),13.);
-  water+=vec3(.195,.101,.035)*glancing*ridgeLight*twilight*(1.-overcast)*(.77+wave);
-  float shimmer=sin(1.19*q.y+.73*q.x+8.*field+.4*clock);
-  water+=vec3(.09,.115,.137)*glancing*max(.0,shimmer)*smoothstep(.05,.49,field);
-  float lead=smoothstep(.19,.58,field+.35*rim+.14*n(q*.32))*smoothstep(.1,.4,rim);
-  crystal=mix(crystal,vec3(.61,.726,.831),.65*lead);
-  float floe=smoothstep(.461,.53,field+.54*rim-.29+.13*n(q*.29));
-  water+=vec3(.19,.236,.289)*seam+.028*wave;
-  vec3 c=mix(water,crystal,max(floe,ice));
-  float vapor=.15*smoothstep(77.,338.,d)*(1.-deepFreeze);
-  c=mix(c,vec3(.836,.918,.987),vapor*(.88+.61*n(q*.023+clock*.063)));
-  c=mix(c,vec3(.801,.888,.955),smoothstep(103.,1380.,d)*.52);
-  // Thin ribbons of vapour above the current break up a mirror-flat surface.
-  float ribbon=n(q*vec2(.012,.041)-clock*.035)+.45*n(q*.065+clock*.023);
-  float plume=smoothstep(.02,.68,ribbon)*smoothstep(41.,260.,d)*(1.-ice);
-  c+=vec3(.172,.183,.202)*plume;
-  c+=vec3(.31,.192,.072)*twilight*glancing*ridgeLight*plume*(1.-overcast);
+  vec2 footprint=fwidth(q);
+  float metres=max(footprint.x,footprint.y);
+  float deepFreeze=smoothstep(4210.,4910.,q.x)*(1.-smoothstep(5590.,5950.,q.x));
+
+  // Grounded ice is independent of the wave clock. Wide shallow shelves
+  // freeze first. Integrate the edge over the projected pixel footprint.
+  vec3 plate=texture2D(relief,q*vec2(.009,.013)).rgb-.5;
+  float drift=n(q*.021)+.41*n(q*vec2(.053,.102))+.16*n(q*.193);
+  float apron=.86+1.04*drift+.47*plate.g+.51*n(q*.013)+.134*n(q*.49);
+  apron+=smoothstep(6.,40.,-P.y)*(.92+.71*drift);
+  float freeze=deepFreeze*(15.28+2.9*n(q*.012)+1.07*plate.r);
+  float margin=depth-max(.26,apron)-freeze;
+  float aa=clamp(.68*fwidth(margin),.06,1.15);
+  float ice=1.-smoothstep(-aa-.098,aa+.19,margin);
+  float thin=exp(-abs(margin)*1.48);
+  float rim=1.-smoothstep(.012,.145+aa,abs(margin+.145));
+  float edge=smoothstep(.0,.84,depth);
+  float buried=smoothstep(.08,.66+deepFreeze*.53,-margin-.32*drift);
+  float frost=clamp(.46+.91*plate.g+.34*drift,.0,1.);
+  vec3 blueIce=mix(vec3(.28,.444,.504),vec3(.612,.737,.801),frost);
+  vec3 snow=mix(vec3(.66,.76,.841),vec3(.874,.913,.962),frost);
+  vec3 shelf=mix(blueIce,snow,buried*(1.-.42*deepFreeze));
+  shelf+=.11*plate.r+.045*n(q*.53);
+  shelf=mix(vec3(.598,.698,.773),shelf,edge);
+  shelf+=vec3(.107,.115,.112)*rim;
+  shelf*=1.-.109*deepFreeze*(1.-smoothstep(0.,.034+.013*metres,abs(plate.g+.32*plate.r)));
+  // Crumbling ice, with a few broken pads held next to the bank.
+  float chips=n(q*vec2(.22,.381))+.41*n(q*.58);
+  float broken=smoothstep(.34,.58,drift+.39*plate.r+.527*chips)*exp(-max(.0,margin)*.5);
+  shelf+=.073*chips*(1.-smoothstep(.77,2.9,metres));
+  ice=max(ice,broken*.78);
+
+  // Two currents advect the larger ripples and the fine cross wind at
+  // different speeds. Fade out wavelengths below the pixel size.
+  vec2 dir=normalize(vec2(1.,.34*sin(q.x*.019)+.26*cos(.013*q.y)));
+  vec2 p=q+vec2(.74,.16)*clock;
+  float eddy=n(p*.104)+.39*n(p*.241+dir*clock*.12);
+  float longWave=n(p*vec2(.181,.43)+eddy*.44);
+  vec2 wind=q*vec2(.61,1.54)+dir*clock*.39+vec2(.1,-.26)*clock+eddy*.83;
+  float chop=n(wind)+.37*n(wind*2.73-clock*.9);
+  float fine=1.-smoothstep(.28,2.26,metres);
+  // Short wave fronts refract around bends. Band-limit the carrier before
+  // it can drift by a whole wavelength between neighbouring pixels.
+  float pulse=dot(q,vec2(.667,3.94))+.68*clock+5.5*eddy;
+  float carrier=sin(pulse)*exp(-.116*pow(min(fwidth(pulse),8.),2.));
+  float small=dot(q,vec2(-1.67,8.43))-.97*clock-4.1*longWave;
+  float capillary=sin(small)*exp(-.15*pow(min(fwidth(small),8.),2.));
+  float waves=.72*longWave+1.23*chop*fine+.169*carrier+.083*capillary;
+  float rough=clamp(.67+.54*eddy-.47*thin,.09,.97);
+  vec2 slope=rough*vec2(.009*(eddy+.81*chop),.039*waves);
+  vec2 uv=vec2(gl_FragCoord.x/screen.x,1.-gl_FragCoord.y/screen.y);
+  vec2 texel=1./vec2(textureSize(mirror,0));
+  uv=clamp(uv+slope,texel,1.-texel);
+  vec2 spread=vec2(.61,1.04)*texel*(.31+rough)+vec2(.00029,.00124)*rough;
+  vec3 reflected=texture2D(mirror,uv).rgb*.38;
+  reflected+=.185*(texture2D(mirror,uv+spread).rgb+texture2D(mirror,uv-spread).rgb);
+  spread=vec2(-spread.x,1.76*spread.y);
+  reflected+=.125*(texture2D(mirror,uv+spread).rgb+texture2D(mirror,uv-spread).rgb);
+
+  float fresnel=.187+.654*pow(1.-clamp(-ray.y*.89,.0,1.),4.);
+  float pool=smoothstep(.48,6.8,depth+.97*drift);
+  vec3 body=mix(vec3(.149,.322,.333),vec3(.037,.148,.173),pool);
+  body+=vec3(.023,.052,.054)*eddy;
+  vec3 water=mix(body,reflected,clamp(fresnel+.138*waves,.14,.81));
+  water*=1.-thin*.171;
+  water+=vec3(.044,.058,.064)*waves;
+  // Capillary glints sit on moving water, away from the grounded shelf.
+  water+=vec3(.045,.069,.076)*(1.-thin)*rough*(.47*carrier+.71*capillary+chop);
+  // Small highlights form only on ripples facing an unobstructed sun.
+  vec3 normal=normalize(vec3(slope.x*7.,1.,slope.y*3.));
+  float alignment=max(0.,dot(reflect(ray,normal),sunDir));
+  float glitter=pow(alignment,372.)*(.62+.36*fine)+.082*pow(alignment,48.);
+  float transmission=(1.-overcast)*(1.-night)*ridgeLight;
+  water+=mix(vec3(1.,.989,.889),vec3(1.,.639,.31),twilight)*glitter*transmission*.57;
+  vec3 c=mix(water,shelf,ice);
+  float vapor=smoothstep(.014,.651,n(q*vec2(.015,.035)-clock*.021)+.33*n(q*.074+clock*.017));
+  float plume=.194*vapor*smoothstep(45.,294.,d)*(1.-.69*ice);
+  c=mix(c,vec3(.796,.873,.934),plume);
+  c=mix(c,vec3(.68,.788,.883),1.-exp(-d*.00037));
   gl_FragColor=vec4(outdoor(c,d),1.);
  }`

@@ -98,7 +98,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
     :id==='coast'?await (await import('./coast.js?v=snow12')).coast(scene,air)
     :id==='east'?await gorge(scene,air)
-    :await (await import('./lands.js?v=ridge14')).landscape(scene,air,id)
+    :await (await import('./lands.js?v=ice15')).landscape(scene,air,id)
   }catch(error){
    release(scene,{})
    throw error

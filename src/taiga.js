@@ -1,7 +1,8 @@
+import {shoreDetails} from './riverbank.js'
 import {villages} from './winter-village.js?v=ridge14'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
-import {mistCode} from './winter-light.js?v=ridge14'
+import {mistCode} from './winter-light.js?v=ice15'
 import {channel,fade,waterLevel} from './boreal-valley.js?v=ridge14'
 
 const {sin,cos,abs}=Math
@@ -90,6 +91,7 @@ const needles=`
 // use the same placement function on both banks and in the mirror pass.
 export function taiga(scene,height,uniforms,stamp){
  const homes=villages(scene,height,uniforms,stamp)
+ const bank=shoreDetails(scene,height,stamp)
  const random=randomStream(53237)
  const mat=new T.ShaderMaterial({
   uniforms:{ridgeLight:uniforms.ridgeLight,winterAtlas:uniforms.winterAtlas,grain:uniforms.grain,clock:uniforms.clock},
@@ -142,6 +144,12 @@ export function taiga(scene,height,uniforms,stamp){
     stamp(x-.9*size,-d+.67*size,size*.191,129)
    }
   }
+  if(side===1&&lo===10)for(const [x,y,z,h,tile,w,flip,bend] of bank.at(k*300)){
+   roots.push(x,y-.14,z,h)
+   forms.push(tile,w,flip,bend)
+   bounds.expandByPoint(point.set(x,y,z))
+   stamp(x,z,h*.63,167)
+  }
   if(!roots.length)continue
   const g=new T.InstancedBufferGeometry()
   const geometry=lo>300?farPlane:plane
@@ -164,6 +172,7 @@ export function taiga(scene,height,uniforms,stamp){
    const gap=Math.max(0,abs(c.x-x)-282)
    c.mesh.visible=(!look||look===c.side)&&gap*gap+c.lo*c.lo<range*range
   }
+  bank.update(x,look)
   homes(x)
   snow(t)
  }

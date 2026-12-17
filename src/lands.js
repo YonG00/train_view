@@ -8,9 +8,10 @@ import {skyLighting,atmosphere,waterLight} from './climate.js?v=li11'
 import {basicVertex} from './gorge-shaders.js?v=snow12'
 import {outsideTrain} from './train.js?v=snow12'
 import {rafts} from './li.js?v=ridge14'
-import {habitat} from './groves.js?v=ridge14'
-import {winterSky,winterGround,iceVertex,iceWater} from './winter-light.js?v=ridge14'
-import {channel,waterLevel,ridgeLight} from './boreal-valley.js?v=ridge14'
+import {habitat} from './groves.js?v=ice15'
+import {winterSky,winterGround,iceVertex,iceWater} from './winter-light.js?v=ice15'
+import {splitBanks} from './river-mesh.js'
+import {waterLevel,ridgeLight} from './boreal-valley.js?v=ridge14'
 import {landSurface} from './biomes.js?v=taiga13'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
@@ -44,7 +45,7 @@ function valleyEnds(scene,material,height){
  }
 }
 
-export function ground(scene,material,height){
+export function ground(scene,material,height,river){
  const tiles=[]
  for(let k=-8;k<18;k++)for(const side of [-1,1]){
   const x0=k*800
@@ -78,9 +79,18 @@ export function ground(scene,material,height){
     basin[b]=Math.max(-1,Math.min(1,curve/radius))
    }
    g.setAttribute('basin',new T.BufferAttribute(basin,1))
+   let stream
+   if(river&&near<1580){
+    const bed=splitBanks(g,waterLevel)
+    if(bed){
+     stream=new T.Mesh(bed,river.material)
+     stream.userData.luminous=true // water applies its own atmospheric attenuation
+     river.group.add(stream)
+    }
+   }
    const mesh=new T.Mesh(g,material)
    scene.add(mesh)
-   tiles.push({mesh,side,x:x0+400,near})
+   tiles.push({mesh,stream,side,x:x0+400,near})
   }
  }
  return (x,look,reach)=>{
@@ -89,6 +99,7 @@ export function ground(scene,material,height){
   const range=Math.min(reach,5750)
   for(const tile of tiles){
    tile.mesh.visible=(!look||look===tile.side)&&Math.abs(x-tile.x)<range+520&&tile.near<reach
+   if(tile.stream)tile.stream.visible=tile.mesh.visible
   }
  }
 }
@@ -186,7 +197,8 @@ export async function landscape(scene,air,id){
   }
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`)
- const terrain=ground(scene,surface,height)
+ const river=north?{group:new T.Group(),material:shader(iceWater,iceVertex)}:null
+ const terrain=ground(scene,surface,height,river)
  // Ice uses a line of sight from the train. Open lakes need the full map.
  const updateHorizon=north?cam=>{
   uniforms.ridgeLight.value=uniforms.twilight.value?
@@ -194,19 +206,9 @@ export async function landscape(scene,air,id){
  }:localHorizon(scene,skyDome,uniforms)
  if(id==='tianshan')valleyEnds(scene,surface,height)
  // Keep the reflection off the far bank when viewing from the high orbit.
- const plane=new T.PlaneGeometry(24000,21000,north?4800:1,1)
- if(north){
-  const points=plane.attributes.position
-  const edges=new Float32Array(points.count*2)
-  for(let j=0;j<points.count;j++){
-   const x=points.getX(j)+4050
-   edges.set(channel(x),j*2)
-   points.setZ(j,waterLevel(x))
-  }
-  plane.setAttribute('section',new T.BufferAttribute(edges,2))
- }
- const water=new T.Mesh(plane,north?shader(iceWater,iceVertex):shader(lake))
- water.rotation.x=-Math.PI/2;water.position.x=4050;scene.add(water)
+ const water=north?river.group:new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
+ if(!north){water.rotation.x=-Math.PI/2;water.position.x=4050}
+ scene.add(water)
  const sun=new T.DirectionalLight(0xffedd0,2.13)
  sun.position.set(.76,.52,-.38)
  scene.add(sun,new T.HemisphereLight(0xe9f4ff,0xabb8b4,1.68))

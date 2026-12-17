@@ -1,4 +1,4 @@
-import {taiga,flurries} from './taiga.js?v=ridge14'
+import {taiga,flurries} from './taiga.js?v=ice15'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
 import {hamlets} from './li.js?v=ridge14'
