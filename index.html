@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东水乡</title><link rel="stylesheet" href="src/style.css"><style>
+<html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
+<link rel="modulepreload" href="src/ride.js?v=taiga13">
+<link rel="stylesheet" href="src/style.css"><style>
 body{background:#10151e}body:before{background:linear-gradient(#08101a66,transparent 15%,transparent 74%,#08101a99)}
 main{top:auto;bottom:9%;transform:none}
 #start{height:46px;font-size:14px}
@@ -16,6 +18,8 @@ details section{position:absolute;max-height:73dvh;overflow:auto;top:calc(100% +
 section button{width:100%;justify-content:space-between;padding:0 13px;background:none;border:none;font-size:14px;letter-spacing:1px;border-radius:12px;backdrop-filter:none}
 time{opacity:.64;font-size:12px;font-variant-numeric:tabular-nums}
 section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait}
+#retry{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);padding:0 17px;font-size:14px;pointer-events:auto}
+#retry[hidden],#start:enabled+#retry{display:none}
 @media(max-width:420px){strong{gap:7px;letter-spacing:1px}}
 #train{font-size:13px;letter-spacing:1px;padding:0 14px;border-radius:24px;white-space:nowrap}
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
@@ -54,7 +58,8 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <button data-camera="above">俯瞰</button>
  <button data-camera="rear">车尾</button>
 </nav>
-<main><button id="start" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg><span>正在加载沿途风景…</span></button></main>
+<main><button id="start" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg><span>正在加载沿途风景…</span></button>
+<button id="retry" hidden>重新加载</button></main>
 <button id="sound" data-mode="train" aria-controls="soundMenu" aria-expanded="false" title="选择声音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z M16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span>列车声</span></button>
 <section id="soundMenu" role="group" aria-label="选择声音" hidden>
  <button data-mode="train"><span>列车声</span><small>车厢 · 轮轨</small></button>
@@ -63,4 +68,18 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 </section>
 <button id="perspective" title="切换到车头"><svg viewBox="0 0 24 24"></svg><span>车头</span></button>
 <footer><button id="pause" title="暂停"></button></footer>
-<script type="module" src="src/seat.js?v=taiga13"></script></body></html>
+<script>
+{
+ const start=document.querySelector('#start'),retry=document.querySelector('#retry')
+ retry.onclick=()=>location.reload()
+ // Leave a slow download running. Only the passenger initiates a retry.
+ setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
+ import('./src/seat.js?v=taiga13').catch(error=>{
+  console.error(error)
+  if(start.disabled){
+   start.querySelector('span').textContent='风景加载失败'
+   retry.hidden=false
+  }
+ })
+}
+</script></body></html>
