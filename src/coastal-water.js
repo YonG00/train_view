@@ -66,7 +66,9 @@ export const seaLight=coastLine=>aerial+visibilityCode+ripples+coastLine+surfCod
   vec2 windSlope=vec2(.104*chop-.077*drift+.036*detail+.011*s,
                          .091*cell+.101*chop+.089*drift+.086*detail+.019*r+.012*s);
   vec4 impacts=waterRain(q,t,detail);
-  vec2 slope=exposure*windSlope*(.48+.52*smoothWater)-swellData.xy+.136*impacts.xy;
+  // Filter geometric slopes independently from the sub-pixel wavelets.
+  float resolved=1.-smoothstep(142.,686.,dist);
+  vec2 slope=exposure*windSlope*(.44+.56*smoothWater)-swellData.xy*(.31+.69*resolved)+.136*impacts.xy;
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   vec3 reflection=reflectedLight(slope,ray,exposure);
   float incidence=clamp(-dot(n,ray),.0,1.);
@@ -79,29 +81,38 @@ export const seaLight=coastLine=>aerial+visibilityCode+ripples+coastLine+surfCod
   float shoals=1.-smoothstep(55.,397.,depth+75.*shelf);
   float clarity=(1.-overcast*.78)*(1.-rain*.59);
   float channel=smoothstep(2580.,3320.,q.x)*(1.-smoothstep(4090.,4780.,q.x));
-  vec3 turquoise=mix(shoal,vec3(.075,.477,.526),clarity*.82);
-  vec3 pelagic=mix(deep,vec3(.043,.206,.313),.68*clarity);
-  vec3 body=mix(pelagic,turquoise,shoals*(.81-.39*channel));
-  body=mix(body,vec3(.195,.417,.384),.54*harbour*clarity);
-  body+=clarity*vec3(.103,.149,.115)*shallows;
-  body+=vec3(.036,.068,.055)*shelf*mix(.37,1.,clarity);
-  body=mix(body,vec3(.482,.711,.655),.78*clarity*(1.-smoothstep(.1,27.,depth+5.*cell)));
+  // Silty shallows carry a muted olive tint near the beach. Grazing
+  // rays see the sky through the reflected wave facets further out.
+  vec3 coastal=mix(shoal,vec3(.211,.424,.423),clarity);
+  coastal=mix(coastal,vec3(.234,.481,.475),.68*sand*clarity);
+  vec3 pelagic=mix(deep,vec3(.115,.253,.355),clarity);
+  vec3 body=mix(pelagic,coastal,shoals*(.79-.36*channel));
+  body=mix(body,vec3(.237,.364,.342),.61*harbour*clarity);
+  body+=clarity*vec3(.074,.081,.048)*shallows;
+  body+=vec3(.036,.044,.036)*shelf*mix(.37,1.,clarity);
+  body=mix(body,vec3(.47,.54,.478),.81*clarity*(1.-smoothstep(.1,39.,depth+9.*cell+3.*wind)));
   float breakerZone=1.-smoothstep(4.,48.+12.*sand,abs(beach));
   float crest=swellData.z/(1.+1.42*rain)+.17*chop+.088*detail;
-  float face=smoothstep(-.3,.67,crest)*(1.-.68*harbour);
+  float face=smoothstep(-.3,.67,crest)*(1.-.68*harbour)*(.42+.58*resolved);
   float turn=clamp(.38+.62*dot(normalize(ray.xz),normalize(sunDir.xz)),0.,1.);
-  vec3 light=vec3(.022,.093,.081)*face*(.4+turn+breakerZone);
+  vec3 light=vec3(.011,.039,.037)*face*(.32+turn+breakerZone);
   body+=light*(.48+.52*clarity);
-  body*=.977+.63*slope.y+.109*cell+.071*wind+.074*r+.287*drift+.12*slope.x;
+  body*=.976+.48*slope.y+.071*cell+.093*wind+.046*r+.19*drift+.082*slope.x;
+  body*=1.-.092*clarity*smoothstep(-.32,.38,wind+.58*bandNoise(q*.0017+clock*.004));
   // Low-angle amber light attenuates the blue transmitted through the shelf.
   float lowSun=twilight*clarity;
   body*=mix(vec3(1.),vec3(.97,.731,.692),.76*lowSun);
-  float weight=clamp(.073+.54*fresnel+.046*wind,.06,.63)*(1.-.41*rain);
+  float weight=clamp(.091+.57*fresnel+.036*wind,.06,.63)*(1.-.41*rain);
   vec3 sea=mix(body,reflection,weight+.074*lowSun);
   float facets=bandNoise(q*vec2(.95,1.65)+t*vec2(.26,-.93)+.48*chop);
   sea+=(.043*facets+.022*s)*smoothWater;
   float horizon=smoothstep(290.,2820.,dist);
-  sea=mix(sea,deep*.62+skyTint*.27,horizon*.7);
+  vec3 offshore=mix(pelagic,skyTint,.291);
+  sea=mix(sea,offshore,horizon*.82);
+  // Only the final few metres of a crest turn opaque. The foamy wake
+  // traps sky light, picking up blue-grey in the shadow under the lip.
+  float shadowEdge=breakerZone*smoothstep(.4,.96,cos(breakerPhase.x+.26*cell));
+  sea*=1.-.084*shadowEdge;
   // A thin foam lip moves with the displaced crest. Subsequent rolling
   // water leaves scattered lace behind it instead of a continuous line.
   float froth=.61*chop+.46*detail+.43*drift+.13*cell+.076*s;
@@ -122,8 +133,10 @@ export const seaLight=coastLine=>aerial+visibilityCode+ripples+coastLine+surfCod
   float wash=1.-smoothstep(.011,.142,abs(shoalEdge-1.+.058*cell));
   sea*=1.-.32*wash;
   float foam=clamp(beachFoam+spray+.82*wash*smoothstep(-.37,.52,froth+.26*crest),0.,1.);
-  vec3 bubbles=mix(vec3(.624,.803,.79),vec3(.974,.995,.985),clamp(.35+.65*foam+.37*froth,0.,1.));
-  sea=mix(sea,bubbles,foam);
+  vec3 bubbles=mix(vec3(.603,.664,.672),vec3(.965,.963,.943),clamp(.35+.65*foam+.37*froth,0.,1.));
+  float aeration=clamp(.16+.67*foam+.39*lace+.44*facets,.0,1.);
+  bubbles*=.836+.214*aeration;
+  sea=mix(sea,bubbles,smoothstep(.034,.96,foam)*.84+.16*foam);
   float y=21.+19.*exp(-pow(abs(q.x-3610.)*.00291,2.));
   float distBridge=abs(-q.y+.99*y-356.-.00024*(q.x+.76*y-3660.)*(q.x+.76*y-3660.));
   sea*=1.-.23*(1.-smoothstep(4.,14.,distBridge))*(1.-smoothstep(1015.,1130.,abs(q.x-3585.)));
@@ -132,7 +145,7 @@ export const seaLight=coastLine=>aerial+visibilityCode+ripples+coastLine+surfCod
   // specular energy bounded, especially against bright sand and surf.
   vec3 c=outdoor(sea,dist);
   vec3 pigment=sea-vec3(dot(sea,vec3(.24,.66,.1)));
-  c+=pigment*.39*overcast*(1.-night)*exp(-dist*mist)*(1.-.61*rain);
+  c+=pigment*.17*overcast*(1.-night)*exp(-dist*mist)*(1.-.61*rain);
   float dawn=twilight*(1.-dusk);
   float az=max(.0,dot(normalize(ray.xz),normalize(sunDir.xz)));
   float align=max(0.,dot(reflect(ray,n),sunDir));
@@ -142,7 +155,7 @@ export const seaLight=coastLine=>aerial+visibilityCode+ripples+coastLine+surfCod
   float roughness=clamp(.43*exposure+.34*smoothstep(.53,8.,scale),0.,1.);
   float glint=pow(align,mix(1188.,164.,roughness))*(.71+.82*detail+.36*r+.63*facets);
   float halo=pow(az,68.)*(.064+.10*dawn)*(.76+.24*face);
-  float path=shine*sunHeight*(.79*glint+.21*pow(align,49.)+halo);
+  float path=shine*sunHeight*(.65*glint+.158*pow(align,49.)+halo);
   vec3 gold=mix(vec3(1.08,.984,.828),vec3(1.18,.668,.326),twilight);
   gold=mix(gold,vec3(1.25,.438,.157),dawn*(1.-morning));
   c+=gold*path;

@@ -1,11 +1,11 @@
 import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-weather.js?v=pass16'
-import {soundDetail} from './nature.js?v=taiga13'
-import {travelSound} from './soundscape.js?v=taiga13'
+import {soundDetail} from './nature.js?v=window17'
+import {travelSound} from './soundscape.js?v=window17'
 import {times,nextLight} from './climate.js?v=pass16'
-import {lookAround} from './lens.js?v=pass16'
-import {createRide} from './ride.js?v=pass16'
-import {nextPass} from './itinerary.js?v=pass16'
-import {endTime,journeyMenu,journeys} from './stations.js?v=pass16'
+import {lookAround} from './lens.js?v=window17'
+import {createRide} from './ride.js?v=window17'
+import {nextPass} from './itinerary.js?v=window17'
+import {endTime,journeyMenu,journeys} from './stations.js?v=window17'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')

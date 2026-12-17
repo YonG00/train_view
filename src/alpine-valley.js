@@ -38,6 +38,28 @@ export function alpineRelief(dem,noise,ridge){
    const bed=.156*edge+.23*drift+.43*roll
    floor=mix(floor,min(floor,bed),opening*(1-fade(edge,12,96)))
   }
+  // Bare headlands reach the opposite shore. At the second bend a
+  // much closer spur briefly hides the high peaks. Its eastern edge
+  // opens straight onto the icefall further down the line.
+  if(d>54&&d<2400){
+   const rock=ridge(.0047*x-.0013*d+.12*roll,d*.0031)
+   if(x<2310&&d>378){
+    const bank=fade(d,391+19*fold,943+133*fold)*(1-fade(d,1220,2340))
+    const head=max(0,1-abs(x+342+.54*(d-850))/896,
+     1-abs(x-1230+.47*(d-780))/724)
+    const ledge=46+214*head+62*fold+57*rock+33*roll+11*drift
+    floor+=bank*max(0,ledge)*(1-fade(x,1460,2290))
+   }
+   if(x>4630&&x<6550){
+    const wall=1-fade(abs(x-5480-.21*(d-370)+81*fold+27*roll),95,800)
+    const back=1-fade(d,634,1775)
+    const front=194+56*fold+23*roll+55*cos(.008*x)
+    const run=fade(d,front,front+83+39*fold)
+    const cleft=noise(.008*x+.00048*d,.0014*d)
+    const cliff=61+36*rock+23*fold+24*cleft+16*roll+8*drift+82*fade(d,210,715)
+    floor+=max(0,cliff)*wall*run*back
+   }
+  }
   if(r<360)return floor
   const ice=dem(2140+.93*x,d*.82)
   const bend=noise(x*.00081,d*.0007)
@@ -77,7 +99,10 @@ export function alpineRelief(dem,noise,ridge){
    const u=abs(bank+.19*fold+.107*roll)
    const tongue=fade(d,360,728)*(1-fade(d,1870,3370))
    const trough=9+.086*(d-360)+.000051*(d-360)**2
-   const mid=trough+9*drift+16*roll+11*u*u+24*ribs
+   const fracture=abs(noise(x*.017+.53*roll,d*.059+.63*fold))
+   const icefall=fade(d,508,870)*(1-fade(d,1690,2780))
+   const mid=trough+7*drift+12*roll+11*u*u+18*ribs+
+      icefall*(30+.055*(d-508)+19*crag+23*fracture+12*roll+11*noise(.033*x,.042*d))
    const walls=fade(u,.58,1.54)*(1-fade(u,1.66,3.37))
    // Continue the ice bed beneath the flank so the tongue never
    // projects above the lower shoulder of the lateral moraine.

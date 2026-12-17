@@ -1,0 +1,76 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {inventory} from '../tools/pwa.mjs'
+import {Scene} from '../src/three.module.min.js'
+import {journeyClimate,applyWeather} from '../src/local-weather.js'
+import {profile} from '../src/atlas.js'
+import {animalClearing,itinerants,trackPose,wayside} from '../src/wayside.js'
+
+const read=path=>readFile(new URL('../'+path,import.meta.url))
+
+test('PWA start, scope, icons and shortcuts stay within the Pages project',async()=>{
+ const manifest=JSON.parse(await read('app.webmanifest'))
+ assert.equal(manifest.display,'standalone')
+ for(const key of ['start_url','id','scope'])assert.equal(manifest[key],'./')
+ for(const link of manifest.shortcuts)assert.ok(link.url.startsWith('./?scene='))
+ for(const icon of [...manifest.icons,{src:'assets/icons/apple-touch-icon.png',sizes:'180x180'}]){
+  const png=await read(icon.src)
+  assert.equal(png.readUInt32BE(0),0x89504e47)
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes)
+ }
+})
+
+test('offline version matches the files that will ship, including audio and optional terrain',async()=>{
+ const stored=JSON.parse(String(await read('pwa-files.js')).split('self.journeysOffline=')[1])
+ assert.deepEqual(stored,await inventory(),'Refresh the offline inventory with node tools/pwa.mjs')
+ for(const file of ['index.html','src/wayside.js','src/install.js','assets/east/valley.bin.gz'])
+  assert.ok(stored.shell.includes(file))
+ for(const file of ['assets/audio/tide.mp3','assets/ranges/tianshan.bin','assets/coast/nanao.bin.gz'])
+  assert.ok(stored.extras.includes(file))
+})
+
+test('the bridge deck, beach and dry clearings carry the passing walkers and herds',async()=>{
+ const bridge=itinerants('east').filter(p=>p.deck)
+ assert.ok(bridge.length>0)
+ for(const path of bridge){
+  const a=trackPose(path,14,()=>-2),b=trackPose(path,16,()=>-2)
+  assert.equal(a.y,10.39)
+  assert.equal(b.y,a.y)
+  assert.notEqual(a.d,b.d)
+ }
+ for(const path of itinerants('coast',()=>88)){
+  const {d}=trackPose(path,path.x/47,()=>1)
+  assert.ok(d<80&&d>70)
+ }
+ for(const [id,species] of [['forest','deer'],['tianshan','horse']]){
+  const bytes=await read('assets/ranges/'+id+'.bin')
+  const h=profile(id,new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2))
+  const paths=itinerants(id)
+  assert.ok(paths.some(p=>p.kind===species))
+  for(const p of paths)for(const dt of [-7,0,7]){
+   const {x,y,d}=trackPose(p,p.x/47+dt,h)
+   assert.ok(y>1.6&&d>8)
+   if(p.kind===species)assert.ok(animalClearing(id,x,d))
+  }
+ }
+})
+
+test('the journey clock drives the limbs reproducibly, and blizzards clear the pasture',()=>{
+ const air=journeyClimate(),scene=new Scene()
+ applyWeather(air,'tianshan','clear','day')
+ const tick=wayside(scene,'tianshan',()=>4,air.uniforms)
+ const batch=scene.children[0]
+ function pose(t){
+  air.tick(t)
+  tick(t)
+  return batch.instanceMatrix.array.slice(0,batch.count*16)
+ }
+ const first=pose(35.45)
+ assert.ok(first.length&&first.every(Number.isFinite))
+ assert.notDeepEqual(pose(35.7),first)
+ assert.deepEqual(pose(35.45),first)
+ applyWeather(air,'tianshan','blizzard','day')
+ assert.equal(pose(35.45).length,0)
+ assert.equal(batch.visible,false)
+})

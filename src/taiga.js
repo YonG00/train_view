@@ -1,5 +1,6 @@
+import {animalClearing} from './wayside.js?v=window17'
 import {shoreDetails} from './riverbank.js'
-import {villages} from './winter-village.js?v=ridge14'
+import {villages} from './winter-village.js?v=window17'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
 import {mistCode} from './winter-light.js?v=ice15'
@@ -112,6 +113,7 @@ export function taiga(scene,height,uniforms,stamp){
    const village=x>5860&&x<8300
    const opening=fade(x,1050,1290)*(1-fade(x,2280,2520))+
       fade(x,4480,4850)*(1-fade(x,5550,5960))
+   if(animalClearing('forest',x,d))continue
    if(village&&homes.clearance(x,d,random()))continue
    const patch=.54*sin(.029*x+.017*d)+.43*cos(.012*x-.039*d)+.24*sin(.126*x+.075*d)
    let chance=.89+.33*patch

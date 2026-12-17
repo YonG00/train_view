@@ -1,8 +1,10 @@
-import {iceAxis,iceWidth} from './alpine-valley.js?v=pass16'
-import {taiga,flurries} from './taiga.js?v=ice15'
+import {winterCamps,homestead} from './alpine-camp.js?v=window17'
+import {wayside,animalClearing} from './wayside.js?v=window17'
+import {iceAxis,iceWidth} from './alpine-valley.js?v=window17'
+import {taiga,flurries} from './taiga.js?v=window17'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
-import {hamlets} from './li.js?v=pass16'
+import {hamlets} from './li.js?v=window17'
 import {lamps} from './climate.js?v=pass16'
 import {flock} from './countryside.js?v=sea3'
 
@@ -151,6 +153,7 @@ function groves(scene,height,id,uniforms,stamp){
    const opening=karst?-.23+.53*Math.sin(.016*x+.033*d):.28+.45*Math.cos(.0052*x+.008*d)
    const clearing=opening*(.82+.17*Math.sin(x*.033+d*.05))
    if(winter){
+    if(animalClearing(id,x,d)||homestead(x,d))continue
     if(d>362&&Math.abs(x-iceAxis(d))<iceWidth(d)*1.34)continue
     const wood=Math.exp(-(((x-2530)/899)**2)),glacier=Math.exp(-(((x-6830)/769)**2))
     const shelf=Math.min(1,j/371)
@@ -264,11 +267,13 @@ export function habitat(scene,height,id,uniforms){
  const update=id==='forest'?taiga(scene,height,uniforms,stamp)
   :['tianshan','guilin'].includes(id)?groves(scene,height,id,uniforms,stamp)
   :id==='prairie'?pastures(scene,height,stamp):()=>{}
+ if(id==='tianshan')winterCamps(scene,height,uniforms,stamp)
  if(id==='guilin')lamps(scene,uniforms,hamlets(scene,height,stamp))
  const tufts=id==='tianshan'||id==='forest'?()=>{}:groundCover(scene,height,id,uniforms)
  const snow=id==='tianshan'?flurries(scene,uniforms):null
+ const life=['tianshan','forest'].includes(id)?wayside(scene,id,height,uniforms):null
  const birds=['badain','tianshan','forest','prairie'].includes(id)?null:flock(scene,id==='qinghai')
- return (x,look,t)=>{update(x,look);tufts(x,look);birds?.(t);snow?.()}
+ return (x,look,t)=>{update(x,look);tufts(x,look);birds?.(t);snow?.();life?.(t)}
 }
 
 // Tufts close to the embankment and rushes beside slow water. One instanced

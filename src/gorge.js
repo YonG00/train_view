@@ -1,3 +1,4 @@
+import {wayside} from './wayside.js?v=window17'
 import {localHorizon} from './horizon.js?v=range8'
 import {inland,valleySlope} from './inland.js?v=pass16'
 import * as T from './three.module.min.js'
@@ -76,6 +77,7 @@ export async function gorge(scene,climate){
  glass.rotation.x=-Math.PI/2;glass.position.set(4000,0,-350)
  scene.add(glass)
  const windows=[]
+ const walkers=east?wayside(scene,'east',land.sample,uniforms):null
  const update=riverLife(scene,land.sample,uniforms,east,windows)
  const right=inland(scene,uniforms,valleySlope(land.sample,horizon.sample),windows)
  lamps(scene,climate.uniforms,windows)
@@ -100,7 +102,7 @@ export async function gorge(scene,climate){
    uniforms.clock.value=t
    if(target)uniforms.screen.value.set(target.width,target.height)
    else renderer.getDrawingBufferSize(uniforms.screen.value)
-   update(x,t)
+   walkers?.(t);update(x,t)
    updateForest?.(x);right(x,farWindow||!!outside)
    // Water is a horizontal mirror. Render it from the reflected eye, reversing
    // vertical orientation only when sampling the target, never the landscape.

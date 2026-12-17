@@ -125,3 +125,19 @@ button{background-color:#18272e75}
  #journeys button{height:44px}
  #previews button{height:30px}
 }
+
+#appActions{display:flex;border-top:1px solid #ffffff21;margin-top:3px;padding-top:3px;gap:4px}
+#appActions button{font-size:12px;color:#c9e3e7;letter-spacing:0;gap:6px;min-width:0;padding:0 4px;height:36px;justify-content:center}
+#appActions button svg{width:16px;height:16px}
+#appActions button:disabled{opacity:1;color:#a8c6c6;cursor:default}
+#installHint{font-size:12px;line-height:1.65;color:#eeeae1;margin:4px 8px 8px;letter-spacing:0}
+@media(max-height:610px) and (max-width:514px){
+ #appActions button{height:30px;font-size:11px}
+ #landPanel{gap:3px}
+ #scrub{padding-top:4px;margin-top:4px}
+}
+@media(max-height:425px) and (min-width:515px){
+ #appActions button{height:28px}
+ #appActions{padding:0;margin:0}
+}
+@media(display-mode:standalone){body{overscroll-behavior:none}}

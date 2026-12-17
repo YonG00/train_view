@@ -24,6 +24,12 @@ export function lookAround(el,params,wake,play){
  let seat=seatAngle()
  let yaw=seat,pitch=seatPitch(),zoom=clampZoom(Number(params.get('zoom'))||1)
  if(params.get('view')==='side'){yaw=side();pitch=windowPitch()}
+ // A closer sightline for shared views of the bridge, beach and pastures.
+ if(params.get('view')==='trail'){
+  yaw=neutral()
+  pitch=({east:-.164,forest:-.035,coast:-.274,tianshan:-.091})[scene]??-.083
+  if(!params.has('zoom'))zoom=innerWidth<innerHeight?1.86:2.67
+ }
  if(params.get('view')==='village'){yaw=neutral()-.257;pitch=.085}
  if(params.get('view')==='floor'){yaw=-.64;pitch=-1.055}
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}

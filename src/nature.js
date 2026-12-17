@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {journeys} from './stations.js?v=taiga13'
+import {journeys} from './stations.js?v=window17'
 
 // Loop periods exclude the 250 ms of continuation either side of the edit.
 // Slightly different speeds keep independent textures from repeating together.
@@ -31,8 +31,9 @@ const mixes={
   [.49,0,0,0,0,0,0,0,.28],[.76,0,0,0,0,0,0,0,.19]
  ],
  tianshan:[
-  [.27,0,0,0,0,0,.51],[.23,0,0,0,0,0,.36],
-  [.39,0,0,0,0,0,.67],[.34,0,0,0,0,0,.57]
+  [.27,0,0,0,0,0,.51],[.23,0,0,0,0,0,.36],[.16,0,0,0,0,0,.31],
+  [.19,0,0,0,0,0,.30],[.39,0,0,0,0,0,.67],[.53,0,0,0,0,0,.33],
+  [.34,0,0,0,0,0,.57]
  ],
  qinghai:[
   [.32,0,0,0,0,.46,0,0,0,.14],[.35,0,0,0,0,.69],

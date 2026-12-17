@@ -14,11 +14,23 @@ Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风�
 
 [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
+## 安装到手机和离线观景
+
+用 HTTPS 打开[山河入窗](https://yong00.github.io/train_view/)，在左上角的景观菜单选择「添加到主屏幕」。Android Chrome 可以通过安装提示或浏览器菜单安装。iPhone 和 iPad 使用 Safari 分享菜单中的「添加到主屏幕」，如果有「作为网页 App 打开」选项，请开启。
+
+从主屏幕打开后，联网点一次「离线保存」，等到显示「已离线保存」再断网。离线包约 17 MB，包含八条景观、车厢和音频。系统清理网站数据后需要重新保存。安装和离线功能需要浏览器支持 Service Worker，开发时可在 localhost 测试。发布新版本前在项目根目录运行 `node tools/pwa.mjs` 更新缓存清单，再运行 `node --test tests/*.mjs`。已安装的旧版本会在下一次联网访问时准备更新，关闭全部旧窗口后生效。
+
+## 沿途近景
+
+[石桥行人](https://yong00.github.io/train_view/?scene=east&view=trail&t=14.6) · [沙滩散步](https://yong00.github.io/train_view/?scene=coast&view=trail&t=4.12) · [天山冬牧场](https://yong00.github.io/train_view/?scene=tianshan&view=trail&t=35.45) · [雪林鹿群](https://yong00.github.io/train_view/?scene=forest&view=trail&t=61.1)
+
+这些近景链接预先对准路边的行人或动物，点「开始旅程」后列车会继续前进，指尖捏合或滚轮可以调整倍率。行走、摆尾和低头等动作跟随旅程时钟，暂停和拖动进度时保持同步。低能见度的风雪和雷阵雨中减少户外活动，夜间牧群和鹿群隐去。
+
 ## 南澳海岸与新疆天山
 
 南澳沿线从灯塔礁岸到风车山岬、[跨海长桥](https://yong00.github.io/train_view/?scene=coast&t=73&view=side)、渔港浮排和[青澳沙湾](https://yong00.github.io/train_view/?scene=coast&t=152&view=side&light=sunset)。外海长涌和渔船使用同一组波形。近岸的浪峰随岸线弯曲，破碎的泡沫随浪推进、消退。风雨改变浪幅、反光和海水的颜色。
 
-天山全程为冬景，先经过[雪岭冰湖](https://yong00.github.io/train_view/?scene=tianshan&t=6)，穿过起伏的云杉林，随后可以看到[黄昏雪峰](https://yong00.github.io/train_view/?scene=tianshan&t=85&view=side&light=sunset&sound=nature)和[冰川山口](https://yong00.github.io/train_view/?scene=tianshan&t=144&view=side)。积雪、裸岩和冰川随地形变化。冰湖与陆地共用岸线，水面根据水深呈现不同的冰层与倒影。
+天山全程为冬景，先经过[雪岭冰湖](https://yong00.github.io/train_view/?scene=tianshan&t=6)，穿过毡房、马群和起伏的云杉林，随后可以看到[黄昏雪峰](https://yong00.github.io/train_view/?scene=tianshan&t=85&view=side&light=sunset&sound=nature)和[冰川山口](https://yong00.github.io/train_view/?scene=tianshan&t=144&view=side)。积雪、裸岩和冰川随地形变化。冰湖与陆地共用岸线，水面根据水深呈现不同的冰层与倒影。
 
 ## 大兴安岭冬景
 

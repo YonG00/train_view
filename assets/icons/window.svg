@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="base" x2=".8" y2="1"><stop stop-color="#184c58"/><stop offset="1" stop-color="#061e32"/></linearGradient>
+  <linearGradient id="dawn" x2=".2" y2="1"><stop stop-color="#90d0d6"/><stop offset=".48" stop-color="#ffe5b2"/><stop offset="1" stop-color="#ef8859"/></linearGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#b6e6d7"/><stop offset="1" stop-color="#127880"/></linearGradient>
+  <clipPath id="pane"><rect x="75" y="92" width="362" height="316" rx="88"/></clipPath>
+ </defs>
+ <path fill="url(#base)" d="M0 0h512v512H0z"/>
+ <g clip-path="url(#pane)">
+  <path fill="url(#dawn)" d="M55 70h400v355H55z"/>
+  <circle cx="327" cy="194" r="47" fill="#ff994d"/>
+  <path d="m38 241 96-81 41 33 32-11 76 58 144-63 47 62v89H38" fill="#709ea2"/>
+  <path d="m374 247-129-94-82 87-62-25-58 48v61h407V209z" fill="#347683"/>
+  <path d="m182 220 63-67 80 58-57-18-10 12-23-21-15 22-5-6z" fill="#fff8dc"/>
+  <path d="M50 264h420v157H50Z" fill="url(#lake)"/>
+  <path d="M427 212q-41 7-86 36l-75 29 182 1v-71M63 207l99 41 66 35H62" fill="#0c4c60"/>
+  <path d="M75 338q114-43 255-42l120-5v139H39Z" fill="#0b3543"/>
+  <path d="M192 291h157l-84 6-120 13z" fill="#ffe3ac"/>
+  <path d="M34 260c214-6 286 33 360 95l-138 2c-35-44-127-79-222-82" fill="#fff9e8"/>
+  <path d="M82 268q197 4 262 70l-45-1Q247 282 82 268" fill="#133b54"/>
+  <path d="M84 274q114 8 174 77" stroke-width="7" stroke="#de7e47" fill="none"/>
+  <path d="m319 369 12 25m22-23 23 30" stroke="#e2e4ce" stroke-width="7"/>
+ </g>
+ <rect x="75" y="92" width="362" height="316" rx="88" stroke="#fff3dc" stroke-width="17" fill="none"/>
+</svg>

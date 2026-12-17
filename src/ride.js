@@ -1,10 +1,10 @@
 import {journeyClimate,applyWeather} from './local-weather.js?v=pass16'
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=li11'
-import {gorge} from './gorge.js?v=pass16'
-import {halfView} from './lens.js?v=pass16'
+import {gorge} from './gorge.js?v=window17'
+import {halfView} from './lens.js?v=window17'
 import {loadPortrait} from './travellers.js?v=rain4'
-import {coach} from './coach.js?v=taiga13'
+import {coach} from './coach.js?v=window17'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -96,9 +96,9 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   try{
    render=plateau ? await (await import('./lake.js')).mountains(scene)
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
-    :id==='coast'?await (await import('./coast.js?v=pass16')).coast(scene,air)
+    :id==='coast'?await (await import('./coast.js?v=window17')).coast(scene,air)
     :id==='east'?await gorge(scene,air)
-    :await (await import('./lands.js?v=pass16')).landscape(scene,air,id)
+    :await (await import('./lands.js?v=window17')).landscape(scene,air,id)
   }catch(error){
    release(scene,{})
    throw error

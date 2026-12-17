@@ -1,6 +1,6 @@
 import {randomStream} from './random.js'
 import {thunderTrack} from './thunder.js?v=li11'
-import {natureBed} from './nature.js?v=taiga13'
+import {natureBed} from './nature.js?v=window17'
 
 // Keep the two mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.

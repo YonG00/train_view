@@ -1,3 +1,4 @@
+import {wayside} from './wayside.js?v=window17'
 import {localHorizon} from './horizon.js?v=range8'
 import {inland,coastSlope} from './inland.js?v=pass16'
 import {headlands} from './headlands.js?v=land5'
@@ -8,7 +9,7 @@ import {fishing} from './fishing.js?v=pass16'
 import {daylight,dataFile} from './landscape-data.js'
 import {coastWoodland,woodlandData} from './forest.js?v=pass16'
 import {seaMesh} from './swell.js?v=pass16'
-import {seaLight} from './coastal-water.js?v=pass16'
+import {seaLight} from './coastal-water.js?v=window17'
 import {skyCode} from './sky.js?v=pass16'
 import {atmosphere,lamps,skyLighting} from './climate.js?v=pass16'
 import {basicVertex} from './gorge-shaders.js?v=pass16'
@@ -376,6 +377,7 @@ export async function coast(scene,climate){
  const land=terrain(scene,uniforms,relief)
  const updateHorizon=localHorizon(scene,dome,uniforms)
  const animate=landmarks(scene,land)
+ const walkers=wayside(scene,'coast',shoreHeight,uniforms,shore)
  const boats=fishing(scene,uniforms),birds=flock(scene,true)
  const forest=coastWoodland(scene,uniforms,land,shore,shoreHeight)
  const water=seaMesh(uniforms,coastLine,ocean)
@@ -401,7 +403,7 @@ export async function coast(scene,climate){
   train?.(camera,x,external)
   dome.position.copy(camera.position)
   uniforms.clock.value=t
-  animate(t);forest(x);right(x,farWindow||!!external);boats(t);birds(t)
+  animate(t);forest(x);right(x,farWindow||!!external);boats(t);birds(t);walkers(t)
   if(target)uniforms.screen.value.set(target.width,target.height)
   else renderer.getDrawingBufferSize(uniforms.screen.value)
   if((camera.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)

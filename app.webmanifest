@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "山河入窗 · 高铁观景",
+  "short_name": "山河入窗",
+  "description": "坐在高铁窗边，穿过水乡、海岸、雪山和林海。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101b24",
+  "theme_color": "#102934",
+  "icons": [
+    {"src":"./assets/icons/window-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./assets/icons/window-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./assets/icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"南澳海岸","url":"./?scene=coast&t=152&view=side"},
+    {"name":"天山夕照","url":"./?scene=tianshan&t=85&light=sunset&view=side"},
+    {"name":"大兴安岭","url":"./?scene=forest&t=142&light=night&view=side"}
+  ]
+}

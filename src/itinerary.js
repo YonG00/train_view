@@ -1,5 +1,5 @@
 import {nextLight} from './climate.js?v=pass16'
-import {featured} from './stations.js?v=pass16'
+import {featured} from './stations.js?v=window17'
 import {routeWeather,weatherMenu} from './local-weather.js?v=pass16'
 
 export function nextPass(mode,id,light,weather,history){

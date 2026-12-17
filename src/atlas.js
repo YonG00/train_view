@@ -1,4 +1,4 @@
-import {alpineRelief} from './alpine-valley.js?v=pass16'
+import {alpineRelief} from './alpine-valley.js?v=window17'
 import {winterRelief} from './boreal-valley.js?v=ridge14'
 import {randomStream} from './random.js'
 import {MathUtils} from './three.module.min.js'

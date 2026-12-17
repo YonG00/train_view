@@ -69,6 +69,10 @@ export const alpineRock=`
   white+=.076*ledge.r+.059*shelf.r+.052*scree.r+.017*loose;
   vec3 rock=mix(vec3(.067,.107,.18),vec3(.485,.469,.444),.12+.79*shine+.1*shade);
   rock*=1.+.7*shelf.r+.53*ledge.r+.53*scree.r+.19*gully;
+  float strata=.53*P.y+P.x*.221+9.*shelf.r+4.2*scree.r+4.6*field;
+  float seamLine=sin(strata)*(1.-smoothstep(.75,2.9,fwidth(strata)));
+  float ribs=smoothstep(.02,.51,.56*gully+.51*ledge.g+.237*loose);
+  rock*=.94+.14*seamLine+.23*ribs;
   vec3 color=mix(white,rock,wall);
 
   // Wind-carved drifts, with openings between the crowns down in the valley.
@@ -78,7 +82,16 @@ export const alpineRock=`
      clamp(.072+2.16*shear+.21*field+.49*clouds,.0,1.)*(.42+.58*light));
   float dune=f(w*vec2(.023,.073)+warp+.57*wind)+.37*f(q*.116);
   snow+=.065*dune+.047*field+.029*wind+.036*scree.r+.022*loose;
-  color=mix(color,snow,valley);
+  // Exposed folded strata and fine ledges break up the short gorge.
+  float gorge=(1.-smoothstep(248.,880.,abs(q.x-5470.)))*(1.-smoothstep(512.,1086.,-q.y));
+  float broken=smoothstep(.104,.436,1.-n.y+.23*field+.21*scree.g+.082*loose);
+  float cliff=gorge*smoothstep(17.,50.,P.y)*broken;
+  color=mix(color,snow,valley*(1.-.87*cliff));
+  vec3 shale=rock*vec3(.91,.93,1.01)+vec3(.091,.118,.148)+.064*loose+.084*seamLine;
+  color=mix(color,shale,.93*cliff);
+  color*=1.-.18*gorge*(1.-smoothstep(6.,97.,P.y));
+  float apron=smoothstep(.05,.27,1.-n.y)*smoothstep(4.,103.,P.y)*(1.-smoothstep(140.,410.,P.y));
+  color=mix(color,rock,apron*smoothstep(.18,.64,ribs-.27*ledge.g-.31*hollow)*.73);
 
   // Transverse, bowed crevasses follow the same moving centre as the bed.
   float z=-P.z;
@@ -93,8 +106,16 @@ export const alpineRock=`
   float flutes=f(vec2(.095*P.x,.014*z))+.42*f(flow*.093);
   vec3 glacier=mix(vec3(.126,.396,.552),vec3(.813,.945,.982),
      clamp(.66+.24*shine+.48*flutes+.46*shelf.r-.28*cut,.0,1.));
-  color=mix(color,glacier,tongue*(.81+.29*ledge.r-.23*wall));
+  float split=smoothstep(.08,.75,1.-n.y-.11*hollow+.24*field);
+  glacier=mix(glacier,vec3(.177,.433,.57)*(.85+.43*shine)+.11*shelf.b,.78*split);
+  glacier=mix(glacier,white,.64*smoothstep(.771,1.,n.y-.06*field));
+  color=mix(color,glacier,tongue*(.96+.11*ledge.r-.05*wall));
   float stamp=texture2D(shadeMap,vec2((q.x+1070.)/10240.,(q.y+768.)/1536.)).r;
+  // A windblown trail leads from each winter camp to the grazing ground.
+  float camp=1.-smoothstep(38.,107.,min(abs(P.x-1661.),min(abs(P.x-3410.),abs(P.x-7411.))));
+  float path=abs(z-94.-sin(P.x*.031)*9.-sin(P.x*.083)*2.-field*3.);
+  float tracks=camp*(1.-smoothstep(1.,3.84,path+2.*loose))*(1.-smoothstep(8.,22.,P.y));
+  color=mix(color,vec3(.539,.573,.617)+.129*loose,.27*tracks);
   float rail=1.-smoothstep(2.3,5.7,abs(q.y-(32.-P.y)*.97));
   float contact=max(.72*rail,stamp*(1.-smoothstep(590.,765.,abs(q.y))));
   color*=1.-contact*vec3(.54,.4,.26)*(1.-.67*overcast);
@@ -102,11 +123,11 @@ export const alpineRock=`
   // Veils of blown snow sit in hollows, keeping the upper ridges crisp.
   vec2 drift=vec2(P.x+.33*P.z-7.1*clock,P.y-.08*P.z);
   float vapor=f(drift*vec2(.00134,.0078))+.47*f(drift*vec2(.0041,.017))+.23*field;
-  float veil=smoothstep(.038,.552,vapor)*(1.-smoothstep(162.,470.,P.y))*
+  float veil=smoothstep(-.071,.487,vapor)*(1.-smoothstep(162.,470.,P.y))*
              smoothstep(540.,2150.,d);
   vec3 air=mix(vec3(.55,.707,.878),vec3(.859,.921,.963),smoothstep(2500.,6300.,d));
   float haze=1.-exp(-d*(.000179-.000119*high));
-  haze+=.33*veil+.41*smoothstep(3130.,5570.,abs(eye.x))*(1.-high);
+  haze+=.472*veil+.41*smoothstep(3130.,5570.,abs(eye.x))*(1.-high);
   color=mix(color,air,clamp(haze,.0,.9));
   gl_FragColor=vec4(color,1.);
  }`
@@ -135,10 +156,12 @@ export const alpineIce=aerial+`
   vec2 uv=vec2(gl_FragCoord.x/screen.x,1.-gl_FragCoord.y/screen.y);
   vec2 refractUV=clamp(uv+vec2(.008*wave,.035*wave+.023*ripple),.003,.997);
   vec3 reflection=texture2D(mirror,refractUV).rgb;
-  float clearWater=smoothstep(1.,6.3,shelf);
+  float lake=1.-smoothstep(920.,1650.,P.x);
+  float clearWater=smoothstep(1.,6.3-1.81*lake,shelf);
   vec3 color=mix(vec3(.213,.644,.722),vec3(.056,.297,.435),smoothstep(.0,17.,depth+1.89*snow));
   color+=.067*snow+.069*wave+.032*ripple;
-  color=mix(color,reflection,.13+.46*fresnel);
+  color=mix(color,color*vec3(.78,1.09,1.03),lake);
+  color=mix(color,reflection,.13+.46*fresnel+lake*.15);
   vec3 ice=mix(vec3(.255,.574,.682),vec3(.823,.912,.973),.56+.69*plate.g+.16*fissure);
   ice=mix(ice,vec3(.849,.92,.977),powder);
   ice=mix(ice,reflection,.21*fresnel)+.084*plate.r;

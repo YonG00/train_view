@@ -1,6 +1,16 @@
 <!doctype html>
-<html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="src/ride.js?v=pass16">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102934">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="山河入窗">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./assets/icons/window-192.png">
+<script defer src="./src/install.js?v=window17"></script>
+<title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
+<link rel="modulepreload" href="src/ride.js?v=window17">
 <link rel="stylesheet" href="src/style.css"><style>
 body{background:#10151e}body:before{background:linear-gradient(#08101a66,transparent 15%,transparent 74%,#08101a99)}
 main{top:auto;bottom:9%;transform:none}
@@ -25,7 +35,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=pass16"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=window17"></head>
 <body>
 <header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
 <section aria-label="选择沿途风景、时刻和天气">
@@ -48,6 +58,11 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <small id="lightNote" hidden></small>
 </div>
 <label id="scrub"><span>旅程进度</span><time id="position"></time><input id="seek" aria-label="旅程进度" type="range" min="0" step="any" value="0"></label>
+<div id="appActions" hidden>
+ <button id="saveTrips" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span aria-live="polite">离线保存</span></button>
+ <button id="installApp" aria-expanded="false" aria-controls="installHint" hidden><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M12 15V3m-5 5 5-5 5 5"/></svg>添加到主屏幕</button>
+</div>
+<p id="installHint" role="status" hidden></p>
 </section></details><div class="tools">
 <button id="train" title="俯瞰整列和谐号">整列</button>
 <button id="timeStep" title="切换到下一时刻" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>时刻</button>
@@ -75,7 +90,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/seat.js?v=pass16').catch(error=>{
+ import('./src/seat.js?v=window17').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

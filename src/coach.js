@@ -1,4 +1,4 @@
-import {saloon} from './saloon.js?v=taiga13'
+import {saloon} from './saloon.js?v=window17'
 import * as T from './three.module.min.js'
 
 

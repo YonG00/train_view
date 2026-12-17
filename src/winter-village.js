@@ -162,6 +162,21 @@ export function villages(scene,height,uniforms,stamp){
   }
  }
  lamps(scene,uniforms,lights)
+ const smoke=chimneySmoke(scene,uniforms,chimneys)
+ function update(x){
+  for(const c of groups)c.group.visible=Math.abs(x-c.x)<1270
+  smoke.visible=x>5130
+ }
+ update.clearance=(x,d,u)=>{
+  if(x>6000&&x<7140&&Math.abs(d-villageLane(x))<5.4)return true
+  if(!settlements.some(([a,b])=>Math.abs(a-x)<175&&Math.abs(b-d)<100))return false
+  return u<.72||plots.some(([a,b])=>Math.abs(a-x)<12.4&&Math.abs(b-d)<11.8)
+ }
+ return update
+}
+
+export function chimneySmoke(scene,uniforms,chimneys){
+ const random=randomStream(937)
  const p=[],phases=[]
  for(const xyz of chimneys)for(let k=0;k<12;k++){
   p.push(...xyz);phases.push(k/12,random())
@@ -188,14 +203,5 @@ export function villages(scene,height,uniforms,stamp){
    }`
  }))
  scene.add(smoke)
- function update(x){
-  for(const c of groups)c.group.visible=Math.abs(x-c.x)<1270
-  smoke.visible=x>5130
- }
- update.clearance=(x,d,u)=>{
-  if(x>6000&&x<7140&&Math.abs(d-villageLane(x))<5.4)return true
-  if(!settlements.some(([a,b])=>Math.abs(a-x)<175&&Math.abs(b-d)<100))return false
-  return u<.72||plots.some(([a,b])=>Math.abs(a-x)<12.4&&Math.abs(b-d)<11.8)
- }
- return update
+ return smoke
 }
