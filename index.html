@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="src/ride.js?v=taiga13">
+<link rel="modulepreload" href="src/ride.js?v=ridge14">
 <link rel="stylesheet" href="src/style.css"><style>
 body{background:#10151e}body:before{background:linear-gradient(#08101a66,transparent 15%,transparent 74%,#08101a99)}
 main{top:auto;bottom:9%;transform:none}
@@ -74,7 +74,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/seat.js?v=taiga13').catch(error=>{
+ import('./src/seat.js?v=ridge14').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

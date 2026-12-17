@@ -1,7 +1,7 @@
-import {taiga,flurries} from './taiga.js'
+import {taiga,flurries} from './taiga.js?v=ridge14'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
-import {hamlets} from './li.js?v=taiga13'
+import {hamlets} from './li.js?v=ridge14'
 import {lamps} from './climate.js?v=li11'
 import {flock} from './countryside.js?v=sea3'
 

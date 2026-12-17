@@ -2,7 +2,7 @@ import {journeyClimate,applyWeather} from './local-weather.js'
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=li11'
 import {gorge} from './gorge.js?v=snow12'
-import {halfView} from './lens.js?v=li11'
+import {halfView} from './lens.js?v=ridge14'
 import {loadPortrait} from './travellers.js?v=rain4'
 import {coach} from './coach.js?v=taiga13'
 
@@ -98,7 +98,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
     :id==='coast'?await (await import('./coast.js?v=snow12')).coast(scene,air)
     :id==='east'?await gorge(scene,air)
-    :await (await import('./lands.js?v=taiga13')).landscape(scene,air,id)
+    :await (await import('./lands.js?v=ridge14')).landscape(scene,air,id)
   }catch(error){
    release(scene,{})
    throw error

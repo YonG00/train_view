@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {banks} from './atlas.js?v=taiga13'
+import {banks} from './atlas.js?v=ridge14'
 import {randomStream} from './random.js'
 
 // Sun awnings, lashings and raised bamboo bows share one draw per raft.

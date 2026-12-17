@@ -46,17 +46,26 @@ def fir(seed):
         y=S-6-j*6.45
         trunk=cx+lean*(1-y/S)+sin(y*.021+seed)*2
         dash(p,(trunk,y,0.),(trunk+.44,y-7,0.),7-j*.053,.14)
-    tiers=31+seed%7
+    # Scattered whorls and gaps below an irregular crown. Some old trees
+    # shed their lower boughs. Heavy outer limbs bow lower under the snow.
+    tiers=20+seed*11%12
+    length_of_crown=472+seed*71%173
+    weighted=seed%3==0
+    spread=.88+.15*u()
+    snow_load=.58+.4*u()
     for j in range(tiers):
-        t=(j+.25*u())/tiers
-        y=22+t*(535+12*(seed%9))
+        t=(j+.72*u())/tiers
+        y=22+t*length_of_crown
         x=cx+lean*(1-y/S)+sin(y*.021+seed)*2
-        reach=(.084+.8*t**.78)*(.85+.22*u())*(349 if not bare else 301)
-        for arm in range(7):
+        crown=(.047+.91*t**(.65+.12*(seed%4)))*(1.-.26*t**4)
+        reach=crown*(.714+.48*u())*(368 if not bare else 321)*spread
+        for arm in range(6+seed%3):
+            if j>3 and u()<.13:continue
             a=arm*2.4+1.47*j+.55*u()
             span=reach*(.57+.51*u())
-            droop=(.06+.22*u()) if not bare else -.25*u()
-            sag=.09+.14*u()
+            droop=(.029+.185*u()+.138*t+(.061 if weighted else 0.)) if not bare else -.25*u()
+            load=snow_load*(.47+.58*u())
+            sag=.061+.119*u()
             last=(x,y,0.)
             for k in range(1,26):
                 s=k/25.
@@ -74,14 +83,14 @@ def fir(seed):
                     tip=(bx,by,bz)
                     dash(p,end,tip,1.07 if bare else 2.3,.35)
                     for lobe in range(3 if bare else 8):
-                        dx,dy,dz=(u()-.5)*17,u()*15,(u()-.5)*6
+                        dx,dy,dz=(u()-.5)*19,u()*(20 if weighted else 13),(u()-.5)*9
                         pt=(bx+dx,by+dy,bz+dz)
                         dash(p,tip,pt,.87 if bare else 1.23,.12)
                     if bare:continue
                     # Heavy shelves of snow overhanging darker sprays.
-                    r=2.1+3.1*u()+2.3*(1.-s)
+                    r=(3.3+4.1*u()+2.4*(1.-s))*load
                     cap=(end[0],end[1]-r*.7,end[2])
-                    dash(p,cap,(bx,by-r*.47,bz),r,.79+.2*u())
+                    dash(p,cap,(bx,by-r*.47,bz),r,.73+.26*u())
     return p
 
 
@@ -103,7 +112,7 @@ def birch(seed):
             w=9.2*(1-t)**.76+1
             dash(p,last,point,w,.16 if u()<.144 else .72+.26*u())
             last=point
-            if t<.30 or u()<.53:continue
+            if t<.28 or u()<.63+.031*(seed%4):continue
             a=j*2.4
             reach=(.55+.54*u())*(246*(1.-t)**.52+19)
             lift=min(y-29,reach*(.31+.61*u()))
@@ -119,9 +128,9 @@ def birch(seed):
                 prev=q
                 if step<4:continue
                 side=a+(u()-.5)*2.7
-                l=13+u()*75*(1.-k*.44)
+                l=14+u()*64*(1.-k*.44)
                 dx=cos(side)*l
-                dy=l*(u()-.59)
+                dy=l*(u()-.67)
                 start=q
                 for m in range(1,7):
                     h=m/6.

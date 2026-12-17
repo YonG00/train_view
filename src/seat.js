@@ -2,8 +2,8 @@ import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-wea
 import {soundDetail} from './nature.js?v=taiga13'
 import {travelSound} from './soundscape.js?v=taiga13'
 import {times,nextLight} from './climate.js?v=li11'
-import {lookAround} from './lens.js?v=li11'
-import {createRide} from './ride.js?v=taiga13'
+import {lookAround} from './lens.js?v=ridge14'
+import {createRide} from './ride.js?v=ridge14'
 import {nextPass} from './itinerary.js?v=taiga13'
 import {endTime,journeyMenu,journeys} from './stations.js?v=taiga13'
 

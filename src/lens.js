@@ -11,9 +11,13 @@ const neutral=()=>innerWidth<innerHeight?.994:.754
 
 export function lookAround(el,params,wake,play){
  const badge=document.querySelector('#zoom')
- let coastal=params.get('scene')==='coast'
- // In portrait the seat's forward glance would crop the open sea and sun.
- const seatAngle=()=>coastal&&innerWidth<innerHeight?.405:0
+ let scene=params.get('scene')
+ // Adjust the initial glance only. Free look still starts in this seat.
+ function seatAngle(){
+  const portrait=innerWidth<innerHeight
+  if(scene==='forest')return portrait?.458:.157
+  return scene==='coast'&&portrait?.405:0
+ }
  let seat=seatAngle()
  let yaw=seat,pitch=0,zoom=clampZoom(Number(params.get('zoom'))||1)
  if(params.get('view')==='side'){yaw=side();pitch=.097}
@@ -53,7 +57,7 @@ export function lookAround(el,params,wake,play){
  const atSeat=()=>Math.abs(Math.sin((yaw-seat)*.5))<.001&&pitch===0&&zoom===1
  function changeRoute(id){
   const reset=atSeat()
-  coastal=id==='coast'
+  scene=id
   seat=seatAngle()
   if(reset)yaw=eye.yaw=nearest(seat)
  }

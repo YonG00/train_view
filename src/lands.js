@@ -1,16 +1,16 @@
 import * as T from './three.module.min.js'
 import {localHorizon} from './horizon.js?v=range8'
-import {elevation,profile} from './atlas.js?v=taiga13'
+import {elevation,profile} from './atlas.js?v=ridge14'
 import {randomStream} from './random.js'
 import {daylight} from './landscape-data.js'
 import {skyCode} from './sky.js?v=taiga13'
 import {skyLighting,atmosphere,waterLight} from './climate.js?v=li11'
 import {basicVertex} from './gorge-shaders.js?v=snow12'
 import {outsideTrain} from './train.js?v=snow12'
-import {rafts} from './li.js?v=taiga13'
-import {habitat} from './groves.js?v=taiga13'
-import {winterSky,winterGround,iceVertex,iceWater} from './winter-light.js'
-import {channel} from './boreal-valley.js'
+import {rafts} from './li.js?v=ridge14'
+import {habitat} from './groves.js?v=ridge14'
+import {winterSky,winterGround,iceVertex,iceWater} from './winter-light.js?v=ridge14'
+import {channel,waterLevel,ridgeLight} from './boreal-valley.js?v=ridge14'
 import {landSurface} from './biomes.js?v=taiga13'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
@@ -156,7 +156,7 @@ void main(){
 export async function landscape(scene,air,id){
  const north=id==='forest'
  const [data,sky,trees,relief]=await Promise.all([elevation(id),daylight(),
-  north?new T.TextureLoader().loadAsync(new URL('../assets/ranges/taiga.webp',import.meta.url).href):null,
+  north?new T.TextureLoader().loadAsync(new URL('../assets/ranges/taiga.webp?v=ridge14',import.meta.url).href):null,
   new T.TextureLoader().loadAsync(new URL('../assets/ranges/relief.jpg',import.meta.url).href)])
  relief.wrapS=relief.wrapT=T.RepeatWrapping
  relief.anisotropy=4
@@ -166,7 +166,7 @@ export async function landscape(scene,air,id){
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
  const reflection=new T.WebGLRenderTarget(north?768:512,north?432:288)
- const uniforms={...air.uniforms,winterAtlas:{value:trees},sky:{value:sky},relief:{value:relief},grain:{value:grain},clock:{value:0},
+ const uniforms={...air.uniforms,ridgeLight:{value:1},winterAtlas:{value:trees},sky:{value:sky},relief:{value:relief},grain:{value:grain},clock:{value:0},
   screen:{value:new T.Vector2()},mirror:{value:reflection.texture},
   waterColor:{value:new T.Vector3(...colors[id])}}
  const shader=(fragmentShader,vertexShader=basicVertex)=>new T.ShaderMaterial({
@@ -187,14 +187,22 @@ export async function landscape(scene,air,id){
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`)
  const terrain=ground(scene,surface,height)
- const updateHorizon=localHorizon(scene,skyDome,uniforms)
+ // Ice uses a line of sight from the train. Open lakes need the full map.
+ const updateHorizon=north?cam=>{
+  uniforms.ridgeLight.value=uniforms.twilight.value?
+   ridgeLight(height,cam.position.x,cam.position.y,cam.position.z,uniforms.sunDir.value):1
+ }:localHorizon(scene,skyDome,uniforms)
  if(id==='tianshan')valleyEnds(scene,surface,height)
  // Keep the reflection off the far bank when viewing from the high orbit.
  const plane=new T.PlaneGeometry(24000,21000,north?4800:1,1)
  if(north){
   const points=plane.attributes.position
   const edges=new Float32Array(points.count*2)
-  for(let j=0;j<points.count;j++)edges.set(channel(points.getX(j)+4050),j*2)
+  for(let j=0;j<points.count;j++){
+   const x=points.getX(j)+4050
+   edges.set(channel(x),j*2)
+   points.setZ(j,waterLevel(x))
+  }
   plane.setAttribute('section',new T.BufferAttribute(edges,2))
  }
  const water=new T.Mesh(plane,north?shader(iceWater,iceVertex):shader(lake))
@@ -219,12 +227,12 @@ export async function landscape(scene,air,id){
   uniforms.clock.value=t
   const reach=5.1/Math.max(air.uniforms.mist.value,.00042)
   floatRafts?.(t,x)
-  terrain(x,look,reach);animate(x,look,t);light();updateHorizon()
+  terrain(x,look,reach);animate(x,look,t);light();updateHorizon(cam)
   if((cam.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)
   if(target)uniforms.screen.value.set(target.width,target.height)
   else renderer.getDrawingBufferSize(uniforms.screen.value)
   mirror.copy(cam)
-  mirror.position.y*=-1;mirror.rotation.x*=-1;mirror.rotation.z*=-1
+  mirror.position.y=(north?2*waterLevel(x):0)-cam.position.y;mirror.rotation.x*=-1;mirror.rotation.z*=-1
   uniforms.mirrored.value=1
   water.visible=false
   renderer.setRenderTarget(reflection);renderer.render(scene,mirror)

@@ -57,3 +57,30 @@ test('winter forest has no summer chorus and only open water makes stream sounds
  const heavy=natureMix('forest',83,'blizzard'),light=natureMix('forest',83,'snow')
  assert.ok(heavy.wind>light.wind&&heavy.snow>light.snow)
 })
+
+test('the lower ice river and snow pass have separate banks and a dry track bed',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {profile}=await import('../src/atlas.js')
+ const {waterLevel,channel}=await import('../src/boreal-valley.js')
+ const b=await readFile(new URL('../assets/ranges/forest.bin',import.meta.url))
+ const h=profile('forest',new Int16Array(b.buffer,b.byteOffset,b.byteLength/2))
+ for(let x=-500;x<=8200;x+=5){
+  assert.ok(h(x,0)>waterLevel(x)&&h(x,0)<28)
+  assert.ok(h(x,-45)>waterLevel(x))
+  if(x<0||x>750)continue
+  const [mid,w]=channel(x),level=waterLevel(x)
+  assert.ok(h(x,mid-w-28)>level&&h(x,mid+w+28)>level)
+  assert.ok([-.6,-.3,0,.3,.6].some(u=>h(x,mid+w*u)<level))
+ }
+ for(let x=940;x<1100;x+=5)for(let d=0;d<800;d+=10)
+  assert.ok(h(x,d)>waterLevel(x))
+})
+test('a ridge blocks low sun shafts until the sun clears it',async()=>{
+ const {ridgeLight}=await import('../src/boreal-valley.js')
+ const hill=(x,d)=>d>460&&d<640?115:0
+ const light=(y,z=0)=>ridgeLight(hill,205,35,z,{x:0,y,z:-1})
+ assert.equal(light(.075),0)
+ assert.equal(light(.27),1)
+ assert.ok(light(.197)>0&&light(.197)<1)
+ assert.equal(light(.075,-710),1)
+})

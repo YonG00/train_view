@@ -16,7 +16,9 @@
 
 [日出 · 云海松岭](https://yong00.github.io/train_view/?scene=forest&view=side&light=sunrise&t=8&sound=nature) · [白天 · 雾凇河湾](https://yong00.github.io/train_view/?scene=forest&view=side&t=32&sound=nature) · [车头 · 落雪松林](https://yong00.github.io/train_view/?scene=forest&view=nose&weather=snow&t=83&sound=nature) · [夜晚 · 北山雪村](https://yong00.github.io/train_view/?scene=forest&view=side&light=night&t=142&sound=nature)
 
-在「时刻」中选日出，晴天能看见晨光沿山脊照进林间。选夜晚且天气晴朗时，时刻面板下方会出现「极光」开关，默认开启。雾、云层和降雪会遮住极光，恢复晴天时沿用之前的开关状态。分享链接可加 `&aurora=off` 关闭极光。极光是模拟的观景效果。
+列车先从高处俯瞰林岛和半封冻的河道，翻过山口，再沿上游的雾凇河湾、白桦林、冰封大弯驶向雪村。开场的河谷和远处山脊经过艺术化调整，方便从座位看清不同距离的景物。
+
+在「时刻」中选日出，晴天能看见晨光沿山脊照进林间。随着行车位置变化，山脊会挡住低角度的光束。选夜晚且天气晴朗时，时刻面板下方会出现「极光」开关，默认开启。雾、云层和降雪会遮住极光，恢复晴天时沿用之前的开关状态。分享链接可加 `&aurora=off` 关闭极光。极光是模拟的观景效果。
 
 ## 操作
 
