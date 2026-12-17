@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {weatherMenu} from '../src/local-weather.js'
 import {nextPass} from '../src/itinerary.js'
-import {journeys} from '../src/stations.js'
+import {journeys,featured,previews} from '../src/stations.js'
 import {profile} from '../src/atlas.js'
 
 test('fixed trips retain route and weather, even after a full day',()=>{
@@ -16,8 +16,16 @@ test('fixed trips retain route and weather, even after a full day',()=>{
   }
  }
 })
-test('infinite trips visit every region and change its own weather on each return',()=>{
- const order=Object.keys(journeys)
+test('previews remain selectable and automatic switching returns to the main circuit',()=>{
+ assert.deepEqual(featured,['east','coast','tianshan','forest'])
+ assert.deepEqual(previews,['guilin','prairie','qinghai','badain'])
+ for(const id of previews){
+  assert.equal(nextPass('auto',id,'night','clear',new Map()).scene,featured[0])
+  assert.equal(nextPass('fixed',id,'day','clear',new Map()).scene,id)
+ }
+})
+test('auto cycles only the four main journeys and changes local weather on each return',()=>{
+ const order=featured
  for(const first of order){
   let current={scene:first,light:'sunrise',weather:'clear'}
   const history=new Map()

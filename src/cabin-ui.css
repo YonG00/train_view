@@ -9,8 +9,8 @@ button{background-color:#18272e75}
 #perspective[aria-pressed=true],#sound:not([data-mode=mute]){background:#fcfbf0ef;color:#142a2b}
 .idle #perspective,.idle #sound{opacity:0;visibility:hidden}
 #route section{width:min(303px,91vw);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));background:#0e1e26e6;padding:7px}
-#route[aria-busy] #journeys{opacity:.56;cursor:progress}
-#route[aria-busy] #journeys button{pointer-events:none}
+#route[aria-busy] :is(#journeys,#previews){opacity:.56;cursor:progress}
+#route[aria-busy] :is(#journeys,#previews) button{pointer-events:none}
 @media(max-width:650px){
  header button{height:40px;min-width:40px}
  #start{height:44px;font-size:14px;padding:0 16px;gap:7px;letter-spacing:.05em}
@@ -39,15 +39,27 @@ button{background-color:#18272e75}
 #soundMenu [aria-pressed=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
 #soundMenu button:last-child{margin-top:3px}
 #route section{overscroll-behavior:contain;width:min(336px,93vw);padding:10px;max-height:calc(100dvh - 94px - env(safe-area-inset-top,0px));background:#10212af2;box-shadow:0 12px 48px #01111b4d}
-#tabs,#landPanel,#conditions,#lightPanel,#journeys,#weather,#light{display:grid;gap:6px}
+#tabs,#landPanel,#conditions,#lightPanel,#journeys,#previews,#weather,#light{display:grid;gap:6px}
 #route [hidden]{display:none}
-#tabs,#journeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+#journeys,#previews{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tabs{grid-template-columns:repeat(3,1fr);background:#0003;padding:3px;gap:3px;border-radius:13px;margin-bottom:9px}
 #tabs button{justify-content:center;height:37px;border-radius:10px;opacity:.72}
 #tabs [aria-selected=true]{background:#ffffff24;opacity:1;font-weight:600}
-#journeys button{transition:none;display:grid;grid-template-columns:1fr auto;text-align:left;height:55px;gap:2px;padding:7px 10px;background:#ffffff0d;border-radius:11px;letter-spacing:.05em}
-#journeys button small{font-size:11px;opacity:.73;letter-spacing:0;grid-area:2/1/3/3}
-#journeys button[aria-current=true]:after{content:'✓';grid-area:1/2}
+#journeys button{position:relative;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;gap:3px;text-align:left;height:clamp(70px,11dvh,92px);padding:9px 11px;color:white;background:#273e49 center/cover no-repeat;border-radius:11px;letter-spacing:.05em;overflow:hidden;isolation:isolate;text-shadow:0 1px 4px #041016c9;transition:box-shadow .18s}
+#journeys button[data-journey=east]{background-image:url('../assets/scenes/east.webp')}
+#journeys button[data-journey=coast]{background-image:url('../assets/scenes/coast.webp')}
+#journeys button[data-journey=tianshan]{background-image:url('../assets/scenes/tianshan.webp')}
+#journeys button[data-journey=forest]{background-image:url('../assets/scenes/forest.webp')}
+#journeys button:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0b1d2500 4%,#071e2940 37%,#0a1725e0 100%)}
+#journeys button span{font-weight:600;font-size:15px}
+#journeys button small{font-size:11px;opacity:.95;letter-spacing:.035em}
+#journeys button[aria-current=true]{box-shadow:inset 0 0 0 2px #ffe7b6}
+#journeys button[aria-current=true]:after{content:'✓';position:absolute;right:8px;top:8px;border-radius:50%;background:#ffedc8;color:#14252b;line-height:18px;width:18px;text-shadow:none;font-weight:700;text-align:center;font-size:12px}
+#previews{border-top:1px solid #ffffff21;padding-top:9px;margin-top:3px}
+#previews button{gap:4px;height:39px;white-space:nowrap;border-radius:9px;padding:0 9px;font-size:13px;letter-spacing:0;background:#ffffff0c;color:#dae4e7}
+#previews button small{font-size:10px;color:#afbec6}
+#previews button[aria-current=true]{box-shadow:inset 0 0 0 1px #ffe7b6;color:#ffedc8}
+@media(hover:hover){#journeys button:hover:before{opacity:.78}#previews button:hover{background:#ffffff21}}
 #playback{display:flex;align-items:center;justify-content:space-between;padding:7px 9px 4px;font-size:14px;cursor:pointer}
 #modeNote{display:block;padding-top:3px;font-size:11px;color:#c3cfd2}
 :is(#travelMode,#aurora){appearance:none;width:38px;height:23px;border-radius:16px;background:#ffffff45;cursor:pointer;margin:0}
@@ -63,8 +75,8 @@ button{background-color:#18272e75}
 #weather{grid-template-columns:repeat(3,1fr)}
 #light{grid-template-columns:repeat(4,1fr)}
 :is(#conditions,#lightPanel) button{transition:none;min-width:0;height:46px;font-size:14px;padding:0;justify-content:center;border-radius:11px;background:#ffffff0e}
-:is(#conditions,#lightPanel) button:hover,#journeys button:hover{background:#ffffff21}
-:is(#conditions,#lightPanel) button[aria-pressed=true],#journeys button[aria-current=true]{background:#ffedc8;color:#14252b}
+:is(#conditions,#lightPanel) button:hover{background:#ffffff21}
+:is(#conditions,#lightPanel) button[aria-pressed=true]{background:#ffedc8;color:#14252b}
 #timeStep{font-size:14px;min-width:0;padding:0 14px;gap:6px;border-radius:25px}
 #timeStep svg{width:17px}
 #route summary{border-radius:14px}
@@ -76,12 +88,16 @@ button{background-color:#18272e75}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}
  #timeStep{font-size:13px;gap:4px;padding:0 10px}.tools{gap:5px}}
 @media(max-width:365px){#timeStep svg{display:none}#journeys button{padding:6px 7px}}
-@media(max-height:495px) and (min-width:515px){
+@media(max-height:563px) and (min-width:515px){
  #route section{width:min(554px,93vw);padding:7px}
  #tabs{margin-bottom:5px}
  #tabs button{height:32px}
- #journeys{grid-template-columns:repeat(4,1fr);gap:4px}
- #journeys button{height:46px;font-size:13px;padding:4px 6px}
+ #journeys,#previews{grid-template-columns:repeat(4,1fr);gap:4px}
+ #previews{padding-top:4px}
+ #previews button{height:32px;font-size:12px;padding:0 6px}
+ #journeys button{height:clamp(49px,17dvh,77px);padding:5px 7px;gap:2px}
+ #journeys button span{font-size:13px}
+ #journeys button[aria-current=true]:after{top:5px;right:5px}
  #journeys button small{font-size:10px}
  #landPanel{gap:1px}
  #playback{padding:6px 6px 1px}
@@ -97,4 +113,15 @@ button{background-color:#18272e75}
  #tabs button{height:28px}
  #journeys button{height:39px}
  #conditions{padding:0}
+}
+
+@media(max-height:620px) and (max-width:514px){
+ #journeys button{height:62px;padding:6px 9px}
+ #journeys button span{font-size:14px}
+ #previews button{height:34px}
+}
+@media(max-height:370px) and (min-width:515px){
+ #journeys button small{display:none}
+ #journeys button{height:44px}
+ #previews button{height:30px}
 }

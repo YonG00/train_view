@@ -4,7 +4,7 @@ export const landSurface=`
 varying vec3 P,N;
 varying float hollow;
 uniform sampler2D grain,shadeMap,relief;
-uniform float clock,golden,dust,prairieCloud;
+uniform float clock,dust,prairieCloud;
 float n(vec2 q){return texture2D(grain,q/256.,-.65).r;}
 void main(){
  if(P.y<0.)discard;
@@ -64,31 +64,6 @@ void main(){
   float sunlight=smoothstep(.35,.62,n(q*.00117+vec2(clock*.024,clock*.005))+.132*detail.g);
   luma*=mix(1.,.71+.48*sunlight,prairieCloud);
   extinction=.00027;
- #endif
- #ifdef TIANSHAN
-  // Even the valley floor is winter. Reduce accumulation only on wind-
-  // swept faces, leaving dark seams of shale in otherwise continuous snow.
-  vec2 cliffUV=vec2(P.x*.68+.49*P.z,P.y-.21*P.z+.14*P.x);
-  vec3 folds=texture2D(relief,cliffUV*vec2(.00164,.00079)).rgb-.5;
-  float steep=1.-normal.y;
-  float strata=.76*folds.g+.38*detail.g+.28*detail.r+.22*grit.g;
-  float crag=smoothstep(.13,.44,steep+.44*strata+.15*folds.r-.13*hollow);
-  crag*=smoothstep(22.,186.,P.y);
-  float sun=dot(normal,normalize(vec3(.88,.48,-.28)));
-  float ridgeShade=.28*folds.b+.36*detail.b+.17*grit.b;
-  float incidence=sun+(.16+1.35*steep)*ridgeShade-.29*hollow;
-  float beam=smoothstep(-.15,.64,incidence);
-  vec3 cool=mix(vec3(.396,.551,.756),vec3(.702,.813,.938),.45+.42*normal.y+.23*strata);
-  vec3 snow=mix(cool,vec3(1.,.987,.951),beam);
-  snow*=.955+.109*detail.r+.075*grit.r+.15*folds.r+.06*ridgeShade;
-  vec3 shale=mix(vec3(.132,.177,.242),vec3(.598,.619,.646),clamp(.32+.53*beam+.68*strata,0.,1.));
-  base=mix(snow,shale,crag);
-  vec3 blueIce=vec3(.457,.689,.798)+.21*grit.g+.07*textureLight;
-  base=mix(blueIce,base,smoothstep(.02,1.6,P.y+.35*grit.r));
-  luma=.864+.164*shadow+.052*textureLight;
-  float snowLight=golden*(.38+.62*morning)*smoothstep(217.,960.,P.y)*smoothstep(.07,.71,incidence);
-  base=mix(base,vec3(1.29,.816,.406)*(.817+.33*beam+.174*strata),snowLight*.84);
-  extinction=.000106;
  #endif
  #ifdef QINGHAI
   // Rape fields occupy terraces above the shingle beach. Rows follow
@@ -151,12 +126,6 @@ void main(){
  #endif
  float fog=1.-exp(-dist*extinction*(.66+.42*exp(-max(0.,P.y)*.003)));
  float valley=.46*smoothstep(2850.,5810.,abs(eye.x));
- #ifdef TIANSHAN
-  float summit=smoothstep(480.,1860.,P.y);
-  valley*=1.-summit;
-  fog*=1.-.38*summit;
-  haze=mix(haze,vec3(.644,.756,.844),.61*summit);
- #endif
  base=mix(base,haze,1.-(1.-fog)*(1.-valley));
  gl_FragColor=vec4(base+back*.043,1.);
 }`

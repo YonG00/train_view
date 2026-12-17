@@ -1,16 +1,17 @@
 import {localHorizon} from './horizon.js?v=range8'
-import {inland,coastSlope} from './inland.js?v=snow12'
+import {inland,coastSlope} from './inland.js?v=pass16'
 import {headlands} from './headlands.js?v=land5'
 import * as T from './three.module.min.js'
 import {bridgeTraffic} from './vehicles.js'
 import {flock} from './countryside.js?v=sea3'
-import {fishing} from './fishing.js?v=land5'
+import {fishing} from './fishing.js?v=pass16'
 import {daylight,dataFile} from './landscape-data.js'
-import {coastWoodland,woodlandData} from './forest.js?v=land5'
-import {seaMesh} from './swell.js?v=land5'
-import {skyCode} from './sky.js?v=li11'
-import {atmosphere,lamps,waterLight,skyLighting} from './climate.js?v=li11'
-import {basicVertex} from './gorge-shaders.js?v=snow12'
+import {coastWoodland,woodlandData} from './forest.js?v=pass16'
+import {seaMesh} from './swell.js?v=pass16'
+import {seaLight} from './coastal-water.js?v=pass16'
+import {skyCode} from './sky.js?v=pass16'
+import {atmosphere,lamps,skyLighting} from './climate.js?v=pass16'
+import {basicVertex} from './gorge-shaders.js?v=pass16'
 import {randomStream} from './random.js'
 import {outsideTrain} from './train.js?v=snow12'
 
@@ -26,92 +27,7 @@ const shore=x=>67+29*Math.sin(x*.006)+14*Math.sin(x*.017)+12*Math.cos(x*.031)-27
  -152*smooth(2420,3130,x)*(1-smooth(4180,4780,x))
  +82*smooth(6260,6770,x)*(1-smooth(6880,7450,x))
 
-const ocean=waterLight+coastLine+`
- varying vec3 P,swellData;
- uniform float clock;
- uniform sampler2D grain,mirror;
- uniform vec2 screen;
- uniform vec3 shoal,deep;
- float noise(vec2 p){return texture2D(grain,p/256.,-.7).r-.5;}
- // A fixed LOD turns into crawling pixels at grazing angles, while automatic
- // isotropic mip selection turns the whole bay into a flat mirror. Integrate
- // the long footprint only partially and fade unresolved waves to sky colour.
- float ripple(vec2 p){
-  vec2 footprint=fwidth(p);
-  float lod=clamp(log2(.54+.24*length(footprint)),0.,1.65);
-  return textureLod(grain,p/256.,lod).r-.5;
- }
- void main(){
-  vec3 ray=normalize(P-cameraPosition);
-  float t=clock,dist=distance(P,cameraPosition);
-  vec2 q=P.xz;
-  float depth=-q.y-shore(q.x);
-  mat2 rotate=mat2(.82,.572,-.572,.82);
-  vec2 swellUV=rotate*q;
-  float swell=noise(swellUV*vec2(.052,.121)+t*vec2(.085,.25));
-  float wind=noise(q*.013+t*.022)+.6*noise(swellUV*.035);
-  float wave=ripple((q+.29*swellUV)*vec2(.19,.52)+t*vec2(-.11,.66));
-  float chop=ripple((q-.42*swellUV)*vec2(.91,1.88)-t*vec2(.5,1.13));
-  float crossSea=ripple(swellUV*vec2(.48,1.17)+vec2(t*.4,-.58*t));
-  float fleck=ripple(q*vec2(2.75,3.21)+swellUV.yx-.79*t);
-  float gust=clamp(.86+.48*wind,.51,1.14);
-  vec2 slope=vec2(.128*crossSea+.076*chop-.043*wave,
-                  .146*wave+.072*swell+.092*chop+.056*crossSea);
-  slope=gust*(slope+fleck*vec2(.057,.085))*(.84+.63*rain)-swellData.xy;
-  vec4 impacts=waterRain(q,t,fleck);
-  slope+=.16*impacts.xy;
-  float foamTop=swellData.z+.34*chop+.16*crossSea;
-  slope+=.024*vec2(wave,swell)*sin(.182*q.y+.116*q.x+t*.77);
-  vec3 n=normalize(vec3(slope.x,1.,slope.y));
-  vec3 ref=reflect(ray,n);
-  vec2 uv=gl_FragCoord.xy/screen;uv.y=1.-uv.y;
-  uv+=slope*vec2(.17,.64)*smoothstep(.0,.15,-ray.y);
-  vec3 reflection=texture2D(mirror,clamp(uv,.002,.998)).rgb;
-
-  float shelf=noise(q*.0038)+.56*noise(q*.0096)+.4*wind;
-  float basin=smoothstep(-7.,118.,depth+28.*shelf+8.*swell);
-  vec3 shallows=mix(shoal+vec3(.36,.193,.108)*(1.-.57*overcast),shoal,basin);
-  vec3 blue=deep+vec3(.025,.087,.079)*(1.-smoothstep(240.,1200.,dist))*(1.-rain);
-  vec3 color=mix(shallows,blue,smoothstep(44.,386.,depth+139.*shelf));
-  color+=vec3(.029,.077,.075)*(shelf+.35*swell);
-  color+=vec3(.013,.057,.068)*(swellData.z+wave*.5);
-  color*=1.-.21*smoothstep(.026,.149,swellData.y);
-  float fres=pow(clamp(1.+dot(n,ray),0.,1.),4.);
-  // Rain breaks up reflections. Retain cool shadows and the foamy shore.
-  float reflectance=(.094+.344*fres)*(1.-.57*rain);
-  color=mix(color,reflection,reflectance);
-  color+=overcast*vec3(.006,.016,.011)*shelf;
-  color+=vec3(.078,.114,.126)*(wave*.52+chop*.42+crossSea*.42+fleck*.49)*gust;
-
-  // Overlapping breakers roll towards the beach. Foam decays in patches
-  // after each crest. The local shoreline normal sets their actual spacing.
-  float dx=(shore(q.x+1.)-shore(q.x-1.))*.5;
-  float beach=depth*inversesqrt(1.+dx*dx);
-  float advance=depth+5.17*t+2.*swell+.84*wave+1.2*wind+chop;
-  float phase=fract(advance/17.75+.11*sin(q.x*.109+t*.31)+.065*sin(q.x*.057)+.42);
-  float crest=smoothstep(.38,.68,phase)*(1.-smoothstep(.71,.97,phase));
-  float air=1.21*chop+.9*fleck+.66*crossSea+.62*wave+.23*wind;
-  float foam=smoothstep(.28,.98,crest+.77*air)*(1.-smoothstep(0.,36.+14.*wind,abs(beach)));
-  foam+=1.-smoothstep(.18,3.6,abs(beach+1.6*swell+.76*chop));
-  float reef=length((vec2(q.x,-q.y)-vec2(238.,215.))/vec2(89.,109.));
-  float wash=1.-smoothstep(.02,.186,abs(reef-1.+swell*.17));
-  color*=1.-.36*wash;
-  foam+=wash*smoothstep(-.32,.57,air+.17*sin(t*1.33+q.x*.33));
-  foam+=.46*smoothstep(.71,1.14,air+swell*.45);
-  foam+=smoothstep(.41,.94,foamTop)*smoothstep(-.12,.69,air+.32)*(.53+.31*rain);
-  foam+=smoothstep(.14,.46,foamTop)*(1.-smoothstep(2.,38.,abs(depth)))*(.7+.44*air);
-  color=mix(color,vec3(.951,.992,.982),clamp(foam,0.,.91));
-  // The shadow follows the curved, rising road deck.
-  float y=21.+19.*exp(-pow(abs(q.x-3610.)*.00291,2.));
-  float distBridge=abs(-q.y+.99*y-356.-.00024*(q.x+.76*y-3660.)*(q.x+.76*y-3660.));
-  color*=1.-.24*(1.-smoothstep(4.,14.,distBridge))*(1.-smoothstep(1015.,1130.,abs(q.x-3585.)));
-  vec3 oceanLight=waterFinish(color,ray,ref,dist,fleck,q);
-  // Overcast skies desaturate foam, but light still passes through the
-  // shallow shelf and the unbroken parts of a crest.
-  vec3 pigment=color-vec3(dot(color,vec3(.24,.66,.1)));
-  oceanLight+=pigment*.36*overcast*(1.-night)*exp(-dist*mist)*(1.-.58*rain);
-  gl_FragColor=vec4(wetSurface(oceanLight,impacts,dist),1.);
- }`
+const ocean=seaLight(coastLine)
 
 const stone=`
  uniform sampler2D grain;

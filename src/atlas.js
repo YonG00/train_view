@@ -1,3 +1,4 @@
+import {alpineRelief} from './alpine-valley.js?v=pass16'
 import {winterRelief} from './boreal-valley.js?v=ridge14'
 import {randomStream} from './random.js'
 import {MathUtils} from './three.module.min.js'
@@ -26,19 +27,6 @@ function ridge(x,d){
   d=1.79*d-1.136*u+7.55
  }
  return h
-}
-
-// The high chain, deeply cut lower spurs and glacier troughs need
-// different wavelengths. Keep the floor low around the line itself.
-function icefield(x,d,r,ice,fold){
- const bend=290*noise(.00079*x,.00051*d)+29*fold
- const cross=(x+bend*.46)*.00107,along=d*.00084
- const cirque=abs(noise(x*.00054+2.1,d*.00041))
- const facets=ridge(cross,along)
- const crag=ridge(cross*2.18-.27*along,along*1.45)
- const principal=max(0,(ice-2930)*.61+252*facets+84*crag+144*cirque)
- const pass=fade(r,810+bend*.35,3550+148*fold)
- return principal*pass+fade(r,420,1410)*max(0,86+83*facets+32*crag+20*fold)
 }
 
 // Tapered residual towers on wider limestone bases. Neighbouring cells
@@ -81,7 +69,8 @@ export function profile(id,grid){
   const i=u|0,j=v|0,s=i+j*width
   return mix(mix(grid[s],grid[s+1],u-i),mix(grid[s+width],grid[s+width+1],u-i),v-j)
  }
- const mountain=id==='tianshan',lake=id==='qinghai',desert=id==='badain'
+ const lake=id==='qinghai',desert=id==='badain'
+ if(id==='tianshan')return alpineRelief(dem,noise,ridge)
  if(id==='forest')return winterRelief(dem,noise)
  return (x,d)=>{
   const r=abs(d)
@@ -109,14 +98,6 @@ export function profile(id,grid){
    const tower=behind<3650?towers(x+19*fold,d+22*fold):0
    const relief=pillars*.78+tower*(1-.49*fade(pillars,85,260))
    return bed+wall*max(0,relief+fade(relief,4,91)*(31*rills+6*roll)+3)+shoulder
-  }
-  if(mountain){
-   const ice=dem(2140+.93*x,d*.82)
-   const drift=noise(x*.014,d*.023)+.31*noise(x*.039,d*.053)
-   const foot=7.6+roll*1.68+drift*.91+fade(r,112,820)*(29+18*fold+11*drift)
-   const stream=abs(d-185-54*sin(.007*x)-21*cos(.018*x)-8*sin(.012*x+.017*d))
-   const floor=mix(min(foot,(stream-19)*.155+.32*drift),foot,fade(stream,21,98))
-   return floor+(r>400?icefield(x,d,r,ice,fold):0)
   }
   if(lake){
    const coast=88+42*sin(.0038*x)+18*sin(.012*x)+12*cos(.023*x)+76*fade(sin(.002*x),-.52,.71)

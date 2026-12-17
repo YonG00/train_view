@@ -282,3 +282,16 @@ test('the forward camera supports touch rotation and a reversible zoom',()=>{
  nodes['#perspective'].onclick();assert.equal(settle().nose,true)
  nodes['#train'].onclick();assert.equal(settle().lift,1.16)
 })
+
+test('the mountain preset lifts an untouched seat without moving a manually aimed camera',()=>{
+ const {settle,send,changeRoute}=camera('scene=coast')
+ const coast=settle()
+ changeRoute('tianshan')
+ assert.ok(settle().pitch>coast.pitch)
+ changeRoute('coast')
+ assert.deepEqual(settle(),coast)
+ send('down',204);send('move',147,380);send('up',147,380)
+ const manual=settle()
+ changeRoute('tianshan')
+ assert.deepEqual(settle(),manual)
+})

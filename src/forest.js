@@ -22,7 +22,7 @@ export function crowns(uniforms,coastal=false){
   defines:{COASTAL:coastal?1:0},
   uniforms:{atlas:uniforms.canopy,grain:uniforms.grain},
   side:T.DoubleSide,
-  alphaToCoverage:true,
+  alphaToCoverage:!coastal,
   vertexShader:`
    attribute vec4 root;
    attribute vec2 climate;
@@ -115,7 +115,13 @@ export function crowns(uniforms,coastal=false){
     #endif
     c=mix(c,mist,haze);
     c+=vec3(1.,.807,.49)*.049*pow(backlight,7.);
-    gl_FragColor=vec4(c,smoothstep(.22,.7,card.a));
+    #if COASTAL
+     // A fractional alpha after the fog pass leaves dark pinholes when
+     // the premultiplied WebGL canvas is composed over the cabin.
+     gl_FragColor=vec4(c,1.);
+    #else
+     gl_FragColor=vec4(c,smoothstep(.22,.7,card.a));
+    #endif
    }`
  })
  const base=new T.PlaneGeometry(1,1,2,2)

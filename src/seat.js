@@ -1,11 +1,11 @@
-import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-weather.js'
+import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-weather.js?v=pass16'
 import {soundDetail} from './nature.js?v=taiga13'
 import {travelSound} from './soundscape.js?v=taiga13'
-import {times,nextLight} from './climate.js?v=li11'
-import {lookAround} from './lens.js?v=ridge14'
-import {createRide} from './ride.js?v=ice15'
-import {nextPass} from './itinerary.js?v=taiga13'
-import {endTime,journeyMenu,journeys} from './stations.js?v=taiga13'
+import {times,nextLight} from './climate.js?v=pass16'
+import {lookAround} from './lens.js?v=pass16'
+import {createRide} from './ride.js?v=pass16'
+import {nextPass} from './itinerary.js?v=pass16'
+import {endTime,journeyMenu,journeys} from './stations.js?v=pass16'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
@@ -34,7 +34,7 @@ let travel=travelMode&&['auto','infinite'].includes(params.get('mode'))?'auto':'
 function indicateMode(){
  if(!travelMode)return
  travelMode.checked=travel==='auto'
- $('#modeNote').textContent=travelMode.checked?'每程换景换时刻，重游时更换天气':'固定景观，每程只切换时刻'
+ $('#modeNote').textContent=travelMode.checked?'四大景观轮换，重游时更换天气':'固定景观，每程只切换时刻'
 }
 if(travelMode){
  indicateMode()

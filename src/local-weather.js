@@ -1,4 +1,4 @@
-import {climate} from './climate.js?v=li11'
+import {climate} from './climate.js?v=pass16'
 
 export function journeyClimate(){
  const air=climate()
@@ -37,7 +37,7 @@ export function applyWeather(air,id,weather,light,aurora=true){
  const key=routeWeather(id,weather)
  const base={snow:'cloud',blizzard:'cloud',sunshower:'rain',drizzle:'rain',
   seaFog:'fog',lakeHaze:'fog',clouds:'clear',sandstorm:'cloud'}
- air.update(light,base[key]||key,id==='coast')
+ air.update(light,base[key]||key,id==='coast',id==='tianshan')
  const u=air.uniforms
  u.snowfall.value=key==='blizzard'?2:key==='snow'?1:0
  u.aurora.value=aurora&&auroraAvailable(id,light,key)?1:0

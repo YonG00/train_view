@@ -1,18 +1,19 @@
 import * as T from './three.module.min.js'
 import {localHorizon} from './horizon.js?v=range8'
-import {elevation,profile} from './atlas.js?v=ridge14'
+import {elevation,profile} from './atlas.js?v=pass16'
 import {randomStream} from './random.js'
 import {daylight} from './landscape-data.js'
-import {skyCode} from './sky.js?v=taiga13'
-import {skyLighting,atmosphere,waterLight} from './climate.js?v=li11'
-import {basicVertex} from './gorge-shaders.js?v=snow12'
+import {skyCode} from './sky.js?v=pass16'
+import {skyLighting,atmosphere,waterLight} from './climate.js?v=pass16'
+import {basicVertex} from './gorge-shaders.js?v=pass16'
 import {outsideTrain} from './train.js?v=snow12'
-import {rafts} from './li.js?v=ridge14'
-import {habitat} from './groves.js?v=ice15'
+import {rafts} from './li.js?v=pass16'
+import {habitat} from './groves.js?v=pass16'
 import {winterSky,winterGround,iceVertex,iceWater} from './winter-light.js?v=ice15'
 import {splitBanks} from './river-mesh.js'
 import {waterLevel,ridgeLight} from './boreal-valley.js?v=ridge14'
-import {landSurface} from './biomes.js?v=taiga13'
+import {alpineRock,alpineIce,reliefMap} from './alpine-light.js?v=pass16'
+import {landSurface} from './biomes.js?v=pass16'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
 // band exactly before doubling the interval. The railway is at d=0.
@@ -81,7 +82,7 @@ export function ground(scene,material,height,river){
    g.setAttribute('basin',new T.BufferAttribute(basin,1))
    let stream
    if(river&&near<1580){
-    const bed=splitBanks(g,waterLevel)
+    const bed=splitBanks(g,river.level)
     if(bed){
      stream=new T.Mesh(bed,river.material)
      stream.userData.luminous=true // water applies its own atmospheric attenuation
@@ -108,7 +109,7 @@ const colors={guilin:[.053,.336,.279],forest:[.083,.194,.178],prairie:[.118,.288
  qinghai:[.028,.313,.543],badain:[.042,.373,.338]}
 const lake=waterLight+`
 uniform float clock;
-uniform sampler2D grain,mirror,relief;
+uniform sampler2D grain,mirror;
 uniform vec2 screen;
 uniform vec3 waterColor;
 varying vec3 P;
@@ -139,15 +140,6 @@ void main(){
   color+=vec3(.055,.128,.096)*light;
   color=mix(color,reflection,.28+.49*fresnel);
   color*=.87+.1*wave(p*vec2(.12,1.78)+clock*.15);
- #elif defined(TIANSHAN)
-  // The river is frozen under blowing snow. The exposed central ice
-  // retains a little reflected light, with white fractures and leads.
-  vec3 ice=texture2D(relief,p*vec2(.007,.013)).rgb;
-  float cracks=1.-smoothstep(.035,.225,ice.r);
-  vec3 glacier=mix(vec3(.284,.568,.715),vec3(.838,.921,.967),smoothstep(.28,.8,ice.g+.28*a));
-  color=mix(glacier,reflection,.12+.17*fresnel)+cracks*.183;
-  gl_FragColor=vec4(outdoor(color,dist),1.);
-  return;
  #elif defined(QINGHAI)
   float band=wave(p*vec2(.002,.012))+.27*wave(p*.029);
   float shelf=1.-smoothstep(134.,845.,abs(p.y)+131.*band);
@@ -165,9 +157,9 @@ void main(){
 }`
 
 export async function landscape(scene,air,id){
- const north=id==='forest'
+ const north=id==='forest',alpine=id==='tianshan',frozen=north||alpine
  const [data,sky,trees,relief]=await Promise.all([elevation(id),daylight(),
-  north?new T.TextureLoader().loadAsync(new URL('../assets/ranges/taiga.webp?v=ridge14',import.meta.url).href):null,
+  frozen?new T.TextureLoader().loadAsync(new URL('../assets/ranges/taiga.webp?v=ridge14',import.meta.url).href):null,
   new T.TextureLoader().loadAsync(new URL('../assets/ranges/relief.jpg',import.meta.url).href)])
  relief.wrapS=relief.wrapT=T.RepeatWrapping
  relief.anisotropy=4
@@ -176,16 +168,17 @@ export async function landscape(scene,air,id){
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
- const reflection=new T.WebGLRenderTarget(north?768:512,north?432:288)
+ const reflection=new T.WebGLRenderTarget(frozen?768:512,frozen?432:288)
  const uniforms={...air.uniforms,ridgeLight:{value:1},winterAtlas:{value:trees},sky:{value:sky},relief:{value:relief},grain:{value:grain},clock:{value:0},
   screen:{value:new T.Vector2()},mirror:{value:reflection.texture},
   waterColor:{value:new T.Vector3(...colors[id])}}
+ if(alpine)uniforms.topography={value:reliefMap(height)}
  const shader=(fragmentShader,vertexShader=basicVertex)=>new T.ShaderMaterial({
   uniforms,vertexShader,fragmentShader,side:T.DoubleSide,defines:{[id.toUpperCase()]:1}
  })
  const skyDome=new T.Mesh(new T.SphereGeometry(26800,48,24),shader(north?winterSky:skyCode))
  skyDome.renderOrder=-1;skyDome.material.depthWrite=false;scene.add(skyDome)
- const surface=shader(north?winterGround:landSurface,`varying vec3 P,N;
+ const surface=shader(north?winterGround:alpine?alpineRock:landSurface,`varying vec3 P,N;
  attribute float basin;
  varying float hollow;
  void main(){
@@ -197,17 +190,18 @@ export async function landscape(scene,air,id){
   }
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`)
- const river=north?{group:new T.Group(),material:shader(iceWater,iceVertex)}:null
+ const river=frozen?{group:new T.Group(),level:north?waterLevel:()=>0,
+  material:shader(north?iceWater:alpineIce,iceVertex)}:null
  const terrain=ground(scene,surface,height,river)
- // Ice uses a line of sight from the train. Open lakes need the full map.
- const updateHorizon=north?cam=>{
+ // The alpine lake uses the mirrored mountains and has no direct sun path.
+ const updateHorizon=alpine?null:north?cam=>{
   uniforms.ridgeLight.value=uniforms.twilight.value?
    ridgeLight(height,cam.position.x,cam.position.y,cam.position.z,uniforms.sunDir.value):1
  }:localHorizon(scene,skyDome,uniforms)
- if(id==='tianshan')valleyEnds(scene,surface,height)
+ if(alpine)valleyEnds(scene,surface,height)
  // Keep the reflection off the far bank when viewing from the high orbit.
- const water=north?river.group:new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
- if(!north){water.rotation.x=-Math.PI/2;water.position.x=4050}
+ const water=frozen?river.group:new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
+ if(!frozen){water.rotation.x=-Math.PI/2;water.position.x=4050}
  scene.add(water)
  const sun=new T.DirectionalLight(0xffedd0,2.13)
  sun.position.set(.76,.52,-.38)
@@ -229,12 +223,12 @@ export async function landscape(scene,air,id){
   uniforms.clock.value=t
   const reach=5.1/Math.max(air.uniforms.mist.value,.00042)
   floatRafts?.(t,x)
-  terrain(x,look,reach);animate(x,look,t);light();updateHorizon(cam)
+  terrain(x,look,reach);animate(x,look,t);light();updateHorizon?.(cam)
   if((cam.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)
   if(target)uniforms.screen.value.set(target.width,target.height)
   else renderer.getDrawingBufferSize(uniforms.screen.value)
   mirror.copy(cam)
-  mirror.position.y=(north?2*waterLevel(x):0)-cam.position.y;mirror.rotation.x*=-1;mirror.rotation.z*=-1
+  mirror.position.y=(river?2*river.level(x):0)-cam.position.y;mirror.rotation.x*=-1;mirror.rotation.z*=-1
   uniforms.mirrored.value=1
   water.visible=false
   renderer.setRenderTarget(reflection);renderer.render(scene,mirror)

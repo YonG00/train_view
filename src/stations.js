@@ -1,5 +1,7 @@
 // A route is one continuous ride. The waypoints only drive the cabin displays.
 export const endTime=8100/47
+// The catalogue retains every deep link. Only the featured routes rotate.
+export const featured=['east','coast','tianshan','forest']
 export const journeys={
  east:{title:'粤东水乡',detail:'山林 · 石桥 · 稻田',points:[
   [0,'山前水乡'],[15,'河畔石桥'],[41,'山脊林海'],[75,'跨江交会'],[125,'稻田村落'],[146,'鱼塘镇街']
@@ -35,19 +37,32 @@ export function signage(id,t){
  return {title,current:end?'旅程结束':points[i][1],next:end?'感谢一路相伴':
   points[i+1]?'下一站  '+points[i+1][1]:'窗外  '+points[i][1],progress:end?1:(i+1)/points.length}
 }
+export const previews=Object.keys(journeys).filter(id=>!featured.includes(id))
+
 export function journeyMenu(menu){
- const buttons=Object.entries(journeys).map(([id,{title,detail}])=>{
+ const pending=document.querySelector('#previews')
+ function option(id){
+  const {title,detail}=journeys[id]
   const b=document.createElement('button')
   b.dataset.journey=id
   const name=document.createElement('span'),note=document.createElement('small')
   name.textContent=title
-  note.textContent=detail
+  const ready=featured.includes(id)
+  note.textContent=ready?detail:'待完善'
+  b.title=ready?title+' · '+detail:title+' · 待完善，仍可查看'
   b.append(name,note)
   return b
- })
- menu.replaceChildren(...buttons)
+ }
+ const main=featured.map(option),rest=previews.map(option)
+ menu.replaceChildren(...main)
+ if(pending)pending.replaceChildren(...rest)
+ else menu.append(...rest)
  return id=>{
-  for(const b of buttons)b.setAttribute('aria-current',String(b.dataset.journey===id))
+  for(const b of [...main,...rest]){
+   const key=b.dataset.journey
+   b.setAttribute('aria-current',String(key===id))
+   b.querySelector('small').textContent=featured.includes(key)?journeys[key].detail:'待完善'
+  }
   document.querySelector('#journeyName').textContent=journeys[id].title
   document.title='山河入窗 · '+journeys[id].title
  }

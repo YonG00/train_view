@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="src/ride.js?v=ice15">
+<link rel="modulepreload" href="src/ride.js?v=pass16">
 <link rel="stylesheet" href="src/style.css"><style>
 body{background:#10151e}body:before{background:linear-gradient(#08101a66,transparent 15%,transparent 74%,#08101a99)}
 main{top:auto;bottom:9%;transform:none}
@@ -25,7 +25,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=taiga13"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=pass16"></head>
 <body>
 <header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
 <section aria-label="选择沿途风景、时刻和天气">
@@ -35,8 +35,9 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <button id="weatherTab" role="tab" aria-controls="conditions" aria-selected="false" tabindex="-1">天气</button>
 </div>
 <div id="landPanel" role="tabpanel" aria-labelledby="landTab">
- <div id="journeys"></div>
+ <div id="journeys" role="group" aria-label="主要景观"></div>
  <label id="playback"><span>自动切换<small id="modeNote">固定景观，每程只切换时刻</small></span><input id="travelMode" type="checkbox" role="switch"></label>
+ <div id="previews" role="group" aria-label="待完善的景观"></div>
 </div>
 <div id="conditions" role="tabpanel" aria-labelledby="weatherTab" hidden>
  <div id="weather" role="group" aria-label="沿途天气"></div>
@@ -74,7 +75,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/seat.js?v=ice15').catch(error=>{
+ import('./src/seat.js?v=pass16').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

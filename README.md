@@ -1,16 +1,24 @@
 # 山河入窗 · 和谐号观景之旅
 
-[桂林漓江](https://yong00.github.io/train_view/?scene=guilin&t=104&sound=nature) · [海岸雷阵雨](https://yong00.github.io/train_view/?scene=coast&weather=storm&sound=nature) · [自动切换](https://yong00.github.io/train_view/?scene=forest&mode=auto) · [大兴安岭](https://yong00.github.io/train_view/?scene=forest) · [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie&view=side&t=41) · [新疆天山](https://yong00.github.io/train_view/?scene=tianshan) · [青海湖](https://yong00.github.io/train_view/?scene=qinghai&view=nose) · [巴丹吉林](https://yong00.github.io/train_view/?scene=badain&t=104&view=side) · [粤东水乡](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
+[粤东水乡](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [新疆天山](https://yong00.github.io/train_view/?scene=tianshan) · [大兴安岭](https://yong00.github.io/train_view/?scene=forest) · [四大景观自动切换](https://yong00.github.io/train_view/?scene=east&mode=auto&light=sunrise)
 
-主线采用单线高架，接触网立柱布置在远离观景窗的一侧。天山采用全程冬景，雪原、云杉和冰河伴随列车。选择自然声可以听到雪岭风、大兴安岭的松涛、草原云雀和青海湖水鸟。沙漠中只在海子附近能听见拍岸水声。
+左上角的景观卡片来自本项目的实时渲染画面。下方四条线路标为「待完善」，仍可手动选择或通过分享链接打开。[桂林漓江](https://yong00.github.io/train_view/?scene=guilin&t=104&sound=nature) · [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie&view=side&t=41) · [青海湖](https://yong00.github.io/train_view/?scene=qinghai&view=nose) · [巴丹吉林](https://yong00.github.io/train_view/?scene=badain&t=104&view=side)
 
-可以从粤东稻田出发，沿桂林漓江看峰林和竹筏，穿过大兴安岭的雪林、呼伦贝尔的草原，沿天山雪峰、青海湖花田和巴丹吉林沙丘行驶，最后到达南澳海岸。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
+Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。主线采用单线高架，接触网立柱在远离观景窗的一侧。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
 
 车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://yong00.github.io/train_view/?view=front&zoom=2) 可查看车端门与旅客信息屏。
 
 想看局部细节，可以从[灯塔与礁岸](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[渔港](https://yong00.github.io/train_view/?scene=coast&view=side&t=111&zoom=2)或[石桥](https://yong00.github.io/train_view/?view=side&t=15)开始。
 
 试试[海边日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&sound=nature)、[灯塔黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[月下跨海桥](https://yong00.github.io/train_view/?scene=coast&view=train&angle=side&t=77&light=night)或[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
+
+[车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
+
+## 南澳海岸与新疆天山
+
+南澳沿线从灯塔礁岸到风车山岬、[跨海长桥](https://yong00.github.io/train_view/?scene=coast&t=73&view=side)、渔港浮排和[青澳沙湾](https://yong00.github.io/train_view/?scene=coast&t=152&view=side&light=sunset)。外海长涌和渔船使用同一组波形。近岸的浪峰随岸线弯曲，破碎的泡沫随浪推进、消退。风雨改变浪幅、反光和海水的颜色。
+
+天山全程为冬景，先经过[雪岭冰湖](https://yong00.github.io/train_view/?scene=tianshan&t=6)，穿过起伏的云杉林，随后可以看到[黄昏雪峰](https://yong00.github.io/train_view/?scene=tianshan&t=85&view=side&light=sunset&sound=nature)和[冰川山口](https://yong00.github.io/train_view/?scene=tianshan&t=144&view=side)。积雪、裸岩和冰川随地形变化。冰湖与陆地共用岸线，水面根据水深呈现不同的冰层与倒影。
 
 ## 大兴安岭冬景
 
@@ -22,7 +30,7 @@
 
 ## 操作
 
-- 左上角「景观」页底部可开启「自动切换」，默认关闭。开启后每程换线路和时刻，同一条线路再次出现时更换天气。新地区的高程取样和设计说明见[地形资料](notices/ranges.md)。
+- 「景观」面板的「自动切换」默认关闭。开启后按粤东水乡 → 南澳海岸 → 新疆天山 → 大兴安岭循环，每程切换时刻，重游时更换天气。如果正看一条待完善的线路，下一程从粤东水乡开始。新地区的高程取样和设计说明见[地形资料](notices/ranges.md)。
 - 固定景观每趟结束会回到同一线路的起点继续播放，时刻按「日出 → 白天 → 黄昏 → 夜晚 → 日出」轮换。天气、视角、倍率和声音模式保持不变。点暂停可以停在当前画面。
 - 晴天日出时，太阳从海平面升起。海水颜色和反光随天气变化，雨天能看到车窗上滑落的水滴，也能在海面、河面和鱼塘看到落雨波纹。试试[海上日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=6)、[风车岬](https://yong00.github.io/train_view/?scene=coast&view=side&t=37)、[雨中青澳湾](https://yong00.github.io/train_view/?scene=coast&weather=rain&t=154&view=side&sound=nature)。
 
@@ -49,7 +57,9 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 ## 项目说明
 
-- [六条新线路的高程和设计参考](notices/ranges.md)。修改 `src/atlas.js` 的高度函数可调整山脉、沙丘与河湖。植被和牧营在 `src/groves.js`，地表材质在 `src/biomes.js`。
+- [六条新线路的高程和设计参考](notices/ranges.md)。修改 `src/atlas.js` 的高度函数可调整山脉、沙丘与河湖。植被和牧营在 `src/groves.js`，通用地表材质在 `src/biomes.js`。
+- 天山的地形和光照分别在 `src/alpine-valley.js` 和 `src/alpine-light.js`。南澳海浪的运动和着色分别在 `src/swell.js` 和 `src/coastal-water.js`。
+- `src/stations.js` 中的 `featured` 决定主景观及轮换顺序，其余线路自动列入待完善。菜单缩略图在 `assets/scenes/`，仅用于选择面板。
 - [粤东场景、部署与素材来源](EAST.md) 包含文件结构、离线生成方法、地形数据与天空纹理来源。
 - [粤北峰林](https://yong00.github.io/train_view/gorge.html) 为保留的早期场景，见 [峰林版说明](GORGE.md)。
 - [G80 车内实录与人物网格](notices/coach-assets.md) 和[自然声录音来源、改动和许可](notices/nature.md)。

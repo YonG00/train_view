@@ -54,10 +54,12 @@ export function climate(random=Math.random){
   sun.x=bearingX*Math.sqrt(1-sun.y*sun.y)
   sun.z=-Math.sqrt(1-sun.x*sun.x-sun.y*sun.y)
  }
- function update(light,weather,coast){
+ function update(light,weather,coast,alpine=false){
   const [bearing,alt,n,w,e]=solar[light]||solar.day
   const [cloud,fog,rain]=weatherValues[weather]||weatherValues.clear
-  const x=coast?bearing:light==='day'?.767:bearing+.16
+  // The alpine transect runs nearly along the low sun. Side light grazes
+  // the exposed arêtes before reaching the bottom of the valley.
+  const x=alpine?(light==='day'?.924:.96):coast?bearing:light==='day'?.767:bearing+.16
   const y=alt+(!coast&&light!=='day'?.091:0)
   values.discharge.set(0,0,0,0)
   dawn=light==='sunrise'

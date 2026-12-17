@@ -1,8 +1,9 @@
+import {iceAxis,iceWidth} from './alpine-valley.js?v=pass16'
 import {taiga,flurries} from './taiga.js?v=ice15'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
-import {hamlets} from './li.js?v=ridge14'
-import {lamps} from './climate.js?v=li11'
+import {hamlets} from './li.js?v=pass16'
+import {lamps} from './climate.js?v=pass16'
 import {flock} from './countryside.js?v=sea3'
 
 // Build an atlas of branching larches and broadleaf birches once. Each
@@ -74,8 +75,8 @@ function foliage(bamboo){
 function standMaterial(uniforms,karst,winter){
  return new T.ShaderMaterial({
   defines:winter?{WINTER:1}:{},
-  uniforms:{atlas:{value:foliage(karst)},grain:uniforms.grain,clock:uniforms.clock},
-  side:T.DoubleSide,alphaToCoverage:true,
+  uniforms:{atlas:winter?uniforms.winterAtlas:{value:foliage(karst)},grain:uniforms.grain,clock:uniforms.clock},
+  side:T.DoubleSide,alphaToCoverage:!winter,
   vertexShader:`
     attribute vec4 root,habit;
     attribute vec3 tint;
@@ -89,7 +90,11 @@ function standMaterial(uniforms,karst,winter){
      float sway=sin(clock*1.23+habit.y*196.)*.005*uv.y*uv.y;
      float h=root.w;
      float gap=distance(root.xz,cameraPosition.xz);
-     vec2 offset=h*(tangent*(position.x*habit.z+habit.w*uv.y+sway)+toEye*.052*(1.-abs(position.x*2.)));
+     float curve=.052*(1.-abs(position.x*2.));
+     #ifdef WINTER
+      curve*=smoothstep(.087,.32,uv.y);
+     #endif
+     vec2 offset=h*(tangent*(position.x*habit.z+habit.w*uv.y+sway)+toEye*curve);
      P=root.xyz+vec3(offset.x,h*(uv.y-.075-.98*smoothstep(1300.,1820.,gap)),offset.y);
      leaf=tint;
      gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
@@ -111,9 +116,13 @@ function standMaterial(uniforms,karst,winter){
      col=mix(col,vec3(dot(col,vec3(.26,.6,.14))),.09);
      col+=vec3(.019,.034,.05);
      #ifdef WINTER
-      float snow=smoothstep(.446,.769,pixel.r+.111*level+.158*(noise-.5));
-      vec3 frost=mix(vec3(.446,.57,.722),vec3(.948,.962,.975),.37*level+.46*light);
-      col=mix(col*.92,frost,snow*(.45+.54*level));
+      vec3 mat=clamp(pixel.rgb/max(.27,pixel.a),0.,1.);
+      float crown=.72*mat.r+.28*level;
+      float powder=smoothstep(.197,1.02,mat.g+.19*(noise-.5)+.24*(leaf.g-.18));
+      vec3 shade=vec3(.061,.122,.139)+leaf*.71*crown;
+      vec3 frost=mix(vec3(.344,.464,.617),vec3(.99,.994,1.),.43*mat.b+.45*light+.12*level);
+      col=mix(shade,frost,powder)*(.54+.61*crown+.19*hollow);
+      pixel.a=1.;
      #endif
      float dist=length(cameraPosition-P);
      col=mix(col,vec3(.55,.672,.761),1.-exp(-dist*.00033));
@@ -137,23 +146,32 @@ function groves(scene,height,id,uniforms,stamp){
    if(karst&&(y>9.3||j<16||j>820))continue
    if(karst&&d>160&&y>2.3&&[704,2450,4980,6660,7140].some(c=>Math.abs(x-c)<99))continue
    if(karst&&Math.abs(d)<120&&Math.cos(x*.012+d*.048)<.58)continue
-   if(winter&&(y>152||y<2.6||j<37))continue
+   if(winter&&(y>183||y<1.98||j<32))continue
    const patch=Math.sin(.019*x+.028*d)+.77*Math.cos(.031*x-.013*d)+.32*Math.sin(d*.13+x*.084)
    const opening=karst?-.23+.53*Math.sin(.016*x+.033*d):.28+.45*Math.cos(.0052*x+.008*d)
    const clearing=opening*(.82+.17*Math.sin(x*.033+d*.05))
    if(winter){
-    if(patch+.76*Math.sin(.034*x-.046*d)-clearing*2.1<.31||random()<.26)continue
+    if(d>362&&Math.abs(x-iceAxis(d))<iceWidth(d)*1.34)continue
+    const wood=Math.exp(-(((x-2530)/899)**2)),glacier=Math.exp(-(((x-6830)/769)**2))
+    const shelf=Math.min(1,j/371)
+    const line=1.82-1.39*wood+2.4*glacier-1.34*shelf+.35*Math.sin(.0023*x+.014*d)
+    const edge=patch+.58*Math.sin(.034*x-.046*d)+.39*Math.cos(.12*x+d*.17)-clearing*1.1
+    if(edge+.88*(random()-.5)<line&&random()>.029*(1+wood-glacier)*(.16+shelf))continue
+    if(random()<.15)continue
    }else if(random()>.55+.25*patch-clearing)continue
-   const h=(karst?.89:.87)*(1-.36*clearing)*Math.min(zone?26:19,(9.7+random()*10+zone*1.7)*(karst?.83:1)*(.9+.09*patch))
+   const h=karst?.89*(1-.36*clearing)*Math.min(zone?26:19,(9.7+random()*10+zone*1.7)*.83*(.9+.09*patch)):
+    (4.7+14*random()+2.4*zone)*(.96+.105*patch-.14*clearing)
    const hue=random(),lux=(.77+.45*random())*(.88+.17*Math.cos(.016*x-.028*d))
    const rgb=karst?[.125+.139*hue,.22+.12*hue,.083+.049*hue]:
     [.096+.087*hue,.137+.114*hue,.086+.046*hue]
    colors.push(...rgb.map(v=>v*lux))
-   roots.push(x,y,-d,h)
-   habits.push(karst?10+(random()*6|0):random()*10|0,random(),(karst?1.04:.379)+random()*.153,(random()-.5)*.072)
+   roots.push(x,y-(winter?.17:0),-d,h)
+   habits.push(karst?10+(random()*6|0):random()*8|0,random(),(karst?1.04:.281)+random()*.153,(random()-.5)*.072)
    stamp(x,-d,Math.max(2.8,h*.22),208)
    stamp(x-.24*h,-d+.16*h,h*.315,171)
-   if(winter)stamp(x-.49*h,-d+.34*h,h*.243,118)
+   if(winter){
+    for(let s=.32;s<=1.74;s+=.24)stamp(x-s*h,-d+.28*s*h,h*(.22-.058*s),149-23*s)
+   }
   }
   if(!roots.length)continue
   const g=new T.InstancedBufferGeometry()

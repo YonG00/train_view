@@ -1,4 +1,4 @@
-import {waterLight} from './climate.js?v=li11'
+import {waterLight} from './climate.js?v=pass16'
 // The outdoor pass works in display-referred RGB, including the reflection target.
 // P is the fragment position in the valley. Y=0 is the water plane.
 export const groundVertex=`
@@ -188,7 +188,16 @@ void main(){
     grass*=(.93+.39*wet+.24*moss)*(.77+.36*direct);
     c=mix(grass,c,smoothstep(8.,76.,P.z));
     vec3 shore=mix(vec3(.55,.476,.36),vec3(.886,.778,.612),smoothstep(-.05,.79,P.y+wet*.09));
-    shore*=.978+.13*moss+.027*sin(P.y*14.+5.*moss);
+    // The last swash leaves a reflective ochre band and drying tide marks.
+    float tide=.46+.13*sin(.085*q.x+clock*.56)+.049*sin(.375*q.x-.39*clock);
+    float moisture=1.-smoothstep(.03,1.14,P.y-tide+.097*moss);
+    float streak=sin(P.y*13.+1.89*moss+.41*sin(.16*q.x));
+    shore*=.969+.13*moss+.032*streak;
+    vec3 damp=shore*vec3(.64,.67,.69)+vec3(.038,.052,.065);
+    float reflection=pow(max(.0,dot(reflect(ray,n),sunDir)),51.)*(1.-overcast);
+    damp+=vec3(.37,.298,.191)*reflection+.057*(1.-abs(ray.y));
+    shore=mix(shore,damp,moisture);
+    shore+=.033*wet*smoothstep(.31,1.8,P.y);
     c=mix(shore+wet*.078,c,smoothstep(2.85,4.36,P.y+moss*.77+wet*.46));
    }
   #endif

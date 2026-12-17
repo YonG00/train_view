@@ -15,12 +15,15 @@ export function lookAround(el,params,wake,play){
  // Adjust the initial glance only. Free look still starts in this seat.
  function seatAngle(){
   const portrait=innerWidth<innerHeight
+  if(scene==='tianshan')return portrait?.561:.24
   if(scene==='forest')return portrait?.458:.157
   return scene==='coast'&&portrait?.405:0
  }
+ const seatPitch=()=>scene==='tianshan'?.069:0
+ const windowPitch=()=>scene==='tianshan'?.143:.097
  let seat=seatAngle()
- let yaw=seat,pitch=0,zoom=clampZoom(Number(params.get('zoom'))||1)
- if(params.get('view')==='side'){yaw=side();pitch=.097}
+ let yaw=seat,pitch=seatPitch(),zoom=clampZoom(Number(params.get('zoom'))||1)
+ if(params.get('view')==='side'){yaw=side();pitch=windowPitch()}
  if(params.get('view')==='village'){yaw=neutral()-.257;pitch=.085}
  if(params.get('view')==='floor'){yaw=-.64;pitch=-1.055}
  if(params.get('view')==='forest'){yaw=neutral();pitch=.317}
@@ -33,7 +36,7 @@ export function lookAround(el,params,wake,play){
  const eye={yaw,pitch,zoom}
  const circle=Math.PI*2
  const nearest=a=>a+circle*Math.round((eye.yaw-a)/circle)
- const home=()=>{yaw=nearest(seat);pitch=0;zoom=1;forget();indicate();wake()}
+ const home=()=>{yaw=nearest(seat);pitch=seatPitch();zoom=1;forget();indicate();wake()}
  const train=document.querySelector('#train')
  const cameras=document.querySelector('#cameras')
  let outside=Boolean(train&&['train','nose'].includes(params.get('view')))
@@ -54,12 +57,12 @@ export function lookAround(el,params,wake,play){
  let previous=null,lastTouch=-Infinity
  // Preserve the physical sightline across portrait / landscape rotation.
  // Reset the baseline only for the untouched seat framing.
- const atSeat=()=>Math.abs(Math.sin((yaw-seat)*.5))<.001&&pitch===0&&zoom===1
+ const atSeat=()=>Math.abs(Math.sin((yaw-seat)*.5))<.001&&pitch===seatPitch()&&zoom===1
  function changeRoute(id){
   const reset=atSeat()
   scene=id
   seat=seatAngle()
-  if(reset)yaw=eye.yaw=nearest(seat)
+  if(reset){yaw=eye.yaw=nearest(seat);pitch=eye.pitch=seatPitch()}
  }
  let baseline=neutral(),savedAisle=across()
  window.addEventListener('resize',()=>{
@@ -148,7 +151,7 @@ export function lookAround(el,params,wake,play){
  }
  function showWindow(immediate=false,forest=false){
   if(outside)switchView(false)
-  forget();yaw=nearest(forest?neutral():side());pitch=forest?.317:.097;zoom=forest?3:1
+  forget();yaw=nearest(forest?neutral():side());pitch=forest?.317:windowPitch();zoom=forest?3:1
   if(immediate)Object.assign(eye,{yaw,pitch,zoom})
   indicate()
  }

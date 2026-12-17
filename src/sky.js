@@ -1,6 +1,6 @@
 import {stormCloud} from './storm.js?v=li11'
 import {sunriseRadius} from './horizon.js?v=range8'
-import {skyUniforms} from './climate.js?v=li11'
+import {skyUniforms} from './climate.js?v=pass16'
 
 // Spherical cloud coordinates are shared by the sky and its mirror image.
 export const skyCode=skyUniforms+`
@@ -59,6 +59,10 @@ export const skyCode=skyUniforms+`
   day=mix(day,clouds*vec3(1.037,1.04,1.03),.24+.67*cover);
   vec3 rim=mix(vec3(.643,.733,.816),vec3(1.,.993,.968),smoothstep(.34,.73,body+.09*a));
   day=mix(day,rim,puff*.79);
+  #ifdef TIANSHAN
+   vec3 alpine=mix(vec3(.689,.825,.946),vec3(.037,.228,.491),smoothstep(.014,.535,h));
+   day=mix(day,alpine,(1.-.79*max(cover,puff))*.52);
+  #endif
   #ifdef PRAIRIE
    day=mix(day,rim,prairieCloud*.92*smoothstep(.38,.68,body)*smoothstep(.031,.137,h));
   #endif
@@ -121,6 +125,11 @@ export const skyCode=skyUniforms+`
   // In thick fog, merge the far ridge and the low sky into one air layer.
   float fogBank=smoothstep(.00015,.0039,mist);
   col=mix(skyTint,col,smoothstep(-.013+.094*fogBank,.061+.267*fogBank,h));
+  #ifdef TIANSHAN
+   // In falling snow the extinction distance can be shorter than the
+   // distance to the summit. Match the sky to the obscured skyline.
+   col=mix(col,skyTint,smoothstep(.00035,.00149,mist)*(1.-smoothstep(.318,.57,h)));
+  #endif
   if(dusk>.0&&overcast<.75){
    col+=vec3(.115,.106,.069)*exp(-18.*d);
    if(mirrored<.5){
