@@ -48,16 +48,22 @@
  function status(message){
   if(message.kind!=='journey-cache')return
   save.hidden=false
+  save.dataset.state=message.state
   save.disabled=message.state==='ready'||message.state==='saving'
   label.textContent=message.state==='ready'?'已离线保存':message.state==='saving'?'保存中 '+message.percent+'%':
    message.state==='error'?'保存失败，重试':'离线保存 · '+message.mb+' MB'
   visibility()
  }
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  worker=navigator.serviceWorker.controller
+  worker?.postMessage('trip-status')
+ })
  navigator.serviceWorker.addEventListener('message',e=>status(e.data||{}))
  save.onclick=()=>{
   if(!worker)return
   save.disabled=true
   label.textContent='正在保存…'
+  save.dataset.state='saving'
   worker.postMessage('save-trips')
  }
  async function register(){

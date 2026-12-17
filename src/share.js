@@ -4,12 +4,21 @@ import {signage} from './stations.js?v=window17'
 
 // Build from the live player, since seeking and looking around don't rewrite
 // the address bar. Never put temporary access tokens in a message.
-export function sharedTrip(href,{scene,time,light,weather,sound,travel,aurora,camera}){
+export function sharedTrip(href,trip){
+ const {scene,time,light,weather}=trip
  const original=new URL(href)
  const preview=original.searchParams.has('eo_token')
  const url=preview?new URL('https://yong00.github.io/train_view/'):original
  url.username=url.password=url.search=url.hash=''
- const params=url.searchParams
+ url.search=tripQuery(trip).toString()
+ const {title,current}=signage(scene,time)
+ const description='坐上和谐号，开启一段 3D 高铁之旅。拖动画面看窗外，戴上耳机听沿途的自然声。'
+ const text='山河入窗 · '+title+'｜'+current+'（'+times[light]+' · '+weatherMenu(scene)[weather]+'）\n'+description+'\n'+url.href
+ return {text,preview}
+}
+
+export function tripQuery({scene,time,light,weather,sound,travel,aurora,camera}){
+ const params=new URLSearchParams()
  params.set('scene',scene)
  params.set('t',String(Math.round(time*100)/100))
  params.set('light',light)
@@ -20,10 +29,7 @@ export function sharedTrip(href,{scene,time,light,weather,sound,travel,aurora,ca
  if(camera.view)params.set('view',camera.view)
  if(camera.zoom>1)params.set('zoom',String(+camera.zoom.toFixed(2)))
  if(camera.pose)params.set('pose',camera.pose.map(n=>Math.round(n*1000)).join('_'))
- const {title,current}=signage(scene,time)
- const description='坐上和谐号，开启一段 3D 高铁之旅。拖动画面看窗外，戴上耳机听沿途的自然声。'
- const text='山河入窗 · '+title+'｜'+current+'（'+times[light]+' · '+weatherMenu(scene)[weather]+'）\n'+description+'\n'+url.href
- return {text,preview}
+ return params
 }
 
 export async function copyMessage(text){

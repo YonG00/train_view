@@ -39,13 +39,15 @@ export async function inventory(){
  }
  const hash=createHash('sha256').update(await read('sw.js'))
  const shell=[...files].sort()
+ const digests={}
  let bytes=0
  for(const file of [...shell,...extras]){
   const buffer=await read(file)
+  digests[file]=createHash('sha256').update(buffer).digest('hex')
   bytes+=buffer.length
   hash.update(file).update(buffer)
  }
- return {revision:hash.digest('hex').slice(0,16),mb:Math.ceil(bytes/1e6),shell,extras}
+ return {revision:hash.digest('hex').slice(0,16),mb:Math.ceil(bytes/1e6),shell,extras,digests}
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  await bundle()

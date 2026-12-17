@@ -1,5 +1,5 @@
 importScripts('./pwa-files.js')
-const {revision,mb,shell,extras}=self.journeysOffline
+const {revision,mb,shell,extras,digests}=self.journeysOffline
 const scope=self.registration.scope
 const url=file=>new URL(file,scope).href
 const prefix='window-journey:'+scope+':',name=prefix+revision
@@ -11,13 +11,26 @@ const entry=url('index.html'),marker=url('.all-trips')
 const send=(client,state,percent=0)=>client?.postMessage({kind:'journey-cache',state,mb,percent})
 let saving
 
-async function copy(cache,paths,source){
+// Reuse verified files from the prior release, including large landscape
+// data and recordings. Never reuse an old script just because the URL matches.
+async function reuse(previous,key,path){
+ if(!digests[path])return
+ for(const old of previous){
+  const hit=await caches.match(key,{cacheName:old})
+  if(!hit)continue
+  const bytes=await hit.clone().arrayBuffer()
+  const hash=await crypto.subtle.digest('SHA-256',bytes)
+  const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+  if(hex===digests[path])return hit
+ }
+}
+async function copy(cache,paths,source,previous=[]){
  let next=0,done=0
  async function fetchNext(){
   while(next<paths.length){
-   const key=url(paths[next++])
+   const path=paths[next++],key=url(path)
    if(!await cache.match(key)){
-    const r=await fetch(key,{cache:'no-cache'})
+    const r=await reuse(previous,key,path)||await fetch(key,{cache:'no-cache'})
     if(!r.ok||r.redirected)throw Error('下载失败 '+key)
     await cache.put(key,r)
    }
@@ -26,17 +39,19 @@ async function copy(cache,paths,source){
  }
  await Promise.all(Array.from({length:5},fetchNext))
 }
-async function complete(cache,client){
- await copy(cache,routes,client)
+async function complete(cache,client,previous){
+ await copy(cache,routes,client,previous)
  await cache.put(marker,new Response('ready'))
 }
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
  // Never hand control to a partly installed update. Preserve the offline
  // selection across releases, leaving the old version available until then.
- await copy(cache,base)
  const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==name)
- if((await Promise.all(old.map(k=>caches.match(marker,{cacheName:k})))).some(Boolean))await complete(cache)
+ await copy(cache,base,null,old)
+ const offline=await Promise.all(old.map(k=>caches.match(marker,{cacheName:k})))
+ if(offline.some(Boolean))await complete(cache,null,old)
+ await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==name)

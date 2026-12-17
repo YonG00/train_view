@@ -2,6 +2,7 @@ import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-wea
 import {soundDetail} from './nature.js?v=window17'
 import {travelSound} from './soundscape.js?v=window17'
 import {times,nextLight} from './climate.js?v=pass16'
+import {autoUpdate} from './updates.js'
 import {enableSharing} from './share.js'
 import {fitControls} from './viewport.js'
 import {lookAround} from './lens.js?v=window17'
@@ -15,7 +16,13 @@ document.body.append(el)
 fitControls($('#journey-ui'))
 const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
 const mark=$('#journeys')?journeyMenu($('#journeys')):null
-const params=new URLSearchParams(location.search)
+const resume=history.state?.journeyUpdate
+const params=new URLSearchParams(resume?.query??location.search)
+if(resume){
+ const state={...history.state}
+ delete state.journeyUpdate
+ history.replaceState(state,'')
+}
 const settings={light:times,weather:weatherNames}
 const environment={light:'day',weather:'clear'}
 for(const key of Object.keys(settings)){
@@ -278,6 +285,8 @@ function play(){
  running=!running
  controls()
 }
+if($('#journey-ui'))autoUpdate(()=>readTrip(),()=>
+ !$('#start').disabled&&!running&&!seeking&&!switching&&!route.open&&menu.hidden&&!$('dialog[open]'))
 const ride=await createRide(el,selected).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
@@ -360,11 +369,16 @@ ride.resize(innerWidth,innerHeight)
 window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=true})
 const lens=lookAround(el,params,wake,play)
 for(const sheet of document.querySelectorAll('dialog.sheet'))sheet.addEventListener('close',wake)
+const readTrip=()=>({scene:selected,time,...environment,travel,sound:mode,aurora:aurora?.checked,camera:lens.shareView()})
 enableSharing($('#share'),()=>{
  route.open=false
  wake()
- return {scene:selected,time,...environment,travel,sound:mode,aurora:aurora?.checked,camera:lens.shareView()}
+ return readTrip()
 })
+if(resume?.inside){
+ document.body.classList.add('inside')
+ controls()
+}
 $('#start').onclick=$('#pause').onclick=play
 window.onpointermove=window.onpointerdown=wake
 if(route){

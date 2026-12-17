@@ -8,15 +8,15 @@
 <link rel="manifest" href="./app.webmanifest?v=logo1">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/journey-180.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
-<script defer src="./src/install.js?v=window20"></script>
+<script defer src="./src/install.js?v=window21"></script>
 <title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=e3218c9a7304">
+<link rel="modulepreload" href="./src/journey.min.js?v=9201b5191c1a">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
 {
  // Start the selected landscape alongside the renderer, including deep links.
- const id=new URLSearchParams(location.search).get('scene')
+ const id=new URLSearchParams(history.state?.journeyUpdate?.query??location.search).get('scene')
  const preload=(file,as='fetch')=>{
   const link=document.createElement('link')
   link.rel='preload';link.as=as;link.href='./assets/'+file
@@ -126,6 +126,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
   <dt>iPhone</dt><dd>用 Safari 打开，点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」，保持开启。</dd>
   <dt>安卓</dt><dd>用 Chrome 打开，从右上角菜单选择「安装应用」或「添加到主屏幕」。</dd>
   <dt>离线</dt><dd>从桌面打开后，联网点左上角景观名 →「离线保存」。显示「已离线保存」后就能断网观景。</dd>
+ <dt>更新</dt><dd id="updateStatus" aria-live="polite">联网打开或回到前台时自动检查。播放期间会等到暂停后再更新。</dd>
  </dl>
 </dialog>
 <dialog id="manualShare" class="sheet" aria-labelledby="manualTitle">
@@ -141,7 +142,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=e3218c9a7304').catch(error=>{
+ import('./src/journey.min.js?v=9201b5191c1a').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'
