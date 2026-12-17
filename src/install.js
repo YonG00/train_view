@@ -54,5 +54,7 @@
    worker.postMessage('trip-status')
   }catch(error){console.warn('当前无法启用离线观景',error)}
  }
- addEventListener('load',register,{once:true})
+ // Give the initial route the network before warming the offline cache.
+ if(document.getElementById('start').disabled)addEventListener('journey-ready',register,{once:true})
+ else register()
 })()

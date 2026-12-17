@@ -1,0 +1,11 @@
+{
+  "name": "window-journey",
+  "private": true,
+  "scripts": {
+    "build": "node tools/pwa.mjs",
+    "test": "node --test tests/*.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

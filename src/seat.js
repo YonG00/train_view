@@ -407,6 +407,7 @@ function frame(now){
   caption.textContent=time>=endTime?'下一时刻':'开始旅程'
   $('#start').disabled=false
   if(seek)seek.disabled=false
+  window.dispatchEvent(new Event('journey-ready'))
  }
 }
 requestAnimationFrame(frame)

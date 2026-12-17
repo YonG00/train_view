@@ -14,7 +14,7 @@ test('PWA start, scope, icons and shortcuts stay within the Pages project',async
  assert.equal(manifest.display,'standalone')
  for(const key of ['start_url','id','scope'])assert.equal(manifest[key],'./')
  for(const link of manifest.shortcuts)assert.ok(link.url.startsWith('./?scene='))
- for(const icon of [...manifest.icons,{src:'assets/icons/apple-touch-icon.png',sizes:'180x180'}]){
+ for(const icon of [...manifest.icons,{src:'assets/icons/journey-180.png',sizes:'180x180'},{src:'assets/icons/journey-64.png',sizes:'64x64'}]){
   const png=await read(icon.src)
   assert.equal(png.readUInt32BE(0),0x89504e47)
   assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes)
@@ -22,9 +22,14 @@ test('PWA start, scope, icons and shortcuts stay within the Pages project',async
 })
 
 test('offline version matches the files that will ship, including audio and optional terrain',async()=>{
+ const html=String(await read('index.html'))
+ for(const size of [64,180])assert.ok(html.includes('assets/icons/journey-'+size+'.png'))
+ const imports=html.match(/journey\.min\.js\?v=\w+/g)
+ assert.equal(imports.length,2)
+ assert.equal(imports[0],imports[1])
  const stored=JSON.parse(String(await read('pwa-files.js')).split('self.journeysOffline=')[1])
  assert.deepEqual(stored,await inventory(),'Refresh the offline inventory with node tools/pwa.mjs')
- for(const file of ['index.html','src/wayside.js','src/install.js','assets/east/valley.bin.gz'])
+ for(const file of ['index.html','src/journey.min.js','src/three.module.min.js','src/install.js','assets/east/valley.bin.gz'])
   assert.ok(stored.shell.includes(file))
  for(const file of ['assets/audio/tide.mp3','assets/ranges/tianshan.bin','assets/coast/nanao.bin.gz'])
   assert.ok(stored.extras.includes(file))
