@@ -8,9 +8,9 @@
 <link rel="manifest" href="./app.webmanifest?v=logo1">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/journey-180.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
-<script defer src="./src/install.js?v=window18"></script>
+<script defer src="./src/install.js?v=window20"></script>
 <title>山河入窗 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=c9931b891f6a">
+<link rel="modulepreload" href="./src/journey.min.js?v=e3218c9a7304">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
@@ -40,7 +40,7 @@ main{top:auto;bottom:9%;transform:none}
 #start{height:46px;font-size:14px}
 aside{position:fixed;bottom:5px;left:1%;width:98%;text-align:center;font-size:10px;color:#fff;text-shadow:0 1px 3px black}
 a{color:inherit;text-decoration:none}
-.idle button{pointer-events:none}
+.idle #journey-ui button{pointer-events:none}
 @media(max-width:550px){aside{font-size:8px}footer{bottom:8%}}
 canvas{z-index:0}body:before{z-index:1;pointer-events:none}header,footer,main,aside{z-index:2}details{pointer-events:auto;position:relative}
 summary{cursor:pointer;list-style:none;padding:5px 0}
@@ -58,8 +58,9 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=window17"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=window20"></head>
 <body>
+<div id="journey-ui">
 <header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
 <section aria-label="选择沿途风景、时刻和天气">
 <div id="tabs" role="tablist" aria-label="旅程设置">
@@ -89,6 +90,8 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 </section></details><div class="tools">
 <button id="train" title="俯瞰整列和谐号">整列</button>
 <button id="timeStep" title="切换到下一时刻" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>时刻</button>
+<button id="share" aria-label="分享，复制观景链接和简介" title="复制观景链接和简介" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.5 12 2.5l4 4M12 3v12M7 10H4.8A1.8 1.8 0 0 0 3 11.8v7.4A1.8 1.8 0 0 0 4.8 21h14.4a1.8 1.8 0 0 0 1.8-1.8v-7.4a1.8 1.8 0 0 0-1.8-1.8H17"/></svg></button>
+<button id="help" aria-label="使用指南与手机安装说明" title="使用指南与手机安装说明" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.23c-1.5 1.22-2 1.32-2 2.77M12 17.25v.1"/></svg></button>
 <button id="full" title="全屏"></button></div></header>
 <nav id="cameras" aria-label="和谐号车外视角" hidden>
  <button data-camera="front">前方</button>
@@ -107,13 +110,38 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 </section>
 <button id="perspective" title="切换到车头"><svg viewBox="0 0 24 24"></svg><span>车头</span></button>
 <footer><button id="pause" title="暂停"></button></footer>
+<div id="copied" role="status" aria-live="polite" hidden></div>
+<dialog id="guide" class="sheet" aria-labelledby="guideTitle">
+ <form method="dialog"><button aria-label="关闭指南" autofocus><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+ <div class="sheetTitle"><img alt="" width="42" height="42" src="./assets/icons/journey-64.png"><div><small>山河入窗</small><h2 id="guideTitle">使用指南</h2></div></div>
+ <dl>
+  <dt>看风景</dt><dd>拖动画面转头。双指捏合或滚轮缩放，手机双击放大到 4 倍，再双击还原。</dd>
+  <dt>选旅程</dt><dd>点左上角的景观名，切换沿线风景、时刻和天气，或拖动进度条。</dd>
+  <dt>换视角</dt><dd>左下角切换窗景和车头。点「整列」俯瞰列车，拖动可以环视。</dd>
+  <dt>听声音</dt><dd>点右下角切换列车声、自然声或静音。</dd>
+  <dt>分享</dt><dd>点上方分享图标，复制简介和此刻的观景链接，粘贴给朋友。</dd>
+ </dl>
+ <h3>把山河入窗放到手机桌面</h3>
+ <dl>
+  <dt>iPhone</dt><dd>用 Safari 打开，点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」，保持开启。</dd>
+  <dt>安卓</dt><dd>用 Chrome 打开，从右上角菜单选择「安装应用」或「添加到主屏幕」。</dd>
+  <dt>离线</dt><dd>从桌面打开后，联网点左上角景观名 →「离线保存」。显示「已离线保存」后就能断网观景。</dd>
+ </dl>
+</dialog>
+<dialog id="manualShare" class="sheet" aria-labelledby="manualTitle">
+ <form method="dialog"><button aria-label="关闭分享"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+ <h2 id="manualTitle">分享这段旅程</h2>
+ <p>浏览器未能自动复制，请长按下方文字或使用快捷键复制。</p>
+ <textarea readonly aria-label="简介和链接" rows="9"></textarea>
+</dialog>
+</div>
 <script>
 {
  const start=document.querySelector('#start'),retry=document.querySelector('#retry')
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=c9931b891f6a').catch(error=>{
+ import('./src/journey.min.js?v=e3218c9a7304').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

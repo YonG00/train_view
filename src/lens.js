@@ -8,6 +8,16 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const clampZoom=z=>clamp(z,1,4)
 const side=()=>innerWidth<innerHeight?.994:.77
 const neutral=()=>innerWidth<innerHeight?.994:.754
+const bearing=n=>Math.atan2(Math.sin(n),Math.cos(n))
+
+// Compact milliradians. Rebase a seat view for a different screen orientation.
+export function readPose(raw,view){
+ if(!raw||!/^(-?\d{1,4}_){1,3}-?\d{1,4}$/.test(raw))return null
+ const p=raw.split('_').map(n=>Number(n)/1000)
+ if(p.length!==(view==='train'?4:2)||Math.abs(p[0])>3.142)return null
+ if(view==='train')return p[1]>=-.11&&p[1]<=1.5&&Math.abs(p[2])<=1.28&&Math.abs(p[3])<=.37?p:null
+ return p[1]>=-1.35&&p[1]<=(view==='nose'?1.35:1.63)?p:null
+}
 
 export function lookAround(el,params,wake,play){
  const badge=document.querySelector('#zoom')
@@ -39,6 +49,10 @@ export function lookAround(el,params,wake,play){
  const across=()=>neutral()-(innerWidth<innerHeight?2.983:2.466)
  const aislePitch=()=>innerWidth<innerHeight?.037:.095
  if(params.get('view')==='aisle'){yaw=across();pitch=aislePitch()}
+ const pose=readPose(params.get('pose'),params.get('view'))
+ if(pose&&!['train','nose'].includes(params.get('view'))){
+  yaw=neutral()+pose[0];pitch=pose[1]
+ }
  const eye={yaw,pitch,zoom}
  const circle=Math.PI*2
  const nearest=a=>a+circle*Math.round((eye.yaw-a)/circle)
@@ -53,6 +67,15 @@ export function lookAround(el,params,wake,play){
   if(params.has('angle')&&params.get('angle')!=='above')orbit.lift=chase.lift=.148
   if(params.get('angle')==='front')orbit.angle=chase.angle=1.519
   if(params.get('angle')==='above'){chase.angle=orbit.angle=.24;chase.lift=orbit.lift=1.16}
+  if(pose){
+   for(const camera of [orbit,chase]){
+    if(camera.nose)camera.offset={x:pose[0],y:pose[1]}
+    else{
+     camera.angle=pose[0];camera.lift=pose[1]
+     camera.offset={x:pose[2],y:pose[3]}
+    }
+   }
+  }
   chase.zoom=orbit.zoom=zoom;zoom=eye.zoom=1
   if(params.get('angle')==='inland')chase.angle=orbit.angle=Math.PI
   if(params.get('angle')==='side')chase.angle=orbit.angle=0
@@ -282,7 +305,7 @@ export function lookAround(el,params,wake,play){
   if(points.size<2&&performance.now()-lastTouch>720){forget();magnify(initial*e.scale,e.clientX,e.clientY)}
  })
  document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input'))return
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,dialog'))return
   if(['+','=','-','0'].includes(e.key))forget()
   if(e.code==='KeyN'&&train&&!e.repeat)outside&&orbit.nose?switchView(false):preset('nose')
   else if(e.code==='KeyT'&&train&&!e.repeat)train.onclick()
@@ -320,5 +343,11 @@ export function lookAround(el,params,wake,play){
   Object.assign(eye,{yaw,pitch,zoom})
   return true
  }
- return {step,eye,showWindow,changeRoute,exterior:()=>outside?chase:null}
+ function shareView(){
+  if(!outside)return {zoom,pose:atSeat()&&pitch===seatPitch()?null:[bearing(yaw-neutral()),pitch]}
+  const {nose,offset,angle,lift}=orbit
+  const pose=nose?[bearing(offset.x),offset.y]:[bearing(angle),lift,offset.x,offset.y]
+  return {view:nose?'nose':'train',zoom:orbit.zoom,pose}
+ }
+ return {step,eye,showWindow,changeRoute,shareView,exterior:()=>outside?chase:null}
 }

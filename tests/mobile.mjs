@@ -2,12 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {inventory} from '../tools/pwa.mjs'
+import {noticeInset} from '../src/viewport.js'
 import {Scene} from '../src/three.module.min.js'
 import {journeyClimate,applyWeather} from '../src/local-weather.js'
 import {profile} from '../src/atlas.js'
 import {animalClearing,itinerants,trackPose,wayside} from '../src/wayside.js'
 
 const read=path=>readFile(new URL('../'+path,import.meta.url))
+
+test('a bottom notice clears the entire control row and reflows on rotation',()=>{
+ const box={left:0,right:380,width:380,top:589,bottom:650,height:61}
+ assert.equal(noticeInset(box,380,650),71)
+ assert.equal(noticeInset({...box,width:650,right:650,top:337,bottom:380,height:43},650,380),53)
+ for(const other of [
+  {height:0}, {top:0,bottom:61}, {top:0,height:650}, {width:62},
+  {top:659,bottom:720}, {top:395,bottom:456}, {left:-380,right:0}
+ ])assert.equal(noticeInset({...box,...other},380,650),0)
+})
 
 test('PWA start, scope, icons and shortcuts stay within the Pages project',async()=>{
  const manifest=JSON.parse(await read('app.webmanifest'))

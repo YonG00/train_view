@@ -14,6 +14,14 @@ Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风�
 
 [车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
 
+## 分享和使用指南
+
+点上方的分享图标可复制观景简介和当前链接。链接记录线路、进度、时刻、天气、镜头方向、放大倍数和声音模式。收件人打开后可从此处开始，不会自动播放。天空云层仍然随机生成。浏览器不允许复制时，页面会展示可手动复制的文字。
+
+分享保留当前站点和路径，只写入观景参数。如果入口带有 EdgeOne 临时预览凭证 `eo_token`，分享会使用公开的 GitHub Pages 入口，避免传出访问凭证。托管平台在底部显示提示条时，播放控件会相应上移，关闭提示后恢复。
+
+顶栏的「？」随时可以打开操作、安装和离线说明。观景时若工具栏已淡出，轻触画面或移动鼠标即可唤回。
+
 ## 安装到手机和离线观景
 
 用 HTTPS 打开[山河入窗](https://yong00.github.io/train_view/)，在左上角的景观菜单选择「添加到主屏幕」。Android Chrome 可以通过安装提示或浏览器菜单安装。iPhone 和 iPad 使用 Safari 分享菜单中的「添加到主屏幕」，如果有「作为网页 App 打开」选项，请开启。

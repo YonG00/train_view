@@ -1,4 +1,5 @@
-:root{--left:max(3.3vw,env(safe-area-inset-left,0px));--right:max(3.3vw,env(safe-area-inset-right,0px));--edge:max(4.6dvh,calc(env(safe-area-inset-bottom,0px) + 12px))}
+:root{--left:max(3.3vw,env(safe-area-inset-left,0px));--right:max(3.3vw,env(safe-area-inset-right,0px))}
+#journey-ui{--notice-inset:0px;--edge:max(4.6dvh,calc(env(safe-area-inset-bottom,0px) + 12px),var(--notice-inset))}
 header{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px));left:var(--left);right:var(--right);z-index:5}
 main,footer{bottom:var(--edge)}
 button,summary{touch-action:manipulation}
@@ -38,7 +39,7 @@ button{background-color:#18272e75}
 #soundMenu [aria-pressed=true]{background:#ffffff21}
 #soundMenu [aria-pressed=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
 #soundMenu button:last-child{margin-top:3px}
-#route section{overscroll-behavior:contain;width:min(336px,93vw);padding:10px;max-height:calc(100dvh - 94px - env(safe-area-inset-top,0px));background:#10212af2;box-shadow:0 12px 48px #01111b4d}
+#route section{overscroll-behavior:contain;width:min(336px,93vw);padding:10px;max-height:calc(100dvh - 94px - env(safe-area-inset-top,0px) - var(--notice-inset));background:#10212af2;box-shadow:0 12px 48px #01111b4d}
 #tabs,#landPanel,#conditions,#lightPanel,#journeys,#previews,#weather,#light{display:grid;gap:6px}
 #route [hidden]{display:none}
 #journeys,#previews{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -84,7 +85,7 @@ button{background-color:#18272e75}
 #cameras{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(max(3.5dvh,env(safe-area-inset-top,0px)) + 57px);white-space:nowrap;transition:opacity .45s}
 #cameras button{min-width:46px;font-size:13px;height:34px;padding:0 12px}
 .idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
-@media(min-width:1000px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
+@media(min-width:1100px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}
  #timeStep{font-size:13px;gap:4px;padding:0 10px}.tools{gap:5px}}
 @media(max-width:365px){#timeStep svg{display:none}#journeys button{padding:6px 7px}}
@@ -109,7 +110,7 @@ button{background-color:#18272e75}
  :is(#conditions,#lightPanel) button{height:38px}
 }
 @media(max-height:380px){
- #route section{max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px))}
+ #route section{max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px) - var(--notice-inset))}
  #tabs button{height:28px}
  #journeys button{height:39px}
  #conditions{padding:0}
@@ -141,3 +142,47 @@ button{background-color:#18272e75}
  #appActions{padding:0;margin:0}
 }
 @media(display-mode:standalone){body{overscroll-behavior:none}}
+
+/* Keep the two actions within reach in the same row, even on small phones. */
+:is(#share,#help) svg{width:19px}
+#share:disabled{opacity:.58}
+@media(max-width:550px){
+ header{gap:5px}
+ #route summary strong{white-space:nowrap}
+ #journey-ui header .tools{gap:4px}
+ #journey-ui #timeStep{padding:0 8px}
+}
+@media(max-width:460px){
+ #route summary strong svg:first-child{display:none}
+ #route summary strong{letter-spacing:1px;gap:5px}
+ #journey-ui #train{padding:0 8px;font-size:13px}
+}
+@media(max-width:369px){
+ #journey-ui #timeStep svg{display:none}
+ #journey-ui header .tools{gap:3px}
+ #journey-ui header button{min-width:36px;height:38px}
+}
+@media(max-width:330px){
+ #journey-ui header button{min-width:32px;height:35px}
+ #journey-ui #train,#journey-ui #timeStep{font-size:12px;padding:0 5px}
+}
+#copied{position:fixed;bottom:calc(var(--edge) + 60px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
+.sheet{width:min(396px,92vw);max-width:none;max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - max(var(--notice-inset),env(safe-area-inset-bottom,0px)));inset:env(safe-area-inset-top,0px) 0 max(var(--notice-inset),env(safe-area-inset-bottom,0px));margin:auto;padding:20px;color:#fffef6;background:#10232cf5;box-shadow:0 12px 50px #0004;border:1px solid #e6f5f52b;border-radius:21px;overscroll-behavior:contain;scrollbar-width:thin}
+.sheet::backdrop{background:#09192357;backdrop-filter:blur(5px)}
+.sheet form{position:relative;height:0;display:flex;justify-content:flex-end;z-index:1}
+.sheet form button{min-width:36px;height:36px;background:#253941}
+.sheetTitle{display:flex;align-items:center;gap:12px}
+.sheetTitle img{border-radius:11px}
+.sheetTitle small{font-size:11px;color:#adc6cf;letter-spacing:.19em}
+.sheet h2{font-size:19px;line-height:1.45;letter-spacing:.06em;margin:0;font-weight:600}
+.sheet h3{font-size:15px;border-top:1px solid #fff2;padding-top:14px;margin:15px 0 0}
+.sheet dl{font-size:13px;display:grid;grid-template-columns:54px auto;gap:9px 6px;line-height:1.62;margin:13px 0 0}
+.sheet dt{font-weight:500;color:#ffe3ad}
+.sheet dd,.sheet p{margin:0;color:#d9e6e7}
+.sheet p{margin-top:16px;line-height:1.6;font-size:14px}
+.sheet textarea{font:16px/1.5 system-ui;display:block;resize:vertical;color:inherit;background:#ffffff10;border-radius:12px;border:1px solid #ffffff3d;user-select:text;-webkit-user-select:text;padding:10px;width:100%;margin-top:12px}
+@media(max-height:525px){
+ #guide{width:min(690px,94vw);padding:14px 19px}
+ #guide dl{gap:6px 8px;margin-top:9px}
+}
+.sheet textarea::selection{background:#ffe4ac;color:#152830}

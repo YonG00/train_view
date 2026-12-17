@@ -1,7 +1,20 @@
-// Install controls live inside the journey menu and never cover the view.
+// The guide stays available even when the browser has no install prompt.
 ;(()=>{
  const bar=document.getElementById('appActions'),save=document.getElementById('saveTrips')
  const install=document.getElementById('installApp'),hint=document.getElementById('installHint')
+ const guide=document.getElementById('guide')
+ document.getElementById('help').onclick=()=>{
+  document.getElementById('route').open=false
+  guide.showModal()
+  guide.scrollTop=0
+ }
+ for(const sheet of document.querySelectorAll('dialog.sheet')){
+  sheet.addEventListener('click',event=>{
+   if(event.target!==sheet)return
+   const box=sheet.getBoundingClientRect()
+   if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)sheet.close()
+  })
+ }
  const runningApp=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
  let installed=false
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)

@@ -2,6 +2,8 @@ import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-wea
 import {soundDetail} from './nature.js?v=window17'
 import {travelSound} from './soundscape.js?v=window17'
 import {times,nextLight} from './climate.js?v=pass16'
+import {enableSharing} from './share.js'
+import {fitControls} from './viewport.js'
 import {lookAround} from './lens.js?v=window17'
 import {createRide} from './ride.js?v=window17'
 import {nextPass} from './itinerary.js?v=window17'
@@ -10,6 +12,7 @@ import {endTime,journeyMenu,journeys} from './stations.js?v=window17'
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
 document.body.append(el)
+fitControls($('#journey-ui'))
 const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
 const mark=$('#journeys')?journeyMenu($('#journeys')):null
 const params=new URLSearchParams(location.search)
@@ -98,7 +101,9 @@ if(seek){
 }
 function wake(){
  document.body.classList.remove('idle');clearTimeout(timer)
- if(running&&!route?.open&&(!menu||menu.hidden))timer=setTimeout(()=>document.body.classList.add('idle'),3600)
+ if(running&&!route?.open&&(!menu||menu.hidden))timer=setTimeout(()=>{
+  if(!document.querySelector('dialog[open]'))document.body.classList.add('idle')
+ },3600)
 }
 const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
 const menu=$('#soundMenu')
@@ -222,6 +227,7 @@ function controls(){
 // a route until all of its resources have arrived.
 async function transfer(next){
  switching=true
+ if($('#share'))$('#share').disabled=true
  route?.setAttribute('aria-busy','true')
  if(seek)seek.disabled=true
  try{
@@ -233,6 +239,7 @@ async function transfer(next){
   mark?.(next)
  }finally{
   switching=false
+  if($('#share'))$('#share').disabled=false
   route?.removeAttribute('aria-busy')
   if(seek)seek.disabled=false
   last=performance.now()
@@ -352,6 +359,12 @@ applyEnvironment()
 ride.resize(innerWidth,innerHeight)
 window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=true})
 const lens=lookAround(el,params,wake,play)
+for(const sheet of document.querySelectorAll('dialog.sheet'))sheet.addEventListener('close',wake)
+enableSharing($('#share'),()=>{
+ route.open=false
+ wake()
+ return {scene:selected,time,...environment,travel,sound:mode,aurora:aurora?.checked,camera:lens.shareView()}
+})
 $('#start').onclick=$('#pause').onclick=play
 window.onpointermove=window.onpointerdown=wake
 if(route){
