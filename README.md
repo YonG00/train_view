@@ -4,7 +4,7 @@
 
 主线采用单线高架，接触网立柱布置在远离观景窗的一侧。天山采用全程冬景，雪原、云杉和冰河伴随列车。选择自然声可以听到雪岭风、大兴安岭的松涛、草原云雀和青海湖水鸟。沙漠中只在海子附近能听见拍岸水声。
 
-可以从粤东稻田出发，沿桂林漓江看峰林和竹筏，穿过大兴安岭的秋林、呼伦贝尔的草原，沿天山雪峰、青海湖花田和巴丹吉林沙丘行驶，最后到达南澳海岸。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
+可以从粤东稻田出发，沿桂林漓江看峰林和竹筏，穿过大兴安岭的雪林、呼伦贝尔的草原，沿天山雪峰、青海湖花田和巴丹吉林沙丘行驶，最后到达南澳海岸。Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。粤东地形来自重新组合的高程数据。南澳海岸在风车岬和渔港附近有层叠山脊与近岛，跨海桥和青澳沙湾朝向开阔水道。三维海面持续起伏，渔船与尾流随浪升降，岸边有破碎的浪花。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
 
 车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://yong00.github.io/train_view/?view=front&zoom=2) 可查看车端门与旅客信息屏。
 
@@ -12,13 +12,20 @@
 
 试试[海边日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&sound=nature)、[灯塔黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[月下跨海桥](https://yong00.github.io/train_view/?scene=coast&view=train&angle=side&t=77&light=night)或[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
 
+## 大兴安岭冬景
+
+[日出 · 云海松岭](https://yong00.github.io/train_view/?scene=forest&view=side&light=sunrise&t=8&sound=nature) · [白天 · 雾凇河湾](https://yong00.github.io/train_view/?scene=forest&view=side&t=32&sound=nature) · [车头 · 落雪松林](https://yong00.github.io/train_view/?scene=forest&view=nose&weather=snow&t=83&sound=nature) · [夜晚 · 北山雪村](https://yong00.github.io/train_view/?scene=forest&view=side&light=night&t=142&sound=nature)
+
+在「时刻」中选日出，晴天能看见晨光沿山脊照进林间。选夜晚且天气晴朗时，时刻面板下方会出现「极光」开关，默认开启。雾、云层和降雪会遮住极光，恢复晴天时沿用之前的开关状态。分享链接可加 `&aurora=off` 关闭极光。极光是模拟的观景效果。
+
 ## 操作
 
 - 左上角「景观」页底部可开启「自动切换」，默认关闭。开启后每程换线路和时刻，同一条线路再次出现时更换天气。新地区的高程取样和设计说明见[地形资料](notices/ranges.md)。
 - 固定景观每趟结束会回到同一线路的起点继续播放，时刻按「日出 → 白天 → 黄昏 → 夜晚 → 日出」轮换。天气、视角、倍率和声音模式保持不变。点暂停可以停在当前画面。
 - 晴天日出时，太阳从海平面升起。海水颜色和反光随天气变化，雨天能看到车窗上滑落的水滴，也能在海面、河面和鱼塘看到落雨波纹。试试[海上日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=6)、[风车岬](https://yong00.github.io/train_view/?scene=coast&view=side&t=37)、[雨中青澳湾](https://yong00.github.io/train_view/?scene=coast&weather=rain&t=154&view=side&sound=nature)。
 
-- 点左上角的旅程名，任选日出、白天、黄昏或夜晚，再选晴天、阴天、雾天、雨天或雷阵雨。暂停时也能切换。点击画面收起菜单，复制地址即可分享所选旅程、时刻和天气。
+- 点左上角的旅程名，分别在「时刻」和「天气」里选择。更换天气会保留时刻，切换时刻也会保留天气。暂停时也能调节。点击画面收起菜单，复制地址即可分享。
+- 每条线路有自己的天气菜单。大兴安岭和新疆天山可选晴、阴、雾、飘雪和风雪。巴丹吉林有风沙、沙尘暴，南澳海岸有海雾，桂林漓江有烟雨，粤东水乡有阵雨，呼伦贝尔有流云，青海湖有湖烟。手动重访时保留本次页面里该线路上次的天气。
 
 - 点右下角的声音按钮，可选「列车声」「自然声」或「静音」。浏览器会记住选择。点「开始旅程」后才播放声音。
 - 「自然声」随景观、时刻和天气变化。漓江清晨有水声和林鸟，入夜以后鸟鸣渐隐，虫鸣出现。雷阵雨会先闪电再打雷，列车声模式下雷声会减弱。系统选择减少动态效果时，闪电会放缓并降低亮度。自然声模式关闭行车声、提示铃和语音。可以直接试听[粤东溪水与林风](https://yong00.github.io/train_view/?sound=nature)或[南澳海浪](https://yong00.github.io/train_view/?scene=coast&sound=nature)。

@@ -1,0 +1,172 @@
+import * as T from './three.module.min.js'
+import {randomStream} from './random.js'
+import {lamps} from './climate.js?v=li11'
+import {settlements} from './boreal-valley.js'
+
+// Timber houses grouped around snow-covered lanes. Each village shares
+// one batch of solids, a luminous batch, and a handful of smoke particles.
+export function villages(scene,height,uniforms,stamp){
+ const random=randomStream(19143),box=new T.BoxGeometry(),dummy=new T.Object3D()
+ const plank=new T.MeshLambertMaterial()
+ const warm=new T.ShaderMaterial({
+  uniforms,vertexShader:`
+   varying vec3 colorIn;
+   void main(){
+    colorIn=instanceColor;
+    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   uniform float night,twilight,mist;
+   uniform vec3 skyTint;
+   varying vec3 colorIn;
+   void main(){
+    float d=1./gl_FragCoord.w;
+    vec3 amber=colorIn*(.51+.54*night+.41*twilight);
+    gl_FragColor=vec4(mix(amber,skyTint,1.-exp(-d*(.00076+mist))),1.);
+   }`
+ })
+ const lights=[],chimneys=[],groups=[],plots=[]
+ // One texel per metre near the village, additive amber pools in the snow.
+ const lampsOnSnow=new Uint8Array(2560*768)
+ const lightField=new T.DataTexture(lampsOnSnow,2560,768,T.RedFormat)
+ lightField.magFilter=lightField.minFilter=T.LinearFilter
+ lightField.needsUpdate=true
+ uniforms.warmSnow={value:lightField}
+ function spill([x,,z]){
+  const u=x-5800,v=z+384
+  for(let j=Math.floor(v-8);j<=v+8;j++)for(let i=Math.floor(u-8);i<=u+8;i++){
+   const p=j*2560+i
+   if(j<0||j>=768||i<0||i>=2560)continue
+   const r2=(i+.5-u)**2+(j+.5-v)**2
+   lampsOnSnow[p]=Math.min(255,lampsOnSnow[p]+248*Math.exp(-.11*r2))
+  }
+ }
+ const snow=0xe1eaf5,fascia=0x433027
+ for(const [cx,cd] of settlements){
+  const group=new T.Group(),timber=[],glow=[]
+  groups.push({group,x:cx})
+  scene.add(group)
+  function block(x,y,z,w,h,b,c,tilt=0,azimuth=0,lit=false){
+   dummy.position.set(x,y,z);dummy.scale.set(w,h,b)
+   dummy.rotation.set(tilt,azimuth,0,'YXZ');dummy.updateMatrix()
+   const rgb=new T.Color(c)
+   if(lit)rgb.convertLinearToSRGB()
+   ;(lit?glow:timber).push([dummy.matrix.clone(),rgb])
+  }
+  for(let row=-1;row<=1;row++)for(let i=-4;i<=4;i++){
+   if((row===-1&&i%2)||random()<.16&&i!==0)continue
+   const x=cx+i*32+13*(random()-.5),d=cd+Math.sign(cd)*(row*32+17*(random()-.5)+6*Math.sin(i*.86))
+   const y=height(x,d),z=-d
+   if(y<2.4||Math.abs(height(x+6,d)-y)>1.86)continue
+   const angle=(random()-.5)*.63+(random()<.21?1.57:0)+(cd<0?Math.PI:0)
+   const u=Math.cos(angle),v=Math.sin(angle)
+   function at(a,h,b){return [x+a*u+b*v,y+h,z+b*u-a*v]}
+   function piece(a,h,b,w,m,l,c,pitch=0,lit=false){
+    block(...at(a,h,b),w,m,l,c,pitch,angle,lit)
+   }
+   const width=8.7+random()*7.2,depth=6.45+random()*2.6,wall=3.09+random()*1.14
+   plots.push([x,d])
+   const paint=[0x74442a,0x875239,0x584642,0x754c30,0x4a3631][random()*5|0]
+   const lit=random()>.24||!i
+   const half=depth*.5,eaves=half+.72,slope=.49+random()*.17
+   const top=wall+Math.tan(slope)*half
+   piece(0,wall*.5-.94,0,width,wall+1.88,depth,paint)
+   for(let j=0;j<11;j++){
+    const h=(top-wall)/11
+    piece(0,wall+h*(j+.5),0,width,h+.02,depth*(1-j/11),paint)
+   }
+   for(const side of [-1,1]){
+    const h=top-Math.tan(slope)*eaves*.5
+    const run=eaves/Math.cos(slope)+.15
+    piece(0,h,side*eaves*.5,width+1.35,.25,run,fascia,side*slope)
+    piece(0,h+.28,side*eaves*.5,width+1.54,.47,run+.24,snow,side*slope)
+    piece(0,wall*.5-.41,side*half,width+.33,.15,.26,fascia)
+    for(let j=0;j<12;j++)piece(0,j*.283,side*half,width+.11,.038,.08,0x41291d)
+    for(const offset of [-.347,.317]){
+     const a=width*offset,b=side*half
+     piece(a,1.8,b,2.01,1.92,.23,fascia)
+     piece(a,1.8,b+side*.14,1.65,1.56,.09,lit?0xffb253:0x233341,0,lit)
+     piece(a,1.8,b+side*.213,.086,1.58,.07,fascia)
+     piece(a,2.12,b+side*.212,1.69,.089,.08,fascia)
+     piece(a,.911,b+side*.15,2.03,.104,.43,snow)
+     if(lit&&side===1){
+      lights.push([...at(a,1.81,b+.37),1.32])
+      spill(at(a,0,b+1.31))
+     }
+    }
+   }
+   piece(0,top+.23,0,width+1.52,.57,.74,snow)
+   piece(0,1.24,half,1.78,2.62,.28,0x332824)
+   piece(0,2.66,half+.72,3.26,.29,2.28,snow,.24)
+   for(const s of [-1,1]){
+    piece(s*1.33,1.02,half+1.4,.16,2.4,.16,fascia)
+    if(lit)piece(s*1.07,2.06,half+1.39,.39,.55,.39,0xff4213,0,true)
+   }
+   if(lit)spill(at(0,0,half+2.1))
+   for(const side of [-1,1]){
+    // Small recessed attic window on the gable, with a timber lintel.
+    piece(side*width*.5,wall+.64,0,.15,1.11,1.24,fascia)
+    piece(side*(width*.5+.11),wall+.64,0,.12,.81,.89,lit?0xd67935:0x30353c,0,lit)
+    piece(side*(width*.5+.18),wall+.64,0,.05,.82,.09,fascia)
+    for(const end of [-1,1])piece(side*width*.5,wall*.46,end*half,.28,wall*1.1,.28,fascia)
+   }
+   const stack=width*(random()>.5?.278:-.278)
+   piece(stack,top+.25,-1,.65,3.42,.78,0x764231)
+   piece(stack,top+1.87,-1,.86,.21,.97,0xa07662)
+   if(lit&&random()>.33)chimneys.push(at(stack,top+2.,-1))
+   for(let j=0;j<6;j++)stamp(x-j*1.36,-d+j*.87,width*.51,203-j*8)
+   if(random()<.28)continue
+   // Fence enclosing each plot. Sink posts individually into the terrain.
+   const f=d-Math.sign(d)*(10+2*random())
+   for(let j=-6;j<=6;j++){
+    if(Math.abs(j)<2||random()<.086)continue
+    const xx=x+1.88*j,yy=height(xx,f)
+    block(xx,yy+.46,-f,.16,1.55,.17,0x54463e)
+    if(j===-2||j===6)continue
+    for(const off of [.39,.87])block(xx+.94,yy+off,-f,2.02,.127,.084,0x755a4b)
+   }
+  }
+  for(const [parts,mat] of [[timber,plank],[glow,warm]]){
+   const mesh=new T.InstancedMesh(box,mat,parts.length)
+   parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+   mesh.userData.luminous=mat===warm
+   group.add(mesh)
+  }
+ }
+ lamps(scene,uniforms,lights)
+ const p=[],phases=[]
+ for(const xyz of chimneys)for(let k=0;k<12;k++){
+  p.push(...xyz);phases.push(k/12,random())
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ g.setAttribute('phase',new T.Float32BufferAttribute(phases,2))
+ const smoke=new T.Points(g,new T.ShaderMaterial({
+  depthWrite:false,transparent:true,uniforms,
+  vertexShader:`
+   uniform float clock; attribute vec2 phase; varying float age;
+   void main(){
+    age=fract(phase.x+clock*.081);
+    vec3 p=position+vec3(-9.*age*age+1.23*age*sin(phase.y*6.+clock),age*11.,age*1.7);
+    vec4 eye=viewMatrix*vec4(p,1.);
+    gl_PointSize=clamp((.52+4.*age)*459.*projectionMatrix[1][1]/max(1.,-eye.z),1.,110.);
+    gl_Position=projectionMatrix*eye;
+   }`,
+  fragmentShader:`
+   varying float age;
+   void main(){
+    float a=1.-smoothstep(.0,.5,length(gl_PointCoord-.5));
+    gl_FragColor=vec4(.798,.817,.859,a*.195*sin(age*3.14159));
+   }`
+ }))
+ scene.add(smoke)
+ function update(x){
+  for(const c of groups)c.group.visible=Math.abs(x-c.x)<1270
+  smoke.visible=x>5130
+ }
+ update.clearance=(x,d,u)=>{
+  if(!settlements.some(([a,b])=>Math.abs(a-x)<175&&Math.abs(b-d)<100))return false
+  return u<.79||plots.some(([a,b])=>Math.abs(a-x)<10.8&&Math.abs(b-d)<11.8)
+ }
+ return update
+}

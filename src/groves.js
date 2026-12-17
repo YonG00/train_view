@@ -1,6 +1,7 @@
+import {taiga,flurries} from './taiga.js'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
-import {hamlets} from './li.js?v=snow12'
+import {hamlets} from './li.js?v=taiga13'
 import {lamps} from './climate.js?v=li11'
 import {flock} from './countryside.js?v=sea3'
 
@@ -121,13 +122,13 @@ function standMaterial(uniforms,karst,winter){
  })
 }
 function groves(scene,height,id,uniforms,stamp){
- const forest=id==='forest',karst=id==='guilin',random=randomStream(51843)
+ const karst=id==='guilin',random=randomStream(51843)
  const winter=id==='tianshan'
  const mat=standMaterial(uniforms,karst,winter),base=new T.PlaneGeometry(1,1,2,1)
  const stands=[]
  for(let k=-5;k<33;k++)for(const side of [-1,1])for(let zone=0;zone<4;zone++){
   const start=[9,195,515,965][zone],end=[195,515,965,1470][zone]
-  const step=(forest?[3.62,4.92,7.1,10.3]:[4.7,6.4,8.7,11.3])[zone]
+  const step=[4.7,6.4,8.7,11.3][zone]
   const roots=[],habits=[],colors=[]
   for(let i=0;i<300;i+=step)for(let j=start;j<end;j+=step){
    const x=300*k+i+random()*step,d=side*(j+random()*step)
@@ -138,20 +139,18 @@ function groves(scene,height,id,uniforms,stamp){
    if(karst&&Math.abs(d)<120&&Math.cos(x*.012+d*.048)<.58)continue
    if(winter&&(y>152||y<2.6||j<37))continue
    const patch=Math.sin(.019*x+.028*d)+.77*Math.cos(.031*x-.013*d)+.32*Math.sin(d*.13+x*.084)
-   const opening=karst?-.23+.53*Math.sin(.016*x+.033*d):forest?(zone===0?.18+.27*Math.cos(.0041*x):-.16):.28+.45*Math.cos(.0052*x+.008*d)
+   const opening=karst?-.23+.53*Math.sin(.016*x+.033*d):.28+.45*Math.cos(.0052*x+.008*d)
    const clearing=opening*(.82+.17*Math.sin(x*.033+d*.05))
    if(winter){
     if(patch+.76*Math.sin(.034*x-.046*d)-clearing*2.1<.31||random()<.26)continue
-   }else if(random()>(forest?.88:.55)+.25*patch-clearing)continue
-   const birch=karst||forest&&random()<.37+patch*.24
-   const gold=forest&&random()<.61+.44*Math.cos(.009*x+.022*d)+.125*patch
-   const h=(karst?.89:winter?.87:1.09)*(1-.36*clearing)*Math.min(zone?26:19,(9.7+random()*10+zone*1.7)*(birch?.83:1)*(.9+.09*patch))
+   }else if(random()>.55+.25*patch-clearing)continue
+   const h=(karst?.89:.87)*(1-.36*clearing)*Math.min(zone?26:19,(9.7+random()*10+zone*1.7)*(karst?.83:1)*(.9+.09*patch))
    const hue=random(),lux=(.77+.45*random())*(.88+.17*Math.cos(.016*x-.028*d))
-   const rgb=karst?[.125+.139*hue,.22+.12*hue,.083+.049*hue]:gold?(birch?[.604+.25*hue,.264+.372*hue,.071+.079*hue]:[.483+.284*hue,.196+.294*hue,.051+.069*hue]):
+   const rgb=karst?[.125+.139*hue,.22+.12*hue,.083+.049*hue]:
     [.096+.087*hue,.137+.114*hue,.086+.046*hue]
    colors.push(...rgb.map(v=>v*lux))
    roots.push(x,y,-d,h)
-   habits.push(birch?10+(random()*6|0):random()*10|0,random(),(karst?1.04:birch?.65:winter?.379:.398)+random()*.153,(random()-.5)*.072)
+   habits.push(karst?10+(random()*6|0):random()*10|0,random(),(karst?1.04:.379)+random()*.153,(random()-.5)*.072)
    stamp(x,-d,Math.max(2.8,h*.22),208)
    stamp(x-.24*h,-d+.16*h,h*.315,171)
    if(winter)stamp(x-.49*h,-d+.34*h,h*.243,118)
@@ -170,7 +169,8 @@ function groves(scene,height,id,uniforms,stamp){
   scene.add(mesh);stands.push({x:300*k+150,side,mesh})
  }
  return (x,look)=>{
-  for(const tile of stands)tile.mesh.visible=(!look||tile.side===look)&&Math.abs(tile.x-x)<2050
+  const range=Math.min(2050,5/Math.max(.0001,uniforms.mist.value)+175)
+  for(const tile of stands)tile.mesh.visible=(!look||tile.side===look)&&Math.abs(tile.x-x)<range
  }
 }
 
@@ -243,18 +243,20 @@ export function habitat(scene,height,id,uniforms){
     if(w>0)data[j*4096+i]=Math.max(data[j*4096+i],strength*Math.min(1,w*1.7))
    }
  }
- const update=['forest','tianshan','guilin'].includes(id)?groves(scene,height,id,uniforms,stamp)
+ const update=id==='forest'?taiga(scene,height,uniforms,stamp)
+  :['tianshan','guilin'].includes(id)?groves(scene,height,id,uniforms,stamp)
   :id==='prairie'?pastures(scene,height,stamp):()=>{}
  if(id==='guilin')lamps(scene,uniforms,hamlets(scene,height,stamp))
- const tufts=id==='tianshan'?()=>{}:groundCover(scene,height,id,uniforms)
+ const tufts=id==='tianshan'||id==='forest'?()=>{}:groundCover(scene,height,id,uniforms)
+ const snow=id==='tianshan'?flurries(scene,uniforms):null
  const birds=['badain','tianshan','forest','prairie'].includes(id)?null:flock(scene,id==='qinghai')
- return (x,look,t)=>{update(x,look);tufts(x,look);birds?.(t)}
+ return (x,look,t)=>{update(x,look);tufts(x,look);birds?.(t);snow?.()}
 }
 
 // Tufts close to the embankment and rushes beside slow water. One instanced
 // draw per stretch, with a common wind phase in world space.
 function groundCover(scene,height,id,uniforms){
- const forest=id==='forest',bloom=id==='qinghai',dunes=id==='badain',rng=randomStream(457)
+ const bloom=id==='qinghai',dunes=id==='badain',rng=randomStream(457)
  const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{clock:uniforms.clock},
   vertexShader:`
    attribute vec4 root;
@@ -282,7 +284,7 @@ function groundCover(scene,height,id,uniforms){
  const list=[]
  for(let i=-2;i<43;i++)for(const side of [-1,1]){
   const roots=[],colors=[]
-  for(let j=0;j<(dunes?800:forest?1100:2850);j++){
+  for(let j=0;j<(dunes?800:2850);j++){
    const x=200*(i+rng()),d=side*(4+390*rng()**2)
    const y=height(x,d)
    if(y<.02||y>7||dunes&&y>2.3||Math.abs(d)<7&&Math.abs(x%32)<3)continue
@@ -293,7 +295,7 @@ function groundCover(scene,height,id,uniforms){
    roots.push(x,y,-d,h)
    const k=.65+.54*rng()
    if(bloom&&y>2)colors.push(.82+.22*seed,.62+.27*seed,.053)
-   else colors.push(k*((forest?.36:.32)+.24*patch),k*(forest?.32:.47),k*.153)
+   else colors.push(k*(.32+.24*patch),k*.47,k*.153)
   }
   if(!roots.length)continue
   const g=new T.InstancedBufferGeometry()

@@ -1,5 +1,5 @@
 import {randomStream} from './random.js'
-import {journeys} from './stations.js?v=snow12'
+import {journeys} from './stations.js?v=taiga13'
 
 // Loop periods exclude the 250 ms of continuation either side of the edit.
 // Slightly different speeds keep independent textures from repeating together.
@@ -21,8 +21,10 @@ const mixes={
   [.14,0,0,.35,0,.29],[.23,0,0,.24,0,.35]
  ],
  forest:[
-  [.21,0,0,.58,0,0,0,.24],[.26,0,0,.27,0,0,0,.53],
-  [.18,0,.21,.41,0,0,0,.27],[.29,0,0,.55,0,0,0,.38]
+  [.23,0,0,0,0,0,.19,.21],[.16,0,.21,0,0,0,.082,.15],
+  [.19,0,0,0,0,0,.077,.197],[.23,0,0,0,0,0,.14,.36],
+  [.21,0,0,0,0,0,.221,.116],[.127,0,0,0,0,0,.091,.123],
+  [.225,0,0,0,0,0,.171,.246]
  ],
  prairie:[
   [.58,0,0,0,0,0,0,0,.24],[.67,0,0,0,0,0,0,0,.39],
@@ -56,11 +58,14 @@ const hours={
  night:  [.44,.68,.75,0,0,1]
 }
 const outside={
- clear:[1,1,1,1,1,0],cloud:[.87,1.08,.98,.69,.65,0],
+ clear:[1,1,1,1,1,0],cloud:[.87,1.08,.98,.69,.65,0],snow:[.78,.68,.74,0,0,0],
  fog:[.38,.64,.8,.48,.24,0],rain:[1.18,1.08,1.05,.16,.025,.49],
- storm:[1.44,1.22,1.13,0,0,.91]
+ storm:[1.44,1.22,1.13,0,0,.91],blizzard:[1.37,.55,.42,0,0,0],
+ sunshower:[.81,1,.99,.46,.29,.267],drizzle:[.64,.84,.94,.34,.11,.225],
+ seaFog:[.59,.83,.62,.09,.19,0],lakeHaze:[.69,.711,.91,.54,.32,0],
+ clouds:[1.21,.93,.75,.79,.77,0],dust:[1.36,.6,.4,0,0,0],sandstorm:[1.82,.29,.24,0,0,0]
 }
-const cricket={east:.38,guilin:.24,prairie:.26,forest:.093}
+const cricket={east:.38,guilin:.24,prairie:.26}
 // Distance in seconds to the closest bend, rookery or patch of reeds.
 function proximity(t,centres,radius){
  const r=Math.min(...centres.map(x=>Math.abs(x-t)))/radius
@@ -99,13 +104,20 @@ export function natureMix(route,time,weather='clear',light='day'){
   mix.lap*=pond
   mix.sand=mix.wind*(1-.84*pond)*(.16+.18*(.5+.5*Math.sin(.44*time))**2)
   if(weather==='rain'||weather==='storm')mix.sand=0
+  if(weather==='dust'||weather==='sandstorm')mix.sand+=weather==='dust'?.21:.56
  }
  if(id==='forest'){
-  mix.stream*=proximity(time,[87,99,116],9.3)
-  mix.pine*=.84
+  mix.stream*=proximity(time,[33,42],10.5)
+  mix.pine*=.69+.14*Math.sin(.47*time)
+  if(weather==='snow')mix.snow+=.193
+  mix.snow*=.84+.117*Math.cos(.255*time)
  }
  if(id==='guilin')mix.lap*=.79+.19*Math.cos(.34*time)
- if(id==='tianshan')mix.snow*=.81+.12*Math.cos(.233*time)
+ if(id==='tianshan'){
+  mix.snow*=.81+.12*Math.cos(.233*time)
+  if(weather==='snow')mix.snow+=.062
+ }
+ if(weather==='blizzard')mix.snow=Math.min(.994,mix.snow+.43)
  mix.crickets=(cricket[id]||0)*hour[5]*sky[4]
  mix.rain=sky[5]
  // Broad open air is the main subject in the dunes. In a sheltered
@@ -121,7 +133,8 @@ export function soundDetail(route,t,weather,light){
  const wind={coast:'海风',east:'田野风',tianshan:'雪岭风',qinghai:'湖风',badain:'沙丘风',
   forest:'松涛',prairie:'草原风',guilin:'竹林风'}
  const sounds=[wind[route]||'风声']
- if(m.rain)sounds.push(weather==='storm'?'雷雨':'雨声')
+ if(weather==='snow'||weather==='blizzard')sounds.push('风雪')
+ else if(m.rain)sounds.push(weather==='storm'?'雷雨':'雨声')
  else if(m.lark>.04)sounds.push('云雀')
  else if(m.gull>.026)sounds.push('水鸟')
  else if(m.grove>.074)sounds.push('林鸟')

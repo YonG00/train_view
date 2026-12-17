@@ -1,10 +1,11 @@
-import {soundDetail} from './nature.js?v=snow12'
-import {travelSound} from './soundscape.js?v=snow12'
-import {times,skies,nextLight} from './climate.js?v=li11'
+import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-weather.js'
+import {soundDetail} from './nature.js?v=taiga13'
+import {travelSound} from './soundscape.js?v=taiga13'
+import {times,nextLight} from './climate.js?v=li11'
 import {lookAround} from './lens.js?v=li11'
-import {createRide} from './ride.js?v=snow12'
-import {nextPass} from './itinerary.js?v=snow12'
-import {endTime,journeyMenu,journeys} from './stations.js?v=snow12'
+import {createRide} from './ride.js?v=taiga13'
+import {nextPass} from './itinerary.js?v=taiga13'
+import {endTime,journeyMenu,journeys} from './stations.js?v=taiga13'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
@@ -12,7 +13,7 @@ document.body.append(el)
 const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
 const mark=$('#journeys')?journeyMenu($('#journeys')):null
 const params=new URLSearchParams(location.search)
-const settings={light:times,weather:skies}
+const settings={light:times,weather:weatherNames}
 const environment={light:'day',weather:'clear'}
 for(const key of Object.keys(settings)){
  const query=params.get(key)
@@ -22,6 +23,10 @@ let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
 let running=false,sound,blocked=false,last=performance.now(),dirty=true
 let timer,checkAudio
 let selected=mark&&Object.hasOwn(journeys,params.get('scene'))?params.get('scene'):'east'
+environment.weather=routeWeather(selected,environment.weather)
+const choices=new Map()
+const remember=()=>choices.set(selected,environment.weather)
+remember()
 let switching=false
 const historySky=new Map([[selected,environment.weather]])
 const travelMode=$('#travelMode')
@@ -58,7 +63,8 @@ if(travelMode){
   tab.onkeydown=e=>{
    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
    e.preventDefault()
-   const button=e.key==='Home'?tabs[0]:e.key==='End'?tabs[1]:tabs.find(b=>b!==tab)
+   const index=(tabs.indexOf(tab)+(e.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length
+   const button=e.key==='Home'?tabs[0]:e.key==='End'?tabs.at(-1):tabs[index]
    openTab(button);button.focus()
   }
  }
@@ -221,6 +227,8 @@ async function transfer(next){
  try{
   await ride.select(next)
   selected=next
+  environment.weather=choices.get(next)||routeWeather(selected,environment.weather)
+  applyEnvironment()
   lens.changeRoute(next)
   mark?.(next)
  }finally{
@@ -244,6 +252,7 @@ async function continueJourney(){
  time=Math.max(0,time-endTime)
  environment.light=plan.light
  environment.weather=plan.weather
+ remember()
  historySky.set(selected,plan.weather)
  applyEnvironment()
  const url=new URL(location.href)
@@ -266,13 +275,45 @@ const ride=await createRide(el,selected).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
 })
-const timeStep=$('#timeStep')
+const timeStep=$('#timeStep'),aurora=$('#aurora')
+if(aurora){
+ aurora.checked=params.get('aurora')!=='off'
+ aurora.onchange=()=>{
+  const url=new URL(location.href)
+  url.searchParams.set('aurora',aurora.checked?'on':'off')
+  history.replaceState(null,'',url)
+  applyEnvironment()
+ }
+}
 function applyEnvironment(){
  if(timeStep){
   timeStep.title='当前'+times[environment.light]+'，点击切换到'+times[nextLight(environment.light)]
   timeStep.setAttribute('aria-label','时刻，'+timeStep.title)
  }
- ride.environment(environment.light,environment.weather)
+ const {light,weather}=environment
+ ride.environment(light,weather,aurora?.checked)
+ if(aurora){
+  $('#auroraRow').hidden=!auroraAvailable(selected,light,weather)
+  const note=$('#lightNote')
+  const north=selected==='forest'
+  const message=north&&light==='night'&&weather!=='clear'?'晴朗的夜晚可以看到极光':
+   north&&light==='sunrise'&&weather==='clear'?'晨光会随太阳升起，逐渐照亮林梢':
+   north&&light==='day'?'日出时看晨光，晴夜可开启极光':
+   north&&light==='sunset'?'天色渐暗时，雪村的窗灯会亮起':
+   selected==='tianshan'&&weather==='clear'&&['sunrise','sunset'].includes(light)?'低角度的阳光会照亮雪峰':''
+  note.hidden=!message
+  note.textContent=message
+ }
+ const picker=$('#weather')
+ if(picker&&picker.dataset.route!==selected){
+  picker.dataset.route=selected
+  const menu=weatherMenu(selected)
+  for(const b of Array.from(picker.children)){
+   b.hidden=!Object.hasOwn(menu,b.dataset.value)
+   if(!b.hidden)b.textContent=menu[b.dataset.value]
+  }
+  for(const value of Object.keys(menu))picker.append(picker.querySelector('[data-value="'+value+'"]'))
+ }
  for(const key of Object.keys(settings)){
   const group=$('#'+key)
   if(!group)continue
@@ -290,11 +331,13 @@ for(const [key,options] of Object.entries(settings)){
   b.onclick=()=>{
    if(switching||environment[key]===value)return
    environment[key]=value
+   remember()
    applyEnvironment()
    const url=new URL(location.href)
-   url.searchParams.set(key,value)
+   url.searchParams.set('light',environment.light)
+   url.searchParams.set('weather',environment.weather)
    history.replaceState(null,'',url)
-   if(key==='weather')historySky.set(selected,value)
+   historySky.set(selected,environment.weather)
    audio();wake()
    el.animate([{opacity:.76},{opacity:1}],{duration:360,easing:'ease-out'})
   }
@@ -325,7 +368,10 @@ if(route){
      historySky.set(selected,environment.weather)
      indicateMode()
      const url=new URL(location.href)
+     remember()
      url.searchParams.set('scene',selected)
+     url.searchParams.set('light',environment.light)
+     url.searchParams.set('weather',environment.weather)
      url.searchParams.delete('t')
      history.replaceState(null,'',url)
      time=0

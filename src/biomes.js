@@ -4,7 +4,7 @@ export const landSurface=`
 varying vec3 P,N;
 varying float hollow;
 uniform sampler2D grain,shadeMap,relief;
-uniform float clock;
+uniform float clock,golden,dust,prairieCloud;
 float n(vec2 q){return texture2D(grain,q/256.,-.65).r;}
 void main(){
  if(P.y<0.)discard;
@@ -48,14 +48,6 @@ void main(){
   luma=(.84+.24*shadow)*(.69+.51*sunlit+.27*(joint-.5));
   extinction=.000685;
  #endif
- #ifdef FOREST
-  float grove=smoothstep(.21,.78,patchwork+.23*detail.g+.47*(graininess-.5));
-  base=mix(vec3(.038,.121,.105),vec3(.398,.248,.103),grove);
-  base=mix(base,vec3(.806,.588,.186),.45*smoothstep(.48,.71,graininess+grit.r));
-  base*=.58+.46*graininess+.29*sunlit+.52*textureLight;
-  base=mix(vec3(.47,.369,.159)*(1.+textureLight),base,smoothstep(.6,3.8,P.y));
-  extinction=.00047;
- #endif
  #ifdef PRAIRIE
   float dry=smoothstep(.22,.85,.33+.48*(patchwork-.42)+.25*detail.g+.13*grit.g+.185*wind+smoothstep(9.,112.,P.y)*.15);
   base=mix(vec3(.181,.356,.099),vec3(.709,.742,.311),dry);
@@ -69,6 +61,8 @@ void main(){
   base=mix(base,vec3(.746,.616,.406),.74*(1.-smoothstep(.14,.67,rut))*smoothstep(2.,4.,P.y));
   base=mix(vec3(.126,.331,.143)*(1.+.66*textureLight),base,smoothstep(.34,4.36,P.y+.61*graininess));
   luma*=.78+.27*smoothstep(.13,.66,wind+.12*detail.g);
+  float sunlight=smoothstep(.35,.62,n(q*.00117+vec2(clock*.024,clock*.005))+.132*detail.g);
+  luma*=mix(1.,.71+.48*sunlight,prairieCloud);
   extinction=.00027;
  #endif
  #ifdef TIANSHAN
@@ -92,6 +86,8 @@ void main(){
   vec3 blueIce=vec3(.457,.689,.798)+.21*grit.g+.07*textureLight;
   base=mix(blueIce,base,smoothstep(.02,1.6,P.y+.35*grit.r));
   luma=.864+.164*shadow+.052*textureLight;
+  float snowLight=golden*(.38+.62*morning)*smoothstep(217.,960.,P.y)*smoothstep(.07,.71,incidence);
+  base=mix(base,vec3(1.29,.816,.406)*(.817+.33*beam+.174*strata),snowLight*.84);
   extinction=.000106;
  #endif
  #ifdef QINGHAI
@@ -127,6 +123,8 @@ void main(){
   float sand=.94+.065*shadow+.11*(graininess-.5)+.065*ripple+.073*textureLight+.049*streak;
   base*=sand;
   base=mix(vec3(.859,.751,.541)*sand,base,smoothstep(.75,3.3,P.y+.68*grit.g));
+  float gust=.51*n(q*.006+clock*.065)+.49*n(q*vec2(.011,.072)+clock*vec2(.19,.074));
+  base=mix(base,vec3(.93,.72,.487),dust*smoothstep(.19,.79,gust)*.58);
   luma=1.;
   extinction=.000211;
  #endif

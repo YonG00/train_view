@@ -21,12 +21,13 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=view10"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=taiga13"></head>
 <body>
 <header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
 <section aria-label="选择沿途风景、时刻和天气">
 <div id="tabs" role="tablist" aria-label="旅程设置">
  <button id="landTab" role="tab" aria-controls="landPanel" aria-selected="true">景观</button>
+ <button id="lightTab" role="tab" aria-controls="lightPanel" aria-selected="false" tabindex="-1">时刻</button>
  <button id="weatherTab" role="tab" aria-controls="conditions" aria-selected="false" tabindex="-1">天气</button>
 </div>
 <div id="landPanel" role="tabpanel" aria-labelledby="landTab">
@@ -34,8 +35,12 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <label id="playback"><span>自动切换<small id="modeNote">固定景观，每程只切换时刻</small></span><input id="travelMode" type="checkbox" role="switch"></label>
 </div>
 <div id="conditions" role="tabpanel" aria-labelledby="weatherTab" hidden>
- <fieldset><legend>天气</legend><div id="weather"></div></fieldset>
- <fieldset><legend>时刻</legend><div id="light"></div></fieldset>
+ <div id="weather" role="group" aria-label="沿途天气"></div>
+</div>
+<div id="lightPanel" role="tabpanel" aria-labelledby="lightTab" hidden>
+ <div id="light" role="group" aria-label="时刻"></div>
+ <label id="auroraRow" hidden>极光<input id="aurora" type="checkbox" role="switch" checked></label>
+ <small id="lightNote" hidden></small>
 </div>
 <label id="scrub"><span>旅程进度</span><time id="position"></time><input id="seek" aria-label="旅程进度" type="range" min="0" step="any" value="0"></label>
 </section></details><div class="tools">
@@ -58,4 +63,4 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 </section>
 <button id="perspective" title="切换到车头"><svg viewBox="0 0 24 24"></svg><span>车头</span></button>
 <footer><button id="pause" title="暂停"></button></footer>
-<script type="module" src="src/seat.js?v=snow12"></script></body></html>
+<script type="module" src="src/seat.js?v=taiga13"></script></body></html>

@@ -1,3 +1,4 @@
+import {winterRelief} from './boreal-valley.js'
 import {randomStream} from './random.js'
 import {MathUtils} from './three.module.min.js'
 const {lerp:mix,smoothstep:fade,clamp}=MathUtils
@@ -81,7 +82,7 @@ export function profile(id,grid){
   return mix(mix(grid[s],grid[s+1],u-i),mix(grid[s+width],grid[s+width+1],u-i),v-j)
  }
  const mountain=id==='tianshan',lake=id==='qinghai',desert=id==='badain'
- const forest=id==='forest'
+ if(id==='forest')return winterRelief(dem,noise)
  return (x,d)=>{
   const r=abs(d)
   const base=dem(x,d)
@@ -144,18 +145,10 @@ export function profile(id,grid){
      Math.hypot((x-3540)*.52,d+246)-127)
    return mix(min(height,(water+8*fold)*.23),height,fade(water,22,196))
   }
-  const channel=forest?197+108*sin(x*.006)+42*cos(x*.013):
-   245+111*sin(x*.0053)+54*cos(x*.011)+24*sin(.019*x)
-  const bend=x+(forest?23:66)*sin(d*.019+.001*x)
-  const bank=abs(d-channel-(forest?18:52)*sin(.021*bend+.004*d))-
-    (forest?25:40)-12*cos(x*.008)-6*sin(d*.047)
+  const channel=245+111*sin(x*.0053)+54*cos(x*.011)+24*sin(.019*x)
+  const bend=x+66*sin(d*.019+.001*x)
+  const bank=abs(d-channel-52*sin(.021*bend+.004*d))-40-12*cos(x*.008)-6*sin(d*.047)
   const river=bank*.17+tufts
-  if(forest){
-   const opening=fade(cos(.003*x),-.65,.7)
-   const ridge=max(0,(base-748)*1.33+fold*13+35*noise(.002*x,.003*d))
-   const floor=6+1.55*roll+ridge*fade(r,190+260*opening,840+320*opening)
-   return mix(min(floor,river),floor,fade(bank,49,230))
-  }
   const flood=1-fade(abs(d-channel),95,380)
   const hill=(max(0,base-597)*1.47+14+11*fold)*fade(r,230,1560)
   const meadow=5.6+roll*(1.15-.64*flood)+max(0,hill)*(1-.95*flood)

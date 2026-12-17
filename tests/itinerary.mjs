@@ -1,16 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
+import {weatherMenu} from '../src/local-weather.js'
 import {nextPass} from '../src/itinerary.js'
 import {journeys} from '../src/stations.js'
 import {profile} from '../src/atlas.js'
 
 test('fixed trips retain route and weather, even after a full day',()=>{
- for(const scene in journeys){
+ for(const scene in journeys)for(const weather of Object.keys(weatherMenu(scene))){
   let light='sunrise'
   for(const after of ['day','sunset','night','sunrise']){
-   const step=nextPass('fixed',scene,light,'rain',new Map([[scene,'rain']]))
-   assert.deepEqual(step,{scene,weather:'rain',light:after})
+   const step=nextPass('fixed',scene,light,weather,new Map([[scene,weather]]))
+   assert.deepEqual(step,{scene,weather,light:after})
    light=step.light
   }
  }
@@ -24,6 +25,7 @@ test('infinite trips visit every region and change its own weather on each retur
    const {scene,light,weather}=current
    history.set(scene,weather)
    const next=nextPass('auto',scene,light,weather,history)
+   assert.ok(Object.hasOwn(weatherMenu(next.scene),next.weather))
    assert.notEqual(next.scene,scene)
    assert.notEqual(next.light,light)
    if(history.has(next.scene))assert.notEqual(next.weather,history.get(next.scene))

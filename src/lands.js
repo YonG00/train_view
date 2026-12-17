@@ -1,15 +1,17 @@
 import * as T from './three.module.min.js'
 import {localHorizon} from './horizon.js?v=range8'
-import {elevation,profile} from './atlas.js?v=snow12'
+import {elevation,profile} from './atlas.js?v=taiga13'
 import {randomStream} from './random.js'
 import {daylight} from './landscape-data.js'
-import {skyCode} from './sky.js?v=li11'
+import {skyCode} from './sky.js?v=taiga13'
 import {skyLighting,atmosphere,waterLight} from './climate.js?v=li11'
 import {basicVertex} from './gorge-shaders.js?v=snow12'
 import {outsideTrain} from './train.js?v=snow12'
-import {rafts} from './li.js?v=snow12'
-import {habitat} from './groves.js?v=snow12'
-import {landSurface} from './biomes.js?v=snow12'
+import {rafts} from './li.js?v=taiga13'
+import {habitat} from './groves.js?v=taiga13'
+import {winterSky,winterGround,iceVertex,iceWater} from './winter-light.js'
+import {channel} from './boreal-valley.js'
+import {landSurface} from './biomes.js?v=taiga13'
 
 // Close samples support narrow banks. Match the linear edge of each coarse
 // band exactly before doubling the interval. The railway is at d=0.
@@ -113,7 +115,7 @@ void main(){
   slope*=.14+.45*rain;
   slope.y+=.004*wave(p*vec2(.47,2.7)-clock*.19);
  #endif
- #if defined(BADAIN) || defined(FOREST) || defined(PRAIRIE)
+ #if defined(BADAIN) || defined(PRAIRIE)
   slope*=.26+.48*rain;
  #endif
  vec3 reflected=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
@@ -152,7 +154,9 @@ void main(){
 }`
 
 export async function landscape(scene,air,id){
- const [data,sky,relief]=await Promise.all([elevation(id),daylight(),
+ const north=id==='forest'
+ const [data,sky,trees,relief]=await Promise.all([elevation(id),daylight(),
+  north?new T.TextureLoader().loadAsync(new URL('../assets/ranges/taiga.webp',import.meta.url).href):null,
   new T.TextureLoader().loadAsync(new URL('../assets/ranges/relief.jpg',import.meta.url).href)])
  relief.wrapS=relief.wrapT=T.RepeatWrapping
  relief.anisotropy=4
@@ -161,16 +165,16 @@ export async function landscape(scene,air,id){
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
- const reflection=new T.WebGLRenderTarget(512,288)
- const uniforms={...air.uniforms,sky:{value:sky},relief:{value:relief},grain:{value:grain},clock:{value:0},
+ const reflection=new T.WebGLRenderTarget(north?768:512,north?432:288)
+ const uniforms={...air.uniforms,winterAtlas:{value:trees},sky:{value:sky},relief:{value:relief},grain:{value:grain},clock:{value:0},
   screen:{value:new T.Vector2()},mirror:{value:reflection.texture},
   waterColor:{value:new T.Vector3(...colors[id])}}
  const shader=(fragmentShader,vertexShader=basicVertex)=>new T.ShaderMaterial({
   uniforms,vertexShader,fragmentShader,side:T.DoubleSide,defines:{[id.toUpperCase()]:1}
  })
- const skyDome=new T.Mesh(new T.SphereGeometry(26800,48,24),shader(skyCode))
+ const skyDome=new T.Mesh(new T.SphereGeometry(26800,48,24),shader(north?winterSky:skyCode))
  skyDome.renderOrder=-1;skyDome.material.depthWrite=false;scene.add(skyDome)
- const surface=shader(landSurface,`varying vec3 P,N;
+ const surface=shader(north?winterGround:landSurface,`varying vec3 P,N;
  attribute float basin;
  varying float hollow;
  void main(){
@@ -186,7 +190,14 @@ export async function landscape(scene,air,id){
  const updateHorizon=localHorizon(scene,skyDome,uniforms)
  if(id==='tianshan')valleyEnds(scene,surface,height)
  // Keep the reflection off the far bank when viewing from the high orbit.
- const water=new T.Mesh(new T.PlaneGeometry(24000,21000),shader(lake))
+ const plane=new T.PlaneGeometry(24000,21000,north?4800:1,1)
+ if(north){
+  const points=plane.attributes.position
+  const edges=new Float32Array(points.count*2)
+  for(let j=0;j<points.count;j++)edges.set(channel(points.getX(j)+4050),j*2)
+  plane.setAttribute('section',new T.BufferAttribute(edges,2))
+ }
+ const water=new T.Mesh(plane,north?shader(iceWater,iceVertex):shader(lake))
  water.rotation.x=-Math.PI/2;water.position.x=4050;scene.add(water)
  const sun=new T.DirectionalLight(0xffedd0,2.13)
  sun.position.set(.76,.52,-.38)

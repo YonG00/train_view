@@ -1,10 +1,10 @@
+import {journeyClimate,applyWeather} from './local-weather.js'
 import * as T from './three.module.min.js'
 import {rainPass} from './weather.js?v=li11'
-import {climate} from './climate.js?v=li11'
 import {gorge} from './gorge.js?v=snow12'
 import {halfView} from './lens.js?v=li11'
 import {loadPortrait} from './travellers.js?v=rain4'
-import {coach} from './coach.js?v=snow12'
+import {coach} from './coach.js?v=taiga13'
 
 // The camera stays at the seat. If all four corners project inside a
 // conservative rectangle on the glass, no seat, blind or trim can be seen.
@@ -61,11 +61,11 @@ const wall=new T.Mesh(new T.PlaneGeometry(140,30),new T.ShaderMaterial({
 wall.position.z=-10.5;rail.add(wall)
 const plateau=location.pathname.split('/').pop().startsWith('plateau-')
 const fields=location.pathname.split('/').pop().startsWith('fields')
- const air=climate(),wet=rainPass(air.uniforms)
- let light='day',weather='clear'
- function environment(time,sky){
-  light=time;weather=sky
-  air.update(light,weather,selected==='coast')
+ const air=journeyClimate(),wet=rainPass(air.uniforms)
+ let light='day',weather='clear',aurora=true
+ function environment(time,sky,showAurora=aurora){
+  light=time;weather=sky;aurora=showAurora
+  applyWeather(air,selected,weather,light,aurora)
  }
  // Retain only the current world. The sky, train lettering and foliage
  // atlas are shared. Ground textures, buffers and reflection targets are local.
@@ -98,7 +98,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
     :fields ? await (await import('./lingnan.js')).lingnan(scene)
     :id==='coast'?await (await import('./coast.js?v=snow12')).coast(scene,air)
     :id==='east'?await gorge(scene,air)
-    :await (await import('./lands.js?v=snow12')).landscape(scene,air,id)
+    :await (await import('./lands.js?v=taiga13')).landscape(scene,air,id)
   }catch(error){
    release(scene,{})
    throw error

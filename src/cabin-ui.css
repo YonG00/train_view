@@ -39,10 +39,10 @@ button{background-color:#18272e75}
 #soundMenu [aria-pressed=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
 #soundMenu button:last-child{margin-top:3px}
 #route section{overscroll-behavior:contain;width:min(336px,93vw);padding:10px;max-height:calc(100dvh - 94px - env(safe-area-inset-top,0px));background:#10212af2;box-shadow:0 12px 48px #01111b4d}
-#tabs,#landPanel,#conditions,#journeys,#weather,#light{display:grid;gap:6px}
+#tabs,#landPanel,#conditions,#lightPanel,#journeys,#weather,#light{display:grid;gap:6px}
 #route [hidden]{display:none}
 #tabs,#journeys{grid-template-columns:repeat(2,minmax(0,1fr))}
-#tabs{background:#0003;padding:3px;gap:3px;border-radius:13px;margin-bottom:9px}
+#tabs{grid-template-columns:repeat(3,1fr);background:#0003;padding:3px;gap:3px;border-radius:13px;margin-bottom:9px}
 #tabs button{justify-content:center;height:37px;border-radius:10px;opacity:.72}
 #tabs [aria-selected=true]{background:#ffffff24;opacity:1;font-weight:600}
 #journeys button{transition:none;display:grid;grid-template-columns:1fr auto;text-align:left;height:55px;gap:2px;padding:7px 10px;background:#ffffff0d;border-radius:11px;letter-spacing:.05em}
@@ -50,18 +50,21 @@ button{background-color:#18272e75}
 #journeys button[aria-current=true]:after{content:'✓';grid-area:1/2}
 #playback{display:flex;align-items:center;justify-content:space-between;padding:7px 9px 4px;font-size:14px;cursor:pointer}
 #modeNote{display:block;padding-top:3px;font-size:11px;color:#c3cfd2}
-#travelMode{appearance:none;width:38px;height:23px;border-radius:16px;background:#ffffff45;cursor:pointer;margin:0}
-#travelMode:before{content:'';display:block;width:17px;height:17px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
-#travelMode:checked{background:#6db2ae}
-#travelMode:checked:before{transform:translateX(15px)}
+:is(#travelMode,#aurora){appearance:none;width:38px;height:23px;border-radius:16px;background:#ffffff45;cursor:pointer;margin:0}
+:is(#travelMode,#aurora):before{content:'';display:block;width:17px;height:17px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
+:is(#travelMode,#aurora):checked{background:#6db2ae}
+:is(#travelMode,#aurora):checked:before{transform:translateX(15px)}
 #conditions{padding:3px 0 7px;gap:14px}
 #conditions fieldset{padding:0;margin:0;border:none;min-width:0}
 #conditions legend{padding:0 5px 7px;font-size:12px;color:#cbd6da}
+#lightPanel{grid-template-columns:minmax(0,1fr)}
+#auroraRow{display:flex;align-items:center;justify-content:space-between;margin:5px 5px 0;min-height:28px;font-size:14px}
+#lightNote{display:block;color:#c3cfd2;margin:5px 5px 1px;font-size:12px;line-height:1.6}
 #weather{grid-template-columns:repeat(3,1fr)}
 #light{grid-template-columns:repeat(4,1fr)}
-#conditions button{transition:none;min-width:0;height:46px;font-size:14px;padding:0;justify-content:center;border-radius:11px;background:#ffffff0e}
-#conditions button:hover,#journeys button:hover{background:#ffffff21}
-#conditions button[aria-pressed=true],#journeys button[aria-current=true]{background:#ffedc8;color:#14252b}
+:is(#conditions,#lightPanel) button{transition:none;min-width:0;height:46px;font-size:14px;padding:0;justify-content:center;border-radius:11px;background:#ffffff0e}
+:is(#conditions,#lightPanel) button:hover,#journeys button:hover{background:#ffffff21}
+:is(#conditions,#lightPanel) button[aria-pressed=true],#journeys button[aria-current=true]{background:#ffedc8;color:#14252b}
 #timeStep{font-size:14px;min-width:0;padding:0 14px;gap:6px;border-radius:25px}
 #timeStep svg{width:17px}
 #route summary{border-radius:14px}
@@ -86,8 +89,8 @@ button{background-color:#18272e75}
  #scrub{padding-top:5px;margin-top:5px}
  #seek{height:26px}
  #conditions{gap:9px}
- #weather{grid-template-columns:repeat(5,1fr)}
- #conditions button{height:38px}
+ #weather{grid-template-columns:repeat(auto-fit,minmax(69px,1fr))}
+ :is(#conditions,#lightPanel) button{height:38px}
 }
 @media(max-height:380px){
  #route section{max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px))}

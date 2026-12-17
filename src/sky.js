@@ -7,6 +7,12 @@ export const skyCode=skyUniforms+`
  varying vec3 P;
  uniform sampler2D sky,grain;
  uniform float clock,mirrored;
+ #ifdef PRAIRIE
+  uniform float prairieCloud;
+ #endif
+ #ifdef BADAIN
+  uniform float dust;
+ #endif
  float noise(vec2 q){return texture2D(grain,q/256.,-.3).r;}
  ${stormCloud}
  float hash(vec2 p){
@@ -37,6 +43,9 @@ export const skyCode=skyUniforms+`
   vec2 warp=vec2(noise(q0+plane*1.14),noise(q0.yx+plane*.84))-.5;
   plane+=.46*warp;
   vec2 q1=q0+plane*(kind==1.?vec2(1.54,2.82):kind==2.?vec2(3.8):vec2(1.76));
+  #ifdef PRAIRIE
+   q1+=vec2(clock*.031,0.)*prairieCloud;
+  #endif
   float body=noise(q1)*.48+noise(q1*2.07)*.27+noise(q1*4.23)*.16+noise(q1*8.46)*.09;
   float high=noise(q0+plane*vec2(1.13,4.85))*.67+noise(q0*.44+plane*vec2(2.9,9.6))*.33;
   float cloud=smoothstep(kind==0.?.62:kind==3.?.38:.51,.77,body+.11*(high-.5));
@@ -50,6 +59,9 @@ export const skyCode=skyUniforms+`
   day=mix(day,clouds*vec3(1.037,1.04,1.03),.24+.67*cover);
   vec3 rim=mix(vec3(.643,.733,.816),vec3(1.,.993,.968),smoothstep(.34,.73,body+.09*a));
   day=mix(day,rim,puff*.79);
+  #ifdef PRAIRIE
+   day=mix(day,rim,prairieCloud*.92*smoothstep(.38,.68,body)*smoothstep(.031,.137,h));
+  #endif
   cover=max(cover,puff);
   day+=vec3(1.,.879,.667)*(.146*pow(a,5.)+.17*pow(a,52.));
   vec3 col=day;
@@ -143,5 +155,9 @@ export const skyCode=skyUniforms+`
    col=mix(col,vec3(.796,.376,.288),.13*exp(-h*188.));
    col=mix(col,skyTint,smoothstep(.0,.003,-ray.y-.0017));
   }
+  #ifdef BADAIN
+   vec3 sand=mix(vec3(.842,.649,.435),vec3(.18,.152,.14),night);
+   col=mix(col,sand,dust*(.94-.43*h+.11*(body-.5)));
+  #endif
   gl_FragColor=vec4(thunderCloud(col,ray),1.);
  }`
