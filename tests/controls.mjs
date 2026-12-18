@@ -58,7 +58,7 @@ function camera(query='view=side'){
   for(let i=0;i<150;i++)lens.step(1/60)
   return JSON.parse(JSON.stringify(lens.exterior()||lens.eye))
  }
- return {send,settle,taps,nodes,rotate,changeRoute:lens.changeRoute}
+ return {send,settle,taps,nodes,rotate,changeRoute:lens.changeRoute,lens}
 }
 test('double tap goes straight to 4× and the next pair restores the exact eye or orbit',()=>{
  const {settle,taps,nodes}=camera()
@@ -294,4 +294,34 @@ test('the mountain preset lifts an untouched seat without moving a manually aime
  const manual=settle()
  changeRoute('tianshan')
  assert.deepEqual(settle(),manual)
+})
+
+test('panorama starts overhead and returns to the original window or nose with its zoom',()=>{
+ for(const query of ['ride=high&view=side','ride=ground&view=nose']){
+  const {lens,settle,send,taps}=camera(query)
+  send('down',30);send('move',210,470);send('up',210,470)
+  taps(2)
+  const original=settle()
+  assert.equal(original.zoom,4)
+  lens.togglePanorama()
+  assert.equal(settle().lift,1.16)
+  assert.equal(settle().zoom,1)
+  send('down',40);send('move',300);send('up',300)
+  assert.notEqual(settle().angle,.24)
+  lens.togglePanorama()
+  assert.deepEqual(settle(),original)
+ }
+})
+
+test('switching to free travel leaves panorama and forgets the old cab camera',()=>{
+ const {lens}=camera('ride=ground&view=nose')
+ lens.togglePanorama()
+ assert.equal(lens.shareView().view,'train')
+ lens.setRide('free')
+ lens.togglePanorama()
+ assert.equal(lens.exterior(),null)
+ lens.setRide('high')
+ lens.togglePanorama()
+ lens.togglePanorama()
+ assert.equal(lens.exterior(),null)
 })

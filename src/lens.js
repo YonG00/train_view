@@ -66,6 +66,8 @@ export function lookAround(el,params,wake,play,toggleControls){
  const home=()=>{yaw=nearest(seat);pitch=seatPitch();zoom=1;forget();indicate();wake()}
  const train=document.querySelector('#train')
  const cameras=document.querySelector('#cameras')
+ const panorama=document.querySelector('#panorama')
+ let savedNose=null
  let outside=Boolean(!free&&train&&['train','nose'].includes(params.get('view')))
  const defaultOrbit=()=>({nose:false,angle:.24,lift:1.16,zoom:1,offset:{x:0,y:0}})
  const orbit=defaultOrbit(),chase=defaultOrbit()
@@ -131,20 +133,32 @@ export function lookAround(el,params,wake,play,toggleControls){
  },toggleControls)
  function forget(){previous=null;taps.cancel()}
  function switchView(next){
+  savedNose=null
   outside=next;changed=true;forget()
   indicate()
   el.animate([{opacity:.1},{opacity:1}],{duration:360,easing:'ease-out'})
   wake()
  }
- function preset(name){
+ function togglePanorama(){
+  if(free)return
+  if(!outside||orbit.nose)preset('above')
+  else if(savedNose)preset('nose',savedNose)
+  else switchView(false)
+ }
+ function preset(name,restoreNose){
+  // Seat angles already live separately. Save the nose camera before
+  // reusing its orbit controls for a full-train view.
+  if(name==='nose')savedNose=null
+  else if(outside&&orbit.nose)savedNose={...orbit,offset:{...orbit.offset}}
   outside=true
   forget()
   const next=defaultOrbit()
   next.angle=({front:1.519,left:0,right:Math.PI,above:.24,rear:-1.519})[name]??next.angle
   if(name!=='above')next.lift=.148
   next.nose=name==='nose'
+  if(restoreNose)Object.assign(next,restoreNose)
   Object.assign(orbit,next)
-  Object.assign(chase,next,{offset:{x:0,y:0}})
+  Object.assign(chase,next,{offset:{...next.offset}})
   changed=true;indicate();wake()
   el.animate([{opacity:.12},{opacity:1}],{duration:420,easing:'ease-out'})
  }
@@ -153,12 +167,17 @@ export function lookAround(el,params,wake,play,toggleControls){
   if(button)preset(button.dataset.camera)
  }
  if(train){
-  if(!chooser)train.onclick=()=>outside&&!orbit.nose?switchView(false):preset('above')
+  if(!chooser)train.onclick=togglePanorama
   switchView(outside)
  }
 
  function indicate(){
   const whole=outside&&!orbit.nose
+  if(panorama){
+   panorama.hidden=free
+   panorama.setAttribute('aria-pressed',String(whole))
+   panorama.title=whole?(savedNose?'返回车头':'返回窗景'):'俯瞰整列和谐号'
+  }
   if(train&&!chooser){
    train.textContent=whole?'车内':'全车'
    train.title=whole?'回到车内靠窗座位':'俯瞰整列和谐号'
@@ -343,8 +362,15 @@ export function lookAround(el,params,wake,play,toggleControls){
  document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,dialog'))return
   if(['+','=','-','0'].includes(e.key))forget()
-  if(e.code==='KeyN'&&train&&!free&&!e.repeat)outside&&orbit.nose?switchView(false):preset('nose')
-  else if(e.code==='KeyT'&&train&&!free&&!e.repeat)outside&&!orbit.nose?switchView(false):preset('above')
+  if(e.code==='KeyN'&&train&&!free&&!e.repeat){
+   if(perspective)perspective.click()
+   else if(outside&&orbit.nose)switchView(false)
+   else preset('nose')
+  }
+  else if(e.code==='KeyT'&&train&&!free&&!e.repeat){
+   if(panorama)panorama.click()
+   else togglePanorama()
+  }
   else if(e.key==='+'||e.key==='=')magnify(activeZoom()*1.25)
   else if(e.key==='-')magnify(activeZoom()/1.25)
   else if(e.key==='0')magnify(1)
@@ -385,5 +411,5 @@ export function lookAround(el,params,wake,play,toggleControls){
   const pose=nose?[bearing(offset.x),offset.y]:[bearing(angle),lift,offset.x,offset.y]
   return {view:nose?'nose':'train',zoom:orbit.zoom,pose}
  }
- return {step,eye,showWindow,changeRoute,shareView,setRide,setCamera,exterior:()=>outside?chase:null}
+ return {step,eye,showWindow,changeRoute,shareView,setRide,setCamera,togglePanorama,exterior:()=>outside?chase:null}
 }

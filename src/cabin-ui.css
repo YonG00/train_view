@@ -82,7 +82,7 @@ button{background-color:#18272e75}
 .idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}
  #timeStep{font-size:13px;gap:4px;padding:0 10px}.tools{gap:5px}}
-@media(max-width:365px){#timeStep svg{display:none}#journeys button{padding:6px 7px}}
+@media(max-width:365px){#journeys button{padding:6px 7px}}
 @media(max-height:563px) and (min-width:515px){
  #route section{width:min(554px,93vw);padding:7px}
  #tabs{margin-bottom:5px}
@@ -170,6 +170,7 @@ button{background-color:#18272e75}
 #journey-ui .quick button,.tools .adjust{min-width:0;gap:6px;white-space:nowrap;font-size:14px;font-weight:500;letter-spacing:.03em}
 #journey-ui .quick button{height:36px;background:transparent;backdrop-filter:none;border:none;padding:0 15px}
 #journey-ui .quick button:hover{background:#ffffff20;transform:none}
+#journey-ui #panorama[aria-pressed=true]{background:#fffdf5;color:#142a2b}
 .quick svg,.adjust svg{width:17px}
 .tools .adjust{padding:0 13px}
 .tools [aria-expanded=true]{background:#fffdf5ed;color:#142a2b}
@@ -219,13 +220,13 @@ button{background-color:#18272e75}
 #transport input:active::-webkit-slider-thumb{box-shadow:0 0 0 7px #ffe5af33}
 #transport input:disabled{opacity:.55}
 /* Keep the centre line clear of the longer actions and landscape safe areas. */
-@media(max-width:1020px){
+@media(max-width:1110px){
  .tools{gap:5px}
  .tools .adjust{padding:0 10px;font-size:13px}
  .tools .adjust svg{display:none}
  #journey-ui .quick button{padding:0 11px;font-size:13px}
 }
-@media(max-width:870px){
+@media(max-width:940px){
  #journey-ui header .tools{gap:4px}
  .tools button{min-width:40px;height:40px}
  #journey-ui .quick{top:calc(var(--top) + 48px)}
@@ -254,6 +255,7 @@ button{background-color:#18272e75}
  #appActions #installApp svg{display:none}
 }
 @media(max-width:365px){
+ #journey-ui .quick button{padding:0 8px;gap:4px}
  #journey-ui .viewTools button{font-size:12px;padding:0 7px}
  #journey-ui .tools .adjust{padding:0 6px;font-size:12px}
  #route summary strong{font-size:13px;letter-spacing:0}

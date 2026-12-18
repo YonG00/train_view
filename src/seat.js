@@ -478,7 +478,7 @@ if($('#viewChoice')){
   for(const b of rides)b.setAttribute('aria-pressed',String(b.dataset.ride===experience))
   const hint='当前'+rideName(rides.find(b=>b.dataset.ride===experience))+'，点击切换到'+rideName(nextRide())
   $('#train').title=hint
-  $('#train').setAttribute('aria-label','视角，'+hint)
+  $('#train').setAttribute('aria-label','模式，'+hint)
   const current=lens.shareView().view||'seat'
   for(const b of views.querySelectorAll('[data-position]'))b.setAttribute('aria-pressed',String(current===b.dataset.position))
  }
@@ -508,6 +508,12 @@ if($('#viewChoice')){
   if(next)announce(rideName(option))
  }
  $('#train').onclick=()=>selectView(nextRide())
+ $('#panorama').onclick=()=>{
+  route.open=false
+  lens.togglePanorama()
+  updateSettings()
+ }
+ $('#perspective').addEventListener('click',updateSettings)
  views.addEventListener('click',e=>selectView(e.target.closest('[data-ride],[data-position]')))
  route.addEventListener('toggle',sync)
  $('#weatherStep').onclick=()=>{

@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
 <script defer src="./src/install.js?v=manual24"></script>
 <title>旅行 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=1f1b536c912b">
+<link rel="modulepreload" href="./src/journey.min.js?v=d6067fc664b4">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
@@ -58,16 +58,16 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=notice25"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=pano26"></head>
 <body>
 <div id="journey-ui">
-<header><details id="route"><summary title="选择景观、时刻、天气和视角"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
-<section aria-label="选择景观、时刻、天气和视角">
+<header><details id="route"><summary title="选择景观、时刻、天气和模式"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
+<section aria-label="选择景观、时刻、天气和模式">
 <div id="tabs" role="tablist" aria-label="旅程设置">
  <button id="landTab" role="tab" aria-controls="landPanel" aria-selected="true">景观</button>
  <button id="lightTab" role="tab" aria-controls="lightPanel" aria-selected="false" tabindex="-1">时刻</button>
  <button id="weatherTab" role="tab" aria-controls="conditions" aria-selected="false" tabindex="-1">天气</button>
- <button id="viewTab" role="tab" aria-controls="viewChoice" aria-selected="false" tabindex="-1">视角</button>
+ <button id="viewTab" role="tab" aria-controls="viewChoice" aria-selected="false" tabindex="-1">模式</button>
 </div>
 <div id="landPanel" role="tabpanel" aria-labelledby="landTab">
  <div id="journeys" role="group" aria-label="主要景观"></div>
@@ -89,7 +89,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
   <button data-ride="free"><svg viewBox="0 0 24 24"><path d="M2 16 8 6l5 7 3-4 6 7M2 20q5-2 10 0t10 0"/><circle cx="17" cy="5" r="2"/></svg><span>自由穿行<small>离开车厢，沿地面自在看风景</small></span></button>
  </div>
  <div id="trainViews" class="choiceRow" aria-label="列车机位">
-  <button data-position="seat">窗边</button><button data-position="nose">车头</button><button data-position="train">全车</button>
+  <button data-position="seat">窗边</button><button data-position="nose">车头</button><button data-position="train">全景</button>
  </div>
 </div>
 <div id="appActions" hidden>
@@ -104,6 +104,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 <button id="weatherStep" title="切换天气" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a4.6 4.6 0 1 1 .5-9.2A6 6 0 0 1 19 11a4 4 0 1 1-1 8Z"/><path d="M4 7a4 4 0 0 1 6-2M2 3l1 1M7 1v1"/></svg>天气</button>
 <button id="timeStep" title="切换到下一时刻" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>时刻</button>
 <button id="shuffle" title="随机切换景观" aria-label="随机切换景观" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3"/></svg>景观</button>
+<button id="panorama" aria-pressed="false" aria-controls="cameras" title="俯瞰整列和谐号" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5q10 3 20 0v14q-10-3-20 0ZM2 16l5-5 4 4 3-3 4 5"/><circle cx="17.5" cy="10.5" r="1"/></svg>全景</button>
 </div>
 <div class="tools">
 <button id="seekToggle" class="adjust" aria-expanded="false" aria-controls="scrub" title="调整旅程进度" disabled><svg viewBox="0 0 24 24"><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3.5"/></svg>进度</button>
@@ -140,7 +141,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 </section>
 <div class="viewTools">
 <button id="perspective" title="切换到车头"><svg viewBox="0 0 24 24"></svg><span>车头</span></button>
-<button id="train" title="切换体验方式" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>视角</button>
+<button id="train" title="切换旅行模式" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>模式</button>
 </div>
 <footer><button id="pause" title="暂停"></button></footer>
 <div id="newVersion" hidden>
@@ -156,7 +157,8 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <dl>
   <dt>看风景</dt><dd>手机轻点画面隐藏或显示控件。拖动画面转头。双指捏合或滚轮缩放，手机双击放大到 4 倍，再双击还原。</dd>
   <dt>选旅程</dt><dd>点「景观」随机换景，点「时刻」「天气」依次切换。左上角可指定景观和天气。</dd>
-  <dt>换视角</dt><dd>左下角「视角」依次切换高架列车、地面列车和自由穿行。左上角菜单可直接选视角和列车机位。</dd>
+  <dt>换模式</dt><dd>左下角「模式」依次切换高架列车、地面列车和自由穿行。左上角菜单可直接选模式和列车机位。</dd>
+  <dt>看全景</dt><dd>乘车时点顶部「全景」俯瞰整列和谐号，拖动画面环绕列车，再点一次回到原机位。</dd>
   <dt>调行程</dt><dd>点右上角「进度」或「速度」展开滑轨，再点收起。可跳到沿途任意位置，或调速至 0.25× 至 2×。</dd>
   <dt>听声音</dt><dd>点右下角切换列车声、自然声或静音。</dd>
   <dt>分享</dt><dd>点上方分享图标，复制简介和此刻的观景链接，粘贴给朋友。</dd>
@@ -182,7 +184,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=1f1b536c912b').catch(error=>{
+ import('./src/journey.min.js?v=d6067fc664b4').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

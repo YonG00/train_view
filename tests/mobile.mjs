@@ -97,7 +97,9 @@ test('quick switches are centred as a group and direct mode choices stay in the 
  assert.ok(menu.includes('id="updateApp"')&&menu.includes('aria-controls="viewChoice"'))
  assert.deepEqual([...menu.matchAll(/data-ride="(\w+)"/g)].map(m=>m[1]),['high','ground','free'])
  const buttons=group=>[...html.split('<div class="'+group+'">')[1].split('</div>')[0].matchAll(/button id="(\w+)"/g)].map(m=>m[1])
- assert.deepEqual(buttons('quick'),['weatherStep','timeStep','shuffle'])
+ assert.deepEqual(buttons('quick'),['weatherStep','timeStep','shuffle','panorama'])
+ assert.match(menu,/id="viewTab"[^>]*>模式<\/button>/)
+ assert.match(html,/id="train"[^\n]*>模式<\/button>/)
  assert.deepEqual(buttons('viewTools'),['perspective','train'])
 })
 
