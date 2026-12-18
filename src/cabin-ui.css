@@ -123,8 +123,9 @@ button{background-color:#18272e75}
 #appActions button{font-size:12px;color:#c9e3e7;letter-spacing:0;gap:6px;min-width:0;padding:0 4px;height:36px;justify-content:center}
 #appActions button svg{width:16px;height:16px}
 #appActions button:disabled{opacity:1;color:#a8c6c6;cursor:default}
-#appActions button{flex:1 0 auto;white-space:nowrap}
-#appActions:has(#installApp:not([hidden])) button{flex-basis:46%}
+/* Override section button's full width so the three installed-app actions share a row. */
+#appActions button{width:auto;flex:1 0 auto;white-space:nowrap}
+#appActions:has(#saveTrips:not([hidden]) + #installApp:not([hidden])) button{flex-basis:46%}
 #updateStatus,#installHint{font-size:12px;line-height:1.65;color:#eeeae1;margin:4px 8px 8px;letter-spacing:0}
 @media(max-height:610px) and (max-width:514px){
  #appActions button{height:30px;font-size:11px}
@@ -262,7 +263,6 @@ button{background-color:#18272e75}
  #start{font-size:13px}
  #start svg{display:none}
  #appActions button{font-size:11px}
- #appActions #saveTrips svg{display:none}
 }
 @media(pointer:coarse){button:hover{transform:none}}
 #journey-ui{transition:opacity .22s}
