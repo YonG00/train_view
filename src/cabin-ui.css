@@ -265,3 +265,19 @@ button{background-color:#18272e75}
 @media(pointer:coarse){button:hover{transform:none}}
 #journey-ui{transition:opacity .22s}
 .idle #journey-ui{opacity:0;visibility:hidden;pointer-events:none}
+
+/* Quiet reminder, kept out of the scene whenever controls are hidden. */
+#route.has-update summary:after{content:'';position:absolute;top:1px;right:-5px;width:8px;height:8px;border-radius:50%;background:#ffcd78;box-shadow:0 0 0 2px #142832a8}
+#route.has-update #updateApp{color:#ffe3ad}
+#route.has-update #updateStatus{color:#ffe3ad}
+#newVersion:not([hidden]){
+ position:fixed;bottom:calc(var(--edge) + 60px);left:50%;transform:translateX(-50%);z-index:4;
+ display:flex;align-items:center;padding:5px 4px 5px 17px;gap:5px;
+ font-size:14px;letter-spacing:.04em;color:#fff;white-space:nowrap;border-radius:27px;
+ background:#10232cea;box-shadow:0 4px 25px #081f2a45;backdrop-filter:blur(16px);
+ border:1px solid #ffffff38
+}
+#newVersion button{height:38px;min-width:38px;border:none;background:none;backdrop-filter:none}
+#newVersion #updateNow{padding:0 16px;margin-left:9px;color:#162e34;background:#ffe6b6;font-weight:600}
+#newVersion svg{width:17px}
+#journey-ui:has(#route[open],#soundMenu:not([hidden]),#travelNote:not([hidden]),#copied:not([hidden])) #newVersion{display:none}

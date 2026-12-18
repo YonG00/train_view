@@ -84,9 +84,17 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 
 self.addEventListener('message',e=>{
- if(!['update-trip','save-trips','trip-status'].includes(e.data))return
+ if(!['check-trip','update-trip','save-trips','trip-status'].includes(e.data))return
  e.waitUntil((async()=>{
   const trip=await installed()
+  if(e.data==='check-trip'){
+   // Reading the small manifest never stages files or changes the pin.
+   try{
+    const next=await latest()
+    e.source?.postMessage({kind:'journey-version',available:trip.name===next.name?null:next.data.revision})
+   }catch{ /* A failed check must not clear an existing notice. */ }
+   return
+  }
   const send=(state,percent=0)=>e.source?.postMessage({kind:'journey-cache',state,mb:trip.data.mb,percent})
   if(e.data==='update-trip'){
    const reply=(state,percent)=>e.ports[0].postMessage({state,percent})

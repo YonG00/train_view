@@ -53,7 +53,7 @@ test('relaunch pins the previous app until a complete manual upgrade, including 
    page:async(path='?scene=east')=>(await emit('fetch',{request:new Request(scope+path)})).text(),
    message:async data=>{
     let state
-    const channel={postMessage:message=>state=message.state}
+    const channel={postMessage:message=>state=message.kind==='journey-version'?message.available:message.state}
     await emit('message',{source:channel,ports:[channel],data})
     return state
    }
@@ -66,12 +66,16 @@ test('relaunch pins the previous app until a complete manual upgrade, including 
  app=await launch()
  assert.equal(await app.page(),'a')
  assert.equal(calls,before)
+ assert.equal(await app.message('check-trip'),'b'.repeat(16))
+ assert.equal(calls,before+1,'only the lightweight version manifest is requested')
+ assert.equal(await app.page(),'a','detecting an update cannot install it')
  broken=true
  assert.equal(await app.message('update-trip'),'error')
  assert.equal(await app.page(),'a')
  broken=false
  assert.equal(await app.message('update-trip'),'installed')
  assert.equal(await app.message('update-trip'),'current')
+ assert.equal(await app.message('check-trip'),null)
  online=false
  app=await launch()
  assert.equal(await app.page(),'b')

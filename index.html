@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
 <script defer src="./src/install.js?v=manual24"></script>
 <title>旅行 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=b3244fb09c84">
+<link rel="modulepreload" href="./src/journey.min.js?v=1f1b536c912b">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
@@ -58,7 +58,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=manual24"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=notice25"></head>
 <body>
 <div id="journey-ui">
 <header><details id="route"><summary title="选择景观、时刻、天气和视角"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
@@ -143,6 +143,11 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 <button id="train" title="切换体验方式" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>视角</button>
 </div>
 <footer><button id="pause" title="暂停"></button></footer>
+<div id="newVersion" hidden>
+ <span role="status">发现新版本</span>
+ <button id="updateNow">更新</button>
+ <button id="dismissUpdate" aria-label="关闭更新提醒"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</div>
 <div id="travelNote" role="status" aria-live="polite" hidden></div>
 <div id="copied" role="status" aria-live="polite" hidden></div>
 <dialog id="guide" class="sheet" aria-labelledby="guideTitle">
@@ -161,7 +166,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
   <dt>iPhone</dt><dd>用 Safari 打开，点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」，保持开启。</dd>
   <dt>安卓</dt><dd>用 Chrome 打开，从右上角菜单选择「安装应用」或「添加到主屏幕」。</dd>
   <dt>离线</dt><dd>从桌面打开后，联网点左上角景观名 →「离线保存」。显示「已离线保存」后就能断网观景。</dd>
- <dt>更新</dt><dd>从左上角菜单点「更新」，联网同步最新版。更新完成后保留当前位置，点播放继续。</dd>
+ <dt>更新</dt><dd>左上角景观名旁的小圆点表示有新版。点「更新」才会下载，关闭提醒可继续使用原版。更新完成后保留当前位置，点播放继续。</dd>
  </dl>
 </dialog>
 <dialog id="manualShare" class="sheet" aria-labelledby="manualTitle">
@@ -177,7 +182,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=b3244fb09c84').catch(error=>{
+ import('./src/journey.min.js?v=1f1b536c912b').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'
