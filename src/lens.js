@@ -19,7 +19,7 @@ export function readPose(raw,view){
  return p[1]>=-1.35&&p[1]<=(view==='nose'?1.35:1.63)?p:null
 }
 
-export function lookAround(el,params,wake,play){
+export function lookAround(el,params,wake,play,toggleControls){
  const badge=document.querySelector('#zoom')
  const chooser=document.querySelector('#viewChoice')
  let free=params.get('ride')==='free'
@@ -128,7 +128,7 @@ export function lookAround(el,params,wake,play){
   else if(start.zoom>=level){magnify(1);previous=null}
   else {magnify(level,x,y);previous=start}
   indicate();wake()
- })
+ },toggleControls)
  function forget(){previous=null;taps.cancel()}
  function switchView(next){
   outside=next;changed=true;forget()
@@ -153,7 +153,7 @@ export function lookAround(el,params,wake,play){
   if(button)preset(button.dataset.camera)
  }
  if(train){
-  train.onclick=()=>outside&&!orbit.nose?switchView(false):preset('above')
+  if(!chooser)train.onclick=()=>outside&&!orbit.nose?switchView(false):preset('above')
   switchView(outside)
  }
 
@@ -331,6 +331,7 @@ export function lookAround(el,params,wake,play){
  el.onpointercancel=el.onlostpointercapture=e=>{
   if(points.delete(e.pointerId))taps.cancel()
  }
+ document.addEventListener('pointerdown',e=>{if(e.target!==el)taps.cancel()})
  window.addEventListener('blur',()=>{points.clear();taps.cancel()})
  // Safari on a Mac emits gesture events for trackpads, phones use pointers.
  let initial=1

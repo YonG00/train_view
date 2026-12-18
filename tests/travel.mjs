@@ -86,11 +86,14 @@ test('switching away from ground restores the surface and hides train geometry i
  assert.equal(created,1)
 })
 
-test('the two direct range controls stay outside menus and use the shared speed limits',()=>{
+test('the two folded range controls have separate triggers and share speed limits',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
  const transport=html.slice(html.indexOf('<div id="transport"'),html.indexOf('<main>'))
  assert.ok(html.indexOf('</header>')<html.indexOf('<div id="transport"'))
- for(const id of ['seek','speed']){
+ assert.match(transport,/id="transport"[^>]* hidden>/)
+ for(const [id,target] of [['seek','scrub'],['speed','pace']]){
+  assert.match(html,new RegExp('id="'+id+'Toggle"[^>]*aria-expanded="false" aria-controls="'+target+'"'))
+  assert.ok(html.includes('<label id="'+target+'" hidden>'))
   assert.match(transport,new RegExp('<input id="'+id+'"[^>]*type="range"'))
   assert.equal(html.split('id="'+id+'"').length,2)
  }

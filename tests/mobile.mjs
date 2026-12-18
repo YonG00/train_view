@@ -90,3 +90,34 @@ test('the journey clock drives the limbs reproducibly, and blizzards clear the p
  assert.equal(pose(35.45).length,0)
  assert.equal(batch.visible,false)
 })
+
+test('quick switches are centred as a group and direct mode choices stay in the route menu',async()=>{
+ const html=String(await read('index.html'))
+ const menu=html.split('<details id="route">')[1].split('</details>')[0]
+ assert.ok(menu.includes('id="updateApp"')&&menu.includes('aria-controls="viewChoice"'))
+ assert.deepEqual([...menu.matchAll(/data-ride="(\w+)"/g)].map(m=>m[1]),['high','ground','free'])
+ const buttons=group=>[...html.split('<div class="'+group+'">')[1].split('</div>')[0].matchAll(/button id="(\w+)"/g)].map(m=>m[1])
+ assert.deepEqual(buttons('quick'),['weatherStep','timeStep','shuffle'])
+ assert.deepEqual(buttons('viewTools'),['perspective','train'])
+})
+
+test('a single tap toggles controls once, while double taps, drags and cancellation leave them alone',async t=>{
+ const {tapSequence}=await import('../src/taps.js')
+ t.mock.timers.enable({apis:['setTimeout']})
+ let singles=0,doubles=0
+ const tap=tapSequence(()=>1,()=>doubles++,()=>singles++)
+ const point=(x,time)=>({pointerId:3,clientX:x,clientY:40,timeStamp:time})
+ const click=ms=>{tap.down(point(35,ms));tap.up(point(36,ms+50))}
+ click(0)
+ t.mock.timers.tick(400)
+ assert.equal(singles,1)
+ click(500)
+ t.mock.timers.tick(90)
+ click(590)
+ t.mock.timers.tick(400)
+ assert.equal(doubles,1)
+ tap.down(point(20,1000));tap.up(point(70,1130))
+ click(1800);tap.cancel()
+ t.mock.timers.tick(400)
+ assert.equal(singles,1)
+})

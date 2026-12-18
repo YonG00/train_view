@@ -1,15 +1,16 @@
 :root{--left:max(3.3vw,env(safe-area-inset-left,0px));--right:max(3.3vw,env(safe-area-inset-right,0px))}
-#journey-ui{--notice-inset:0px;--edge:max(4.6dvh,calc(env(safe-area-inset-bottom,0px) + 12px),var(--notice-inset))}
-header{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px));left:var(--left);right:var(--right);z-index:5}
+#journey-ui{--top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px));--notice-inset:0px;--edge:max(4.6dvh,calc(env(safe-area-inset-bottom,0px) + 12px),var(--notice-inset))}
+header{top:var(--top);left:var(--left);right:var(--right);z-index:5}
 main,footer{bottom:var(--edge)}
 button,summary{touch-action:manipulation}
+#journey-ui button{transition-property:background-color,color,transform,opacity}
 button{background-color:#18272e75}
-#sound,#perspective{position:fixed;z-index:3;bottom:var(--edge);font-size:14px;font-weight:500;padding:0 15px;letter-spacing:.04em;gap:7px;white-space:nowrap;min-height:44px;border-radius:28px;background:#12232c94;transition:opacity .45s,background .2s}
-#perspective{left:var(--left)}
+#sound,.viewTools{position:fixed;z-index:3;bottom:var(--edge)}
+#sound,.viewTools button{font-size:14px;font-weight:500;padding:0 15px;letter-spacing:.04em;gap:7px;white-space:nowrap;min-height:44px;border-radius:28px;background:#12232c94;transition:opacity .45s,background .2s}
+.viewTools{left:var(--left);display:flex;gap:7px}
 #sound{right:var(--right)}
 #perspective[aria-pressed=true],#sound:not([data-mode=mute]){background:#fcfbf0ef;color:#142a2b}
-.idle #perspective,.idle #sound{opacity:0;visibility:hidden}
-#route section{width:min(303px,91vw);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));background:#0e1e26e6;padding:7px}
+.idle .viewTools,.idle #sound{opacity:0;visibility:hidden}
 #route[aria-busy] :is(#journeys,#previews){opacity:.56;cursor:progress}
 #route[aria-busy] :is(#journeys,#previews) button{pointer-events:none}
 @media(max-width:650px){
@@ -26,10 +27,6 @@ button{background-color:#18272e75}
  header div{gap:3px}header button{min-width:36px}
  #start{padding:0 10px}
 }
-/* Keep a low-profile way to restore muted audio on touch screens. */
-@media(pointer:coarse){
- .idle #sound[data-mode=mute]{opacity:.74;visibility:visible;pointer-events:auto}
-}
 @media(max-width:360px){#sound,#perspective{font-size:12px}#sound svg{width:15px}}
 #soundMenu{position:fixed;z-index:6;right:var(--right);bottom:calc(var(--edge) + 54px);width:192px;max-height:calc(100dvh - var(--edge) - 65px);overflow:auto;padding:6px;border:1px solid #ffffff30;border-radius:18px;background:#0e1e26e6;backdrop-filter:blur(18px);box-shadow:0 8px 30px #0d19252b}
 #soundMenu button{display:grid;grid-template-columns:1fr auto;gap:2px;padding:9px 13px;text-align:left;min-height:44px;height:auto;letter-spacing:.07em}
@@ -41,8 +38,8 @@ button{background-color:#18272e75}
 #tabs,#landPanel,#conditions,#lightPanel,#journeys,#previews,#weather,#light{display:grid;gap:6px}
 #route [hidden]{display:none}
 #journeys,#previews{grid-template-columns:repeat(2,minmax(0,1fr))}
-#tabs{grid-template-columns:repeat(3,1fr);background:#0003;padding:3px;gap:3px;border-radius:13px;margin-bottom:9px}
-#tabs button{justify-content:center;height:37px;border-radius:10px;opacity:.72}
+#tabs{grid-template-columns:repeat(4,1fr);background:#0003;padding:3px;gap:3px;border-radius:13px;margin-bottom:9px}
+#tabs button{padding:0;justify-content:center;height:37px;border-radius:10px;opacity:.72}
 #tabs [aria-selected=true]{background:#ffffff24;opacity:1;font-weight:600}
 #journeys button{position:relative;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;gap:3px;text-align:left;height:clamp(70px,11dvh,92px);padding:9px 11px;color:white;background:#273e49 center/cover no-repeat;border-radius:11px;letter-spacing:.05em;overflow:hidden;isolation:isolate;text-shadow:0 1px 4px #041016c9;transition:box-shadow .18s}
 #journeys button[data-journey=east]{background-image:url('../assets/scenes/east.webp')}
@@ -83,7 +80,6 @@ button{background-color:#18272e75}
 #cameras{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(max(3.5dvh,env(safe-area-inset-top,0px)) + 57px);white-space:nowrap;transition:opacity .45s}
 #cameras button{min-width:46px;font-size:13px;height:34px;padding:0 12px}
 .idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
-@media(min-width:1530px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}
  #timeStep{font-size:13px;gap:4px;padding:0 10px}.tools{gap:5px}}
 @media(max-width:365px){#timeStep svg{display:none}#journeys button{padding:6px 7px}}
@@ -127,7 +123,9 @@ button{background-color:#18272e75}
 #appActions button{font-size:12px;color:#c9e3e7;letter-spacing:0;gap:6px;min-width:0;padding:0 4px;height:36px;justify-content:center}
 #appActions button svg{width:16px;height:16px}
 #appActions button:disabled{opacity:1;color:#a8c6c6;cursor:default}
-#installHint{font-size:12px;line-height:1.65;color:#eeeae1;margin:4px 8px 8px;letter-spacing:0}
+#updateApp{width:auto;white-space:nowrap;flex:none}
+#appActions button:not(#updateApp){flex:1;white-space:nowrap}
+#updateStatus,#installHint{font-size:12px;line-height:1.65;color:#eeeae1;margin:4px 8px 8px;letter-spacing:0}
 @media(max-height:610px) and (max-width:514px){
  #appActions button{height:30px;font-size:11px}
  #landPanel{gap:3px}
@@ -138,30 +136,10 @@ button{background-color:#18272e75}
 }
 @media(display-mode:standalone){body{overscroll-behavior:none}}
 
-/* Keep the two actions within reach in the same row, even on small phones. */
+#route summary strong{white-space:nowrap}
 :is(#share,#help) svg{width:19px}
 #share:disabled{opacity:.58}
-@media(max-width:550px){
- header{gap:5px}
- #route summary strong{white-space:nowrap}
- #journey-ui header .tools{gap:4px}
- #journey-ui #timeStep{padding:0 8px}
-}
-@media(max-width:460px){
- #route summary strong svg:first-child{display:none}
- #route summary strong{letter-spacing:1px;gap:5px}
- #journey-ui #train{padding:0 8px;font-size:13px}
-}
-@media(max-width:369px){
- #journey-ui #timeStep svg{display:none}
- #journey-ui header .tools{gap:3px}
- #journey-ui header button{min-width:36px;height:38px}
-}
-@media(max-width:330px){
- #journey-ui header button{min-width:32px;height:35px}
- #journey-ui #train,#journey-ui #timeStep{font-size:12px;padding:0 5px}
-}
-#copied,#travelNote{position:fixed;bottom:calc(var(--edge) + 114px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
+#copied,#travelNote{position:fixed;bottom:calc(var(--edge) + 62px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
 .sheet{width:min(396px,92vw);max-width:none;max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - max(var(--notice-inset),env(safe-area-inset-bottom,0px)));inset:env(safe-area-inset-top,0px) 0 max(var(--notice-inset),env(safe-area-inset-bottom,0px));margin:auto;padding:20px;color:#fffef6;background:#10232cf5;box-shadow:0 12px 50px #0004;border:1px solid #e6f5f52b;border-radius:21px;overscroll-behavior:contain;scrollbar-width:thin}
 .sheet::backdrop{background:#09192357;backdrop-filter:blur(5px)}
 .sheet form{position:relative;height:0;display:flex;justify-content:flex-end;z-index:1}
@@ -182,65 +160,51 @@ button{background-color:#18272e75}
 }
 .sheet textarea::selection{background:#ffe4ac;color:#152830}
 
-/* Travel controls and the compact mobile toolbar. */
-.quick{gap:6px}
-#journey-ui header .quick button{min-width:0;padding:0 13px;gap:6px;height:42px;white-space:nowrap;font-size:14px;font-weight:500}
-#journey-ui .quick svg{width:17px}
-#journey-ui .quick button:disabled{opacity:.62}
-#journey-ui #train[aria-pressed=true]{background:#18272e75;color:white}
-#journey-ui header:has(#route[open]) .quick{pointer-events:none}
+/* The scene switches stay centred independently of either toolbar. */
 #route{z-index:2}
-#journey-ui .chooser{width:min(324px,92vw);padding:19px}
-.chooser h2{line-height:36px}
-#journeyTypes{display:grid;gap:6px;margin-top:13px}
+.quick{
+ position:fixed;left:50%;transform:translateX(-50%);top:var(--top);
+ gap:0;padding:3px;border-radius:25px;background:#11232e9c;
+ border:1px solid #ffffff42;backdrop-filter:blur(16px)
+}
+#journey-ui .quick button,.tools .adjust{min-width:0;gap:6px;white-space:nowrap;font-size:14px;font-weight:500;letter-spacing:.03em}
+#journey-ui .quick button{height:36px;background:transparent;backdrop-filter:none;border:none;padding:0 15px}
+#journey-ui .quick button:hover{background:#ffffff20;transform:none}
+.quick svg,.adjust svg{width:17px}
+.tools .adjust{padding:0 13px}
+.tools [aria-expanded=true]{background:#fffdf5ed;color:#142a2b}
+#journey-ui header button:disabled{opacity:.6}
+#journey-ui:has(#transport:not([hidden])) #cameras{visibility:hidden}
+#viewChoice{display:block}
+#journeyTypes{display:grid;gap:6px}
 #journeyTypes button{gap:12px;justify-content:start;text-align:left;border-radius:14px;height:64px;padding:0 13px}
 #journeyTypes svg{width:23px}
 #journeyTypes span{font-size:15px;letter-spacing:.06em}
 #journeyTypes small{display:block;font-size:12px;color:#b9cdd2;letter-spacing:0;margin-top:3px}
 #journeyTypes [aria-pressed=true]:after{content:'✓';margin-left:auto;color:#ffe4b7}
-.choiceRow{display:flex;gap:6px;margin-top:14px}
-.choiceRow button{flex:1;font-size:14px;min-width:0;padding:0 4px;white-space:nowrap;border-radius:12px}
+.choiceRow{display:flex;gap:6px;margin-top:7px}
+.choiceRow button{justify-content:center;flex:1;font-size:14px;min-width:0;padding:0 4px;white-space:nowrap;border-radius:12px}
 .chooser :is(.choiceRow,#journeyTypes) button{border:1px solid transparent;background:#ffffff0e}
 .chooser :is(.choiceRow,#journeyTypes) [aria-pressed=true]{background:#fff2d41a;border-color:#ffe7b783;color:#ffe3aa}
 .chooser :is(.choiceRow,#journeyTypes) button:hover{background:#ffffff20}
-@media(max-width:805px){
- #journey-ui .quick button svg{display:none}
- #journey-ui header .quick button{padding:0 10px;height:40px;font-size:13px}
-}
-@media(max-width:659px){
- #journey-ui header .quick{position:fixed;top:calc(max(3.5dvh,env(safe-area-inset-top,0px) + 9px) + 49px);right:var(--right);padding:3px;gap:0;border-radius:25px;border:1px solid #ffffff35;background:#13232b99;backdrop-filter:blur(17px);transition:opacity .25s}
- #journey-ui header .quick button{background:transparent;border:none;height:35px;min-width:47px;padding:0 10px;backdrop-filter:none}
- #journey-ui header .quick button:hover{background:#ffffff1c}
- #journey-ui header .quick button:is(#train,#timeStep,#weatherStep,#shuffle) svg{display:block;width:15px}
- #journey-ui header:has(#route[open]) .quick{visibility:hidden;opacity:0}
- #cameras{top:calc(max(3.5dvh,env(safe-area-inset-top,0px) + 9px) + 98px)}
-}
-@media(max-width:374px){
- #journey-ui header .quick button:is(#train,#timeStep,#weatherStep,#shuffle) svg{display:none}
- #journey-ui header .quick button{min-width:52px}
-}
 @media(max-height:430px){
- #journeyTypes button{height:51px}
- #journeyTypes,.choiceRow{margin-top:7px}
- #journey-ui .chooser{padding:12px 16px}
+ #journeyTypes button{height:43px}
+ #journeyTypes small{display:none}
+ .choiceRow button{height:34px}
 }
-
 #trainViews[hidden],#soundMenu button[hidden]{display:none}
-
-/* Two direct controls. The whole 42px band accepts pointer and touch input. */
 #transport{
- position:fixed;z-index:3;bottom:calc(var(--edge) + 58px);left:50%;transform:translateX(-50%);
- display:grid;grid-template-columns:1.6fr 1fr;gap:26px;align-items:center;
- width:min(592px,100vw - var(--left) - var(--right));padding:0 17px;
+ position:fixed;z-index:6;top:calc(var(--top) + 53px);right:var(--right);
+ width:min(384px,100vw - var(--left) - var(--right));padding:4px 17px;
  font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;
- border:1px solid #ffffff40;border-radius:24px;color:#fff;background:#0f202bdd;
- backdrop-filter:blur(15px);transition:opacity .42s,visibility .42s
+ border:1px solid #ffffff40;border-radius:22px;color:#fff;background:#0f202bea;
+ box-shadow:0 8px 28px #09212c26;backdrop-filter:blur(15px)
 }
+#transport [hidden]{display:none}
 #transport label{display:flex;align-items:center;gap:10px;min-width:0;position:relative}
-#pace:before{content:'';width:1px;height:17px;background:#ffffff40;position:absolute;left:-14px}
 #transport label>span:first-child{font-weight:500;letter-spacing:.06em}
 #position,#rate{font-size:12px;text-align:right;color:#e3edef}
-#landmark{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#0f202be8;color:white;padding:7px 13px;border-radius:18px;box-shadow:0 3px 12px #0002}
+#landmark{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#0f202be8;color:white;padding:7px 13px;border-radius:18px;box-shadow:0 3px 12px #0002}
 #rate{color:#ffe3ad;width:3.3em;flex:none;font-weight:600;font-size:13px}
 #transport input{
  --fill:0%;--track:linear-gradient(to right,#ffe4b0 var(--fill),#ffffff4a var(--fill));
@@ -254,13 +218,50 @@ button{background-color:#18272e75}
 #transport input:focus-visible{outline:2px solid #ffe9bb;outline-offset:1px;border-radius:6px}
 #transport input:active::-webkit-slider-thumb{box-shadow:0 0 0 7px #ffe5af33}
 #transport input:disabled{opacity:.55}
-.idle #transport,#journey-ui:has(#route[open],#soundMenu:not([hidden])) #transport{opacity:0;visibility:hidden;pointer-events:none}
-@media(max-width:545px){
- #transport{grid-template-columns:1fr;gap:0;border-radius:20px;padding:1px 15px;bottom:calc(var(--edge) + 55px);width:min(370px,100vw - var(--left) - var(--right))}
- #pace:before{display:none}
- #transport label{gap:12px}
- #transport input{height:39px}
- #rate{width:5.7em}
- #position{min-width:6.17em}
- #copied,#travelNote{bottom:calc(var(--edge) + 146px)}
+/* Keep the centre line clear of the longer actions and landscape safe areas. */
+@media(max-width:1020px){
+ .tools{gap:5px}
+ .tools .adjust{padding:0 10px;font-size:13px}
+ .tools .adjust svg{display:none}
+ #journey-ui .quick button{padding:0 11px;font-size:13px}
 }
+@media(max-width:870px){
+ #journey-ui header .tools{gap:4px}
+ .tools button{min-width:40px;height:40px}
+ #journey-ui .quick{top:calc(var(--top) + 48px)}
+ #journey-ui:has(#route[open],#transport:not([hidden])) .quick{visibility:hidden}
+ #cameras{top:calc(var(--top) + 100px)}
+ #transport{top:calc(var(--top) + 48px)}
+}
+@media(max-width:580px){
+ #route summary strong{letter-spacing:1px;gap:6px}
+ #route summary strong svg:first-child{display:none}
+ .viewTools{gap:4px}
+ #journey-ui .viewTools button{gap:4px;height:42px;padding:0 10px;font-size:13px}
+ #journey-ui .viewTools svg{display:none}
+ #start{letter-spacing:0;padding:0 12px;gap:5px;max-width:calc(100vw - 220px)}
+ #start:disabled{max-width:calc(100vw - 220px)}
+ #sound{max-width:27vw;padding:0 8px}
+ #transport{padding:2px 14px}
+}
+@media(max-width:400px){
+ #journey-ui header .tools{gap:3px}
+ #journey-ui .tools button{min-width:36px;height:39px}
+ #journey-ui .tools .adjust{padding:0 8px}
+ #journey-ui .viewTools button{padding:0 8px}
+ #sound{gap:4px;padding:0 7px}
+ #appActions button{gap:3px;padding:0 3px}
+ #appActions #installApp svg{display:none}
+}
+@media(max-width:365px){
+ #journey-ui .viewTools button{font-size:12px;padding:0 7px}
+ #journey-ui .tools .adjust{padding:0 6px;font-size:12px}
+ #route summary strong{font-size:13px;letter-spacing:0}
+ #start{font-size:13px}
+ #start svg{display:none}
+ #appActions button{font-size:11px}
+ #appActions #saveTrips svg{display:none}
+}
+@media(pointer:coarse){button:hover{transform:none}}
+#journey-ui{transition:opacity .22s}
+.idle #journey-ui{opacity:0;visibility:hidden;pointer-events:none}

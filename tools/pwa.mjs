@@ -44,6 +44,10 @@ export async function inventory(){
  for(const file of [...shell,...extras]){
   const buffer=await read(file)
   digests[file]=createHash('sha256').update(buffer).digest('hex')
+  if(file.endsWith('.bin.gz')){
+   const raw=file.slice(0,-3)
+   digests[raw]=createHash('sha256').update(await read(raw)).digest('hex')
+  }
   bytes+=buffer.length
   hash.update(file).update(buffer)
  }

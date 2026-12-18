@@ -8,9 +8,9 @@
 <link rel="manifest" href="./app.webmanifest?v=trip22">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/journey-180.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
-<script defer src="./src/install.js?v=window21"></script>
+<script defer src="./src/install.js?v=manual24"></script>
 <title>旅行 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=520e9f25ac59">
+<link rel="modulepreload" href="./src/journey.min.js?v=b3244fb09c84">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
@@ -58,15 +58,16 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=glide23"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=manual24"></head>
 <body>
 <div id="journey-ui">
-<header><details id="route"><summary title="选择沿途风景、时刻和天气"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
-<section aria-label="选择沿途风景、时刻和天气">
+<header><details id="route"><summary title="选择景观、时刻、天气和视角"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
+<section aria-label="选择景观、时刻、天气和视角">
 <div id="tabs" role="tablist" aria-label="旅程设置">
  <button id="landTab" role="tab" aria-controls="landPanel" aria-selected="true">景观</button>
  <button id="lightTab" role="tab" aria-controls="lightPanel" aria-selected="false" tabindex="-1">时刻</button>
  <button id="weatherTab" role="tab" aria-controls="conditions" aria-selected="false" tabindex="-1">天气</button>
+ <button id="viewTab" role="tab" aria-controls="viewChoice" aria-selected="false" tabindex="-1">视角</button>
 </div>
 <div id="landPanel" role="tabpanel" aria-labelledby="landTab">
  <div id="journeys" role="group" aria-label="主要景观"></div>
@@ -81,18 +82,32 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <label id="auroraRow" hidden>极光<input id="aurora" type="checkbox" role="switch" checked></label>
  <small id="lightNote" hidden></small>
 </div>
+<div id="viewChoice" class="chooser" role="tabpanel" aria-labelledby="viewTab" hidden>
+ <div id="journeyTypes">
+  <button data-ride="high"><svg viewBox="0 0 24 24"><path d="M2 11h20M2 14h20M5 14v7m14-7v7M3 8V4h12l6 4H3Z"/></svg><span>高架列车<small>从高处远眺沿途山河</small></span></button>
+  <button data-ride="ground"><svg viewBox="0 0 24 24"><path d="M2 17h20M3 13V7h10q5 0 8 6H3ZM7 7v3m4-3v3M6 17l-1 3m13-3 1 3"/></svg><span>地面列车<small>贴近田野、林地与海岸行驶</small></span></button>
+  <button data-ride="free"><svg viewBox="0 0 24 24"><path d="M2 16 8 6l5 7 3-4 6 7M2 20q5-2 10 0t10 0"/><circle cx="17" cy="5" r="2"/></svg><span>自由穿行<small>离开车厢，沿地面自在看风景</small></span></button>
+ </div>
+ <div id="trainViews" class="choiceRow" aria-label="列车机位">
+  <button data-position="seat">窗边</button><button data-position="nose">车头</button><button data-position="train">全车</button>
+ </div>
+</div>
 <div id="appActions" hidden>
+ <button id="updateApp" title="检查并更新到最新版" hidden><svg viewBox="0 0 24 24"><path d="M20 9a8.5 8.5 0 1 0 0 6M20 3v6h-6"/></svg><span>更新</span></button>
  <button id="saveTrips" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span aria-live="polite">离线保存</span></button>
  <button id="installApp" aria-expanded="false" aria-controls="installHint" hidden><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M12 15V3m-5 5 5-5 5 5"/></svg>添加到主屏幕</button>
 </div>
+<p id="updateStatus" role="status" hidden></p>
 <p id="installHint" role="status" hidden></p>
-</section></details><div class="tools">
+</section></details>
 <div class="quick">
-<button id="train" aria-haspopup="dialog" aria-controls="viewChoice" title="选择体验方式和视角" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>视角</button>
-<button id="timeStep" title="切换到下一时刻" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>时刻</button>
 <button id="weatherStep" title="切换天气" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a4.6 4.6 0 1 1 .5-9.2A6 6 0 0 1 19 11a4 4 0 1 1-1 8Z"/><path d="M4 7a4 4 0 0 1 6-2M2 3l1 1M7 1v1"/></svg>天气</button>
+<button id="timeStep" title="切换到下一时刻" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>时刻</button>
 <button id="shuffle" title="随机切换景观" aria-label="随机切换景观" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3"/></svg>景观</button>
 </div>
+<div class="tools">
+<button id="seekToggle" class="adjust" aria-expanded="false" aria-controls="scrub" title="调整旅程进度" disabled><svg viewBox="0 0 24 24"><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3.5"/></svg>进度</button>
+<button id="speedToggle" class="adjust" aria-expanded="false" aria-controls="pace" title="调整旅行速度" disabled><svg viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 14l5-6M6 17h12"/></svg>速度</button>
 <button id="share" aria-label="分享，复制观景链接和简介" title="复制观景链接和简介" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.5 12 2.5l4 4M12 3v12M7 10H4.8A1.8 1.8 0 0 0 3 11.8v7.4A1.8 1.8 0 0 0 4.8 21h14.4a1.8 1.8 0 0 0 1.8-1.8v-7.4a1.8 1.8 0 0 0-1.8-1.8H17"/></svg></button>
 <button id="help" aria-label="使用指南与手机安装说明" title="使用指南与手机安装说明" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.23c-1.5 1.22-2 1.32-2 2.77M12 17.25v.1"/></svg></button>
 <button id="full" title="全屏"></button></div></header>
@@ -103,13 +118,13 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <button data-camera="above">俯瞰</button>
  <button data-camera="rear">车尾</button>
 </nav>
-<div id="transport" role="group" aria-label="旅程控制">
- <label id="scrub">
+<div id="transport" role="group" aria-label="旅程控制" hidden>
+ <label id="scrub" hidden>
   <span>进度</span>
   <input id="seek" aria-label="旅程进度" type="range" min="0" step="any" value="0" disabled>
   <time id="position"></time><span id="landmark" hidden></span>
  </label>
- <label id="pace">
+ <label id="pace" hidden>
   <span>速度</span>
   <input id="speed" aria-label="旅行速度" type="range" min="0.25" max="2" step="0.05" value="1" disabled>
   <span id="rate">1×</span>
@@ -123,30 +138,21 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <button data-mode="nature"><span>自然声</span><small id="natureDetail">流水 · 林风 · 虫鸣</small></button>
  <button data-mode="mute"><span>静音</span></button>
 </section>
+<div class="viewTools">
 <button id="perspective" title="切换到车头"><svg viewBox="0 0 24 24"></svg><span>车头</span></button>
+<button id="train" title="切换体验方式" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>视角</button>
+</div>
 <footer><button id="pause" title="暂停"></button></footer>
 <div id="travelNote" role="status" aria-live="polite" hidden></div>
 <div id="copied" role="status" aria-live="polite" hidden></div>
-<dialog id="viewChoice" class="sheet chooser" aria-labelledby="viewTitle">
- <form method="dialog"><button aria-label="关闭视角面板"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
- <h2 id="viewTitle">视角</h2>
- <div id="journeyTypes">
-  <button data-ride="high"><svg viewBox="0 0 24 24"><path d="M2 11h20M2 14h20M5 14v7m14-7v7M3 8V4h12l6 4H3Z"/></svg><span>高架列车<small>从高处远眺沿途山河</small></span></button>
-  <button data-ride="ground"><svg viewBox="0 0 24 24"><path d="M2 17h20M3 13V7h10q5 0 8 6H3ZM7 7v3m4-3v3M6 17l-1 3m13-3 1 3"/></svg><span>地面列车<small>贴近田野、林地与海岸行驶</small></span></button>
-  <button data-ride="free"><svg viewBox="0 0 24 24"><path d="M2 16 8 6l5 7 3-4 6 7M2 20q5-2 10 0t10 0"/><circle cx="17" cy="5" r="2"/></svg><span>自由穿行<small>离开车厢，沿地面自在看风景</small></span></button>
- </div>
- <div id="trainViews" class="choiceRow" aria-label="列车机位">
-  <button data-position="seat">窗边</button><button data-position="nose">车头</button><button data-position="train">全车</button>
- </div>
-</dialog>
 <dialog id="guide" class="sheet" aria-labelledby="guideTitle">
  <form method="dialog"><button aria-label="关闭指南" autofocus><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
  <div class="sheetTitle"><img alt="" width="42" height="42" src="./assets/icons/journey-64.png"><div><small>旅行</small><h2 id="guideTitle">使用指南</h2></div></div>
  <dl>
-  <dt>看风景</dt><dd>拖动画面转头。双指捏合或滚轮缩放，手机双击放大到 4 倍，再双击还原。</dd>
+  <dt>看风景</dt><dd>手机轻点画面隐藏或显示控件。拖动画面转头。双指捏合或滚轮缩放，手机双击放大到 4 倍，再双击还原。</dd>
   <dt>选旅程</dt><dd>点「景观」随机换景，点「时刻」「天气」依次切换。左上角可指定景观和天气。</dd>
-  <dt>换视角</dt><dd>点「视角」选高架列车、地面列车或自由穿行。乘车时可切换窗边、车头和全车。</dd>
-  <dt>调行程</dt><dd>拖动「进度」跳到沿途任意位置。拖动「速度」调到 0.25× 至 2×，声音保持自然速度。</dd>
+  <dt>换视角</dt><dd>左下角「视角」依次切换高架列车、地面列车和自由穿行。左上角菜单可直接选视角和列车机位。</dd>
+  <dt>调行程</dt><dd>点右上角「进度」或「速度」展开滑轨，再点收起。可跳到沿途任意位置，或调速至 0.25× 至 2×。</dd>
   <dt>听声音</dt><dd>点右下角切换列车声、自然声或静音。</dd>
   <dt>分享</dt><dd>点上方分享图标，复制简介和此刻的观景链接，粘贴给朋友。</dd>
  </dl>
@@ -155,7 +161,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
   <dt>iPhone</dt><dd>用 Safari 打开，点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」，保持开启。</dd>
   <dt>安卓</dt><dd>用 Chrome 打开，从右上角菜单选择「安装应用」或「添加到主屏幕」。</dd>
   <dt>离线</dt><dd>从桌面打开后，联网点左上角景观名 →「离线保存」。显示「已离线保存」后就能断网观景。</dd>
- <dt>更新</dt><dd id="updateStatus" aria-live="polite">联网打开或回到前台时自动检查。播放期间会等到暂停后再更新。</dd>
+ <dt>更新</dt><dd>从左上角菜单点「更新」，联网同步最新版。更新完成后保留当前位置，点播放继续。</dd>
  </dl>
 </dialog>
 <dialog id="manualShare" class="sheet" aria-labelledby="manualTitle">
@@ -171,7 +177,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  retry.onclick=()=>location.reload()
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=520e9f25ac59').catch(error=>{
+ import('./src/journey.min.js?v=b3244fb09c84').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

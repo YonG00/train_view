@@ -2,7 +2,7 @@ import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-wea
 import {soundDetail} from './nature.js?v=window17'
 import {travelSound} from './soundscape.js?v=window17'
 import {times,nextLight} from './climate.js?v=pass16'
-import {autoUpdate} from './updates.js'
+import {manualUpdate} from './updates.js'
 import {enableSharing,writeCamera} from './share.js'
 import {fitControls} from './viewport.js'
 import {lookAround} from './lens.js?v=window17'
@@ -32,7 +32,7 @@ for(const key of Object.keys(settings)){
 }
 let time=Math.min(endTime,Math.max(0,Number(params.get('t'))||0))
 let running=false,sound,blocked=false,last=performance.now(),dirty=true
-let timer,checkAudio
+let timer,checkAudio,touchHidden=false,touchControls=matchMedia('(pointer:coarse)').matches
 let selected=mark&&Object.hasOwn(journeys,params.get('scene'))?params.get('scene'):'east'
 environment.weather=routeWeather(selected,environment.weather)
 const choices=new Map()
@@ -141,10 +141,56 @@ if(speed){
  speed.oninput=()=>{rate=speedFor(speed.value);updateSpeed();wake()}
  speed.onchange=()=>saveValue('speed',rate)
 }
+const panel=$('#transport'),adjusters=[...document.querySelectorAll('.adjust')]
+function expand(button){
+ if(!panel)return
+ panel.hidden=!button
+ for(const item of adjusters){
+  const open=item===button
+  item.setAttribute('aria-expanded',String(open))
+  document.getElementById(item.getAttribute('aria-controls')).hidden=!open
+ }
+}
+for(const button of adjusters){
+ button.onclick=e=>{
+  if(route)route.open=false
+  if(menu&&!menu.hidden)showSounds(false)
+  expand(button.getAttribute('aria-expanded')==='true'?null:button)
+  if(!e.detail&&!panel.hidden)panel.querySelector('label:not([hidden]) input').focus()
+  wake()
+ }
+}
+function closePanel(e){
+ if(panel&&!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('.adjust')){
+  expand(null);wake()
+ }
+}
+document.addEventListener('pointerdown',closePanel)
+document.addEventListener('focusin',closePanel)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&panel&&!panel.hidden){
+  $('.adjust[aria-expanded=true]').focus()
+  expand(null);wake()
+ }
+})
+function toggleControls(){
+ touchHidden=!document.body.classList.contains('idle')
+ if(touchHidden){
+  if(route)route.open=false
+  if(menu&&!menu.hidden)showSounds(false)
+  expand(null)
+  document.activeElement?.blur()
+ }
+ wake()
+}
 function wake(){
- document.body.classList.remove('idle');clearTimeout(timer)
+ clearTimeout(timer)
+ document.body.classList.toggle('idle',touchHidden)
+ if(touchControls||touchHidden)return
  if(running&&!seeking&&!adjusting&&!route?.open&&(!menu||menu.hidden))timer=setTimeout(()=>{
-  if(!document.querySelector('dialog[open]'))document.body.classList.add('idle')
+  if(document.querySelector('dialog[open]')||panel?.querySelector('input:focus-visible'))return
+  expand(null)
+  document.body.classList.add('idle')
  },3600)
 }
 const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
@@ -272,7 +318,7 @@ function controls(){
 // a route until all of its resources have arrived.
 async function transfer(next){
  switching=true
- for(const b of document.querySelectorAll('#share,.quick button'))b.disabled=true
+ for(const b of document.querySelectorAll('#share,#train,.quick button'))b.disabled=true
  route?.setAttribute('aria-busy','true')
  if(seek)seek.disabled=true
  try{
@@ -284,7 +330,7 @@ async function transfer(next){
   mark?.(next)
  }finally{
   switching=false
-  for(const b of document.querySelectorAll('#share,.quick button'))b.disabled=false
+  for(const b of document.querySelectorAll('#share,#train,.quick button'))b.disabled=false
   route?.removeAttribute('aria-busy')
   if(seek)seek.disabled=false
   last=performance.now()
@@ -323,8 +369,6 @@ function play(){
  running=!running
  controls()
 }
-if($('#journey-ui'))autoUpdate(()=>readTrip(),()=>
- !$('#start').disabled&&!running&&!seeking&&!adjusting&&!switching&&!route.open&&menu.hidden&&!$('dialog[open]'))
 const ride=await createRide(el,selected).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
@@ -411,11 +455,15 @@ if(timeStep){
 applyEnvironment()
 ride.resize(innerWidth,innerHeight)
 window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=true})
-const lens=lookAround(el,params,wake,play)
+const lens=lookAround(el,params,wake,play,$('#journey-ui')?toggleControls:null)
 for(const sheet of document.querySelectorAll('dialog.sheet'))sheet.addEventListener('close',wake)
 const readTrip=()=>({scene:selected,time,...environment,travel,ride:experience,speed:rate,sound:mode,aurora:aurora?.checked,camera:lens.shareView()})
+if($('#updateApp'))manualUpdate(readTrip)
 if($('#viewChoice')){
  const views=$('#viewChoice')
+ const rides=[...views.querySelectorAll('[data-ride]')]
+ const nextRide=()=>rides[(rides.findIndex(b=>b.dataset.ride===experience)+1)%rides.length]
+ const rideName=b=>b.querySelector('span').firstChild.textContent
  const trainSound=menu.querySelector('[data-mode=train]')
  const announce=(text)=>{
   const toast=$('#travelNote')
@@ -427,13 +475,12 @@ if($('#viewChoice')){
  function sync(){
   trainSound.hidden=experience==='free'
   $('#trainViews').hidden=experience==='free'
-  for(const b of views.querySelectorAll('[data-ride]'))b.setAttribute('aria-pressed',String(b.dataset.ride===experience))
+  for(const b of rides)b.setAttribute('aria-pressed',String(b.dataset.ride===experience))
+  const hint='当前'+rideName(rides.find(b=>b.dataset.ride===experience))+'，点击切换到'+rideName(nextRide())
+  $('#train').title=hint
+  $('#train').setAttribute('aria-label','视角，'+hint)
   const current=lens.shareView().view||'seat'
   for(const b of views.querySelectorAll('[data-position]'))b.setAttribute('aria-pressed',String(current===b.dataset.position))
- }
- function open(sheet){
-  route.open=false;showSounds(false);sync()
-  sheet.showModal();sheet.scrollTop=0
  }
  function updateSettings(){
   const url=new URL(location.href)
@@ -443,10 +490,8 @@ if($('#viewChoice')){
   history.replaceState(null,'',url)
   dirty=true;last=performance.now();wake();sync()
  }
- $('#train').onclick=()=>open(views)
- views.addEventListener('click',e=>{
-  const option=e.target.closest('[data-ride],[data-position]')
-  if(!option)return
+ function selectView(option){
+  if(!option||switching)return
   const {ride:next,position}=option.dataset
   if(next&&next!==experience){
    if(next==='free'){
@@ -458,8 +503,13 @@ if($('#viewChoice')){
    audio()
   }
   if(position)lens.setCamera(position)
-  views.close();updateSettings()
- })
+  route.open=false
+  updateSettings()
+  if(next)announce(rideName(option))
+ }
+ $('#train').onclick=()=>selectView(nextRide())
+ views.addEventListener('click',e=>selectView(e.target.closest('[data-ride],[data-position]')))
+ route.addEventListener('toggle',sync)
  $('#weatherStep').onclick=()=>{
   const next=nextWeather(selected,environment.weather)
   $('#weather [data-value="'+next+'"]').click()
@@ -471,7 +521,7 @@ if($('#viewChoice')){
   announce('前往'+journeys[next].title)
   $('#journeys [data-journey="'+next+'"]').click()
  }
- for(const b of document.querySelectorAll('.quick button'))b.disabled=false
+ for(const b of document.querySelectorAll('#train,.quick button'))b.disabled=false
  sync()
 }
 enableSharing($('#share'),()=>{
@@ -484,7 +534,14 @@ if(resume?.inside){
  controls()
 }
 $('#start').onclick=$('#pause').onclick=play
-window.onpointermove=window.onpointerdown=wake
+function activity(e){
+ touchControls=e.pointerType==='touch'
+ if(!touchControls)touchHidden=false
+ wake()
+}
+window.addEventListener('pointerdown',activity,true)
+window.addEventListener('pointermove',activity)
+window.addEventListener('keydown',()=>{touchHidden=false;wake()})
 if(route){
  route.ontoggle=()=>{updatePosition();wake()}
  document.addEventListener('pointerdown',e=>{if(!route.contains(e.target))route.open=false})
@@ -539,6 +596,7 @@ function frame(now){
   $('#start').disabled=false
   if(seek)seek.disabled=false
   if(speed)speed.disabled=false
+  for(const button of adjusters)button.disabled=false
   window.dispatchEvent(new Event('journey-ready'))
  }
 }

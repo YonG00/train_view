@@ -1,8 +1,13 @@
-// Finish each pair immediately so the next two taps restore the old view.
-export function tapSequence(read,onZoom){
- let finger=null,series=null
- function cancel(){finger=series=null}
+// Wait for a possible second tap before hiding the controls. A second
+// finger, a drag or an interrupted gesture cancels both actions.
+export function tapSequence(read,onZoom,onSingle){
+ let finger=null,series=null,timer
+ function cancel(){
+  clearTimeout(timer)
+  finger=series=null
+ }
  function down(e){
+  clearTimeout(timer)
   finger={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp}
  }
  function moved(e){
@@ -15,6 +20,7 @@ export function tapSequence(read,onZoom){
   const now=e.timeStamp
   if(!series||now-series.time>315||Math.hypot(x-series.x,y-series.y)>34){
    series={time:now,x,y,initial:read()}
+   if(onSingle)timer=setTimeout(()=>{series=null;onSingle()},315)
    return
   }
   const pair=series
