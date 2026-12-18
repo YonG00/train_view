@@ -47,8 +47,17 @@ function versionNotices(sw,button,note){
  return {hide,clear:()=>indicate(null)}
 }
 
-// Only this tab reloads, and only after an explicit request and a verified
-// download. Capture the most recent position, not the one at download start.
+// A refresh reopens the pinned release. A manual update calls this only after
+// the new release is installed. Both leave playback paused for a fresh gesture.
+export function reloadTrip(readTrip){
+ try{
+  const query=tripQuery(readTrip()).toString()
+  const inside=document.body.classList.contains('inside')
+  history.replaceState({...history.state,journeyUpdate:{query,inside}},'')
+ }catch{ /* A broken player must not prevent reloading. */ }
+ location.reload()
+}
+
 export function manualUpdate(readTrip){
  const sw=navigator.serviceWorker
  if(!sw||!window.isSecureContext)return
@@ -93,10 +102,7 @@ export function manualUpdate(readTrip){
    if(data.state!=='installed')return fail()
    clearTimeout(timer)
    port1.close()
-   const query=tripQuery(readTrip()).toString()
-   const inside=document.body.classList.contains('inside')
-   history.replaceState({...history.state,journeyUpdate:{query,inside}},'')
-   location.reload()
+   reloadTrip(readTrip)
   }
   timeout()
   try{

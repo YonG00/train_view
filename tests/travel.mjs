@@ -10,7 +10,7 @@ import {alignment,groundRoute} from '../src/ground-route.js'
 import {featured,journeys} from '../src/stations.js'
 import {speedRange,speedFor,rideFor,surprise,nextWeather} from '../src/itinerary.js'
 import {weatherMenu} from '../src/local-weather.js'
-import {sharedTrip} from '../src/share.js'
+import {tripQuery} from '../src/share.js'
 
 test('random travel skips the current route and cycles only through local conditions',()=>{
  for(const id in journeys){
@@ -22,18 +22,16 @@ test('random travel skips the current route and cycles only through local condit
  }
 })
 
-test('speed and ride survive sharing and invalid parameters cannot stop or reverse the trip',()=>{
+test('speed and ride survive refresh and invalid parameters cannot stop or reverse the trip',()=>{
  assert.deepEqual(speedRange,{min:.25,max:2,step:.05})
  const speeds=Array.from({length:36},(_,i)=>(i+5)/20)
  assert.equal(speedFor('1.351'),1.35)
  assert.equal(speedFor('0.79'),.8)
  for(const speed of speeds)for(const ride of ['high','ground','free']){
-  const {text}=sharedTrip('https://railview.yonglab.site/',{scene:'coast',time:22,weather:'clear',
+  const params=tripQuery({scene:'coast',time:22,weather:'clear',
    light:'day',camera:{zoom:1},speed,ride})
-  const params=new URL(text.split('\n').at(-1)).searchParams
   assert.equal(speedFor(params.get('speed')),speed)
   assert.equal(rideFor(params.get('ride')),ride)
-  assert.equal(text.includes('和谐号'),ride!=='free')
  }
  for(const bad of ['','-1','0','NaN','Infinity','3',null])assert.equal(speedFor(bad),1)
  assert.equal(rideFor('invalid'),'high')

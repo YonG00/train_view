@@ -1,23 +1,7 @@
-import {times} from './climate.js?v=pass16'
-import {weatherMenu} from './local-weather.js?v=pass16'
-import {signage} from './stations.js?v=window17'
+// Keep public invitations independent of the current URL and private playback state.
+export const invitation='给你留了个靠窗座位，一起坐高铁看风景吧。\nhttps://railview.yonglab.site/'
 
-// Build from the live player, since seeking and looking around don't rewrite
-// the address bar. Never put temporary access tokens in a message.
-export function sharedTrip(href,trip){
- const {scene,time,light,weather}=trip
- const original=new URL(href)
- const preview=original.searchParams.has('eo_token')
- const url=preview?new URL('https://railview.yonglab.site/'):original
- url.username=url.password=url.search=url.hash=''
- url.search=tripQuery(trip).toString()
- const {title,current}=signage(scene,time)
- const description=trip.ride==='free'?'贴近地面，自由穿行在 3D 风景里。拖动视角，戴上耳机听沿途的自然声。':
-  '坐上和谐号，开启一段 3D 高铁之旅。拖动画面看窗外，戴上耳机听沿途的自然声。'
- const text='旅行 · '+title+'｜'+current+'（'+times[light]+' · '+weatherMenu(scene)[weather]+'）\n'+description+'\n'+url.href
- return {text,preview}
-}
-
+// Playback parameters stay on this device across refresh and manual updates.
 export function tripQuery({scene,time,light,weather,sound,travel,aurora,camera,ride,speed}){
  const params=new URLSearchParams()
  params.set('scene',scene)
@@ -62,27 +46,27 @@ export async function copyMessage(text){
  finally{box.remove();previous?.focus({preventScroll:true})}
 }
 
-export function enableSharing(button,read){
+export function enableSharing(button,onShare){
  if(!button)return
  const toast=document.getElementById('copied')
  let timer
  button.disabled=false
  button.onclick=async()=>{
-  const {text,preview}=sharedTrip(location.href,read())
+  onShare()
   clearTimeout(timer)
   toast.hidden=true
-  if(await copyMessage(text)){
-   toast.textContent=preview?'已复制简介和公开观景链接':'已复制简介和观景链接'
+  if(await copyMessage(invitation)){
+   toast.textContent='已复制邀请语和首页链接'
    toast.hidden=false
    timer=setTimeout(()=>toast.hidden=true,2300)
   }else{
    const sheet=document.getElementById('manualShare')
    const field=sheet.querySelector('textarea')
-   field.value=text
+   field.value=invitation
    sheet.showModal()
    field.focus({preventScroll:true})
    field.select()
-   field.setSelectionRange(0,text.length)
+   field.setSelectionRange(0,invitation.length)
   }
  }
 }

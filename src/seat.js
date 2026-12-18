@@ -2,7 +2,7 @@ import {weatherMenu,weatherNames,routeWeather,auroraAvailable} from './local-wea
 import {soundDetail} from './nature.js?v=window17'
 import {travelSound} from './soundscape.js?v=window17'
 import {times,nextLight} from './climate.js?v=pass16'
-import {manualUpdate} from './updates.js'
+import {manualUpdate,reloadTrip} from './updates.js'
 import {enableSharing,writeCamera} from './share.js'
 import {fitControls} from './viewport.js'
 import {lookAround} from './lens.js?v=window17'
@@ -293,8 +293,13 @@ if(menu){
  })
 }
 // Resume interrupted output on a real gesture or when the page returns.
-document.addEventListener('visibilitychange',()=>{last=performance.now();audio()})
-window.addEventListener('pageshow',()=>{last=performance.now();audio()})
+function restoreControls(){
+ last=performance.now()
+ if(!document.hidden){touchHidden=false;wake();dirty=true}
+ audio()
+}
+document.addEventListener('visibilitychange',restoreControls)
+window.addEventListener('pageshow',restoreControls)
 document.addEventListener('pointerdown',e=>{
  if(soundButton.contains(e.target)||menu?.contains(e.target))return
  if(menu&&!menu.hidden)showSounds(false)
@@ -458,6 +463,7 @@ window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=
 const lens=lookAround(el,params,wake,play,$('#journey-ui')?toggleControls:null)
 for(const sheet of document.querySelectorAll('dialog.sheet'))sheet.addEventListener('close',wake)
 const readTrip=()=>({scene:selected,time,...environment,travel,ride:experience,speed:rate,sound:mode,aurora:aurora?.checked,camera:lens.shareView()})
+if($('#refreshApp'))$('#refreshApp').onclick=()=>reloadTrip(readTrip)
 if($('#updateApp'))manualUpdate(readTrip)
 if($('#viewChoice')){
  const views=$('#viewChoice')
@@ -533,7 +539,6 @@ if($('#viewChoice')){
 enableSharing($('#share'),()=>{
  route.open=false
  wake()
- return readTrip()
 })
 if(resume?.inside){
  document.body.classList.add('inside')

@@ -119,12 +119,12 @@ button{background-color:#18272e75}
  #previews button{height:30px}
 }
 
-#appActions{display:flex;border-top:1px solid #ffffff21;margin-top:3px;padding-top:3px;gap:4px}
+#appActions{display:flex;flex-wrap:wrap;border-top:1px solid #ffffff21;margin-top:3px;padding-top:3px;gap:4px}
 #appActions button{font-size:12px;color:#c9e3e7;letter-spacing:0;gap:6px;min-width:0;padding:0 4px;height:36px;justify-content:center}
 #appActions button svg{width:16px;height:16px}
 #appActions button:disabled{opacity:1;color:#a8c6c6;cursor:default}
-#updateApp{width:auto;white-space:nowrap;flex:none}
-#appActions button:not(#updateApp){flex:1;white-space:nowrap}
+#appActions button{flex:1 0 auto;white-space:nowrap}
+#appActions:has(#installApp:not([hidden])) button{flex-basis:46%}
 #updateStatus,#installHint{font-size:12px;line-height:1.65;color:#eeeae1;margin:4px 8px 8px;letter-spacing:0}
 @media(max-height:610px) and (max-width:514px){
  #appActions button{height:30px;font-size:11px}

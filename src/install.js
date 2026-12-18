@@ -1,6 +1,6 @@
 // The guide stays available even when the browser has no install prompt.
 ;(()=>{
- const bar=document.getElementById('appActions'),save=document.getElementById('saveTrips')
+ const save=document.getElementById('saveTrips')
  const install=document.getElementById('installApp'),hint=document.getElementById('installHint')
  const update=document.getElementById('updateApp')
  const guide=document.getElementById('guide')
@@ -22,7 +22,6 @@
  let prompt
  function visibility(){
   install.hidden=installed||runningApp()||!(prompt||ios||/Android/.test(navigator.userAgent))
-  bar.hidden=save.hidden&&install.hidden&&update.hidden
  }
  function instructions(open){
   hint.hidden=!open
