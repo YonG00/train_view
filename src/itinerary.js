@@ -11,8 +11,12 @@ export function nextPass(mode,id,light,weather,history){
  return {scene,weather:sky,light:nextLight(light)}
 }
 
-export const speeds=[.25,.5,.75,1,1.5,2]
-export const speedFor=value=>speeds.includes(Number(value))?Number(value):1
+export const speedRange={min:.25,max:2,step:.05}
+export function speedFor(value){
+ const n=Number(value),{min,max,step}=speedRange
+ if(!Number.isFinite(n)||n<min||n>max)return 1
+ return Number((Math.round(n/step)*step).toFixed(2))
+}
 export const rideFor=value=>['ground','free'].includes(value)?value:'high'
 export function surprise(scene,random=Math.random){
  const choices=featured.filter(id=>id!==scene)

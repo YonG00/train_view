@@ -1,3 +1,4 @@
+import {groundCover} from './ground-cover.js'
 import * as T from './three.module.min.js'
 import {localHorizon} from './horizon.js?v=range8'
 import {elevation,profile} from './atlas.js?v=window17'
@@ -211,11 +212,12 @@ export async function landscape(scene,air,id){
  scene.fog=new T.FogExp2(0xbfcfda,.00044)
  const animate=habitat(scene,height,id,uniforms)
  const floatRafts=id==='guilin'?rafts(scene):null
+ const cover=frozen?groundCover(scene,uniforms,id):null
  const shade=atmosphere(scene,air.uniforms,skyDome,water)
  const light=skyLighting(scene,air.uniforms)
  shade()
  const mirror=new T.PerspectiveCamera()
- const place=groundRoute(scene,height)
+ const place=groundRoute(scene,height,{cover})
  function render(renderer,cam,t,moving,exterior,target,farWindow=false,mode='high'){
   const x=t*47,look=(exterior||mode==='free')?0:farWindow?-1:1
   cam.position.set(x,35,0)

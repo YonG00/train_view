@@ -1,3 +1,4 @@
+import {groundDetail} from './ground-detail.js'
 import {skyUniforms} from './climate.js?v=li11'
 import {stormCloud} from './storm.js?v=li11'
 import {waterLight} from './climate.js?v=li11'
@@ -72,6 +73,7 @@ export const winterGround=`
  varying vec3 P,N;
  varying float hollow;
  uniform sampler2D grain,relief,shadeMap,warmSnow;
+ ${groundDetail}
  uniform float clock;
  ${mistCode}
  float noise(vec2 p){return texture2D(grain,p/256.).r;}
@@ -115,7 +117,7 @@ export const winterGround=`
   float ao=texture2D(shadeMap,uv).r*(1.-smoothstep(652.,765.,abs(q.y)));
   float pier=1.-smoothstep(1.48,4.,length(vec2(mod(q.x+16.,32.)-16.,q.y*.74)));
   float road=1.-smoothstep(2.9,6.4,abs(q.y-(32.-P.y)*1.2));
-  float shadow=max(ao,max(.63*road,.9*pier));
+  float shadow=max(ao,raisedTrack*max(.63*road,.9*pier));
   snow*=1.-vec3(.543,.441,.32)*shadow*(1.-overcast*.48);
   snow+=vec3(.15,.068,.019)*direct*twilight*(1.-shadow);
   if(q.x>6000.&&q.x<7140.){
@@ -126,7 +128,7 @@ export const winterGround=`
    float stretch=smoothstep(6000.,6190.,q.x)*(1.-smoothstep(6830.,7140.,q.x));
    snow*=1.-stretch*(.139*border+tracks*.175+.039*powder*border-.091*bank);
   }
-  vec3 base=winterAir(snow,P,broad);
+  vec3 base=winterAir(snowDrifts(snow,q,d),P,broad);
   if(q.x>5800.&&abs(q.y)<384.){
    float glow=texture2D(warmSnow,(q-vec2(5800.,-384.))/vec2(2560.,768.)).r;
    base+=glow*(vec3(.42,.169,.042)*twilight+vec3(4.7,1.04,-.52)*night);

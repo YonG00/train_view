@@ -1,3 +1,4 @@
+import {canopyHeight} from './sightlines.js'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
 import {crowns,visibility} from './forest.js?v=pass16'
@@ -159,7 +160,9 @@ export function inland(parent,uniforms,height,windows,coastal=false){
    const hills=smoothstep(y,7,27)
    const cover=(z<46?.49:lane<8?.56:.085)+.58*hills+.36*grove
    if(rand()>cover)continue
-   const size=(4+rand()*7.2)*(z<75?.87:z<375?1.08:1.63)*(.83+.34*hills)
+   const mature=(4+rand()*7.2)*(z<75?.87:z<375?1.08:1.63)*(.83+.34*hills)
+   const size=canopyHeight('inland',x,-z,mature)
+   if(!size)continue
    const dx=(height(x+4,z)-height(x-4,z))/8,dz=(height(x,z+4)-height(x,z-4))/8
    roots.push(x,y,z,size)
    growth.push(Math.floor(rand()*16),.96+rand()*.66,dx,dz)

@@ -1,3 +1,4 @@
+import {canopyHeight} from './sightlines.js'
 import {animalClearing} from './wayside.js?v=window17'
 import {shoreDetails} from './riverbank.js'
 import {villages} from './winter-village.js?v=window17'
@@ -134,7 +135,9 @@ export function taiga(scene,height,uniforms,stamp){
    const larch=!birch&&random()<.17+.2*patch
    const tile=birch?10+(6*random()|0):larch?8+(2*random()|0):8*random()|0
    const h=(6+17*random()+.005*j)*(1+.168*patch)*(frost?.56:1)*(1-.39*opening*(d<river?1:0))
-   const size=(village&&j<250?.45+.31*random():1)*h*(birch?.93:larch?.79:1)*(1+.033*birches)*(x<800&&j<125?.74:1)
+   const mature=(village&&j<250?.45+.31*random():1)*h*(birch?.93:larch?.79:1)*(1+.033*birches)*(x<800&&j<125?.74:1)
+   const size=canopyHeight('forest',x,d,mature)
+   if(size<1.15)continue
    const taper=(birch?.57:larch?.41:.31)+.23*random()
    roots.push(x,base-.23,-d,size)
    forms.push(tile,taper,random(),.127*(random()-.5))

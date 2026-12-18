@@ -7,8 +7,8 @@ import {enableSharing,writeCamera} from './share.js'
 import {fitControls} from './viewport.js'
 import {lookAround} from './lens.js?v=window17'
 import {createRide} from './ride.js?v=window17'
-import {nextPass,nextWeather,speeds,speedFor,rideFor,surprise} from './itinerary.js?v=window17'
-import {endTime,journeyMenu,journeys} from './stations.js?v=window17'
+import {nextPass,nextWeather,speedRange,speedFor,rideFor,surprise} from './itinerary.js?v=window17'
+import {endTime,journeyMenu,journeys,signage} from './stations.js?v=window17'
 
 const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
@@ -81,35 +81,69 @@ if(travelMode){
  }
 }
 mark?.(selected)
-const seek=$('#seek'),position=$('#position')
+const seek=$('#seek'),position=$('#position'),speed=$('#speed')
+const landmark=$('#landmark')
 const timestamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-let seeking=false
-function updatePosition(){
- if(!seek)return
- const label=timestamp(time)+' / '+timestamp(endTime)
+let seeking=false,adjusting=false,displayed=-1
+function fill(slider){
+ const {min,max,valueAsNumber}=slider
+ slider.style.setProperty('--fill',100*(valueAsNumber-min)/(max-min)+'%')
+}
+function updatePosition(force=false){
+ if(!seek||(!force&&Math.abs(displayed-time)<.08&&time<endTime))return
+ displayed=time
  if(!seeking)seek.value=time
- if(position.textContent===label)return
- position.textContent=label
- seek.setAttribute('aria-valuetext',label)
+ fill(seek)
+ const label=timestamp(time)+' / '+timestamp(endTime)
+ const stop=signage(selected,time).current
+ if(seeking)landmark.textContent=stop
+ if(landmark.hidden===seeking)landmark.hidden=!seeking
+ if(position.textContent!==label)position.textContent=label
+ const spoken=stop+'，'+label
+ if(seek.getAttribute('aria-valuetext')!==spoken)seek.setAttribute('aria-valuetext',spoken)
+}
+function updateSpeed(){
+ const label=rate+'×'
+ $('#rate').textContent=label
+ speed.setAttribute('aria-valuetext',rate+' 倍')
+ fill(speed)
+}
+// Keep history writes out of the drag loop. A swipe affects only its own
+// range, and seeking temporarily holds the travel clock without pausing audio.
+function saveValue(name,value){
+ const url=new URL(location.href)
+ url.searchParams.set(name,value)
+ history.replaceState(history.state,'',url)
 }
 if(seek){
- seek.disabled=true
  seek.max=endTime
- updatePosition()
+ updatePosition(true)
  seek.onpointerdown=e=>{
-  seeking=true;seek.setPointerCapture(e.pointerId)
+  seeking=true;seek.setPointerCapture(e.pointerId);updatePosition(true);wake()
  }
- seek.onpointerup=seek.onlostpointercapture=seek.onpointercancel=()=>{seeking=false;last=performance.now()}
+ seek.onpointerup=seek.onlostpointercapture=seek.onpointercancel=()=>{
+  if(!seeking)return
+  seeking=false;last=performance.now();wake();updatePosition(true)
+ }
  seek.oninput=()=>{
-  time=Number(seek.value);dirty=true
+  time=seek.valueAsNumber;dirty=true;wake()
   if(running&&mode!=='mute')sound?.select(mode,selected,time,environment.weather,environment.light)?.catch(()=>{})
-  updatePosition()
+  updatePosition(true)
   if(!running)controls()
  }
+ seek.onchange=()=>saveValue('t',Number(time.toFixed(2)))
+}
+if(speed){
+ Object.assign(speed,speedRange,{value:rate})
+ updateSpeed()
+ speed.onpointerdown=e=>{adjusting=true;speed.setPointerCapture(e.pointerId);wake()}
+ speed.onpointerup=speed.onlostpointercapture=speed.onpointercancel=()=>{adjusting=false;wake()}
+ speed.oninput=()=>{rate=speedFor(speed.value);updateSpeed();wake()}
+ speed.onchange=()=>saveValue('speed',rate)
 }
 function wake(){
  document.body.classList.remove('idle');clearTimeout(timer)
- if(running&&!route?.open&&(!menu||menu.hidden))timer=setTimeout(()=>{
+ if(running&&!seeking&&!adjusting&&!route?.open&&(!menu||menu.hidden))timer=setTimeout(()=>{
   if(!document.querySelector('dialog[open]'))document.body.classList.add('idle')
  },3600)
 }
@@ -290,7 +324,7 @@ function play(){
  controls()
 }
 if($('#journey-ui'))autoUpdate(()=>readTrip(),()=>
- !$('#start').disabled&&!running&&!seeking&&!switching&&!route.open&&menu.hidden&&!$('dialog[open]'))
+ !$('#start').disabled&&!running&&!seeking&&!adjusting&&!switching&&!route.open&&menu.hidden&&!$('dialog[open]'))
 const ride=await createRide(el,selected).catch(error=>{
  if(caption)caption.textContent='加载失败，请检查 WebGL 和资源路径'
  throw error
@@ -381,7 +415,7 @@ const lens=lookAround(el,params,wake,play)
 for(const sheet of document.querySelectorAll('dialog.sheet'))sheet.addEventListener('close',wake)
 const readTrip=()=>({scene:selected,time,...environment,travel,ride:experience,speed:rate,sound:mode,aurora:aurora?.checked,camera:lens.shareView()})
 if($('#viewChoice')){
- const views=$('#viewChoice'),speedMenu=$('#speedChoice')
+ const views=$('#viewChoice')
  const trainSound=menu.querySelector('[data-mode=train]')
  const announce=(text)=>{
   const toast=$('#travelNote')
@@ -396,30 +430,20 @@ if($('#viewChoice')){
   for(const b of views.querySelectorAll('[data-ride]'))b.setAttribute('aria-pressed',String(b.dataset.ride===experience))
   const current=lens.shareView().view||'seat'
   for(const b of views.querySelectorAll('[data-position]'))b.setAttribute('aria-pressed',String(current===b.dataset.position))
-  $('#speed').textContent=rate+'×'
-  $('#speed').setAttribute('aria-label','调整速度，当前 '+rate+' 倍')
-  for(const b of $('#speeds').children)b.setAttribute('aria-pressed',String(Number(b.value)===rate))
  }
  function open(sheet){
   route.open=false;showSounds(false);sync()
   sheet.showModal();sheet.scrollTop=0
  }
- function updateSettings(cameraChanged=false){
+ function updateSettings(){
   const url=new URL(location.href)
   url.searchParams.set('ride',experience)
   url.searchParams.set('speed',rate)
-  if(cameraChanged)writeCamera(url.searchParams,lens.shareView())
+  writeCamera(url.searchParams,lens.shareView())
   history.replaceState(null,'',url)
   dirty=true;last=performance.now();wake();sync()
  }
  $('#train').onclick=()=>open(views)
- $('#speed').onclick=()=>open(speedMenu)
- for(const speed of speeds){
-  const b=document.createElement('button')
-  b.value=speed;b.textContent=speed+'×'
-  b.onclick=()=>{rate=speed;speedMenu.close();updateSettings()}
-  $('#speeds').append(b)
- }
  views.addEventListener('click',e=>{
   const option=e.target.closest('[data-ride],[data-position]')
   if(!option)return
@@ -434,7 +458,7 @@ if($('#viewChoice')){
    audio()
   }
   if(position)lens.setCamera(position)
-  views.close();updateSettings(true)
+  views.close();updateSettings()
  })
  $('#weatherStep').onclick=()=>{
   const next=nextWeather(selected,environment.weather)
@@ -506,7 +530,7 @@ function frame(now){
  }
  const fading=running&&!seeking&&time>endTime-.7
  if(fading||el.style.opacity)el.style.opacity=fading?String(.08+.92*(endTime-time)/.7):''
- if(route?.open)updatePosition()
+ updatePosition()
  if(menu&&!menu.hidden&&Math.floor(time)!==Math.floor(time-dt*rate))soundLabel()
  if(mode!=='mute'&&running)sound?.move(selected,time,yaw)
  ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior(),experience)
@@ -514,6 +538,7 @@ function frame(now){
   caption.textContent=time>=endTime?'下一时刻':'开始旅程'
   $('#start').disabled=false
   if(seek)seek.disabled=false
+  if(speed)speed.disabled=false
   window.dispatchEvent(new Event('journey-ready'))
  }
 }

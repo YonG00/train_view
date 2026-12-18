@@ -2,7 +2,7 @@ import {climate} from './climate.js?v=pass16'
 
 export function journeyClimate(){
  const air=climate()
- for(const name of ['snowfall','aurora','golden','dust','prairieCloud','dawnGlow'])
+ for(const name of ['snowfall','aurora','golden','dust','prairieCloud','dawnGlow','raisedTrack'])
   air.uniforms[name]={value:0}
  return air
 }

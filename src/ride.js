@@ -122,6 +122,7 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
  }
  function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null,mode='high'){
   air.tick(time)
+  air.uniforms.raisedTrack.value=mode==='high'?1:0
   if(mode==='free'){
    chase.fov=cam.fov;chase.near=.16;chase.zoom=zoom;chase.updateProjectionMatrix()
    chase.rotation.set(pitch-.153,yaw-(cam.aspect<1?.994:.754),0,'YXZ')

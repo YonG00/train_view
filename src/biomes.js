@@ -1,3 +1,4 @@
+import {groundDetail} from './ground-detail.js'
 // Terrain colour and lighting in world metres. Use different projections on
 // cliff faces and on scree slopes. The detail map contains no horizon or sky.
 export const landSurface=`
@@ -5,6 +6,7 @@ varying vec3 P,N;
 varying float hollow;
 uniform sampler2D grain,shadeMap,relief;
 uniform float clock,dust,prairieCloud;
+${groundDetail}
 float n(vec2 q){return texture2D(grain,q/256.,-.65).r;}
 void main(){
  if(P.y<0.)discard;
@@ -112,8 +114,13 @@ void main(){
  float span=1.-smoothstep(2.3,5.7,abs(q.y-(32.-P.y)*.97));
  vec2 delta=vec2(mod(q.x+16.,32.)-16.,q.y*.77);
  float pier=1.-smoothstep(1.6,3.7,length(delta));
- float contact=max(.87*span+.51*pier,shade*(1.-smoothstep(590.,765.,abs(q.y))));
+ float contact=max(raisedTrack*(.87*span+.51*pier),shade*(1.-smoothstep(590.,765.,abs(q.y))));
  base*=1.-contact*vec3(.51,.44,.32)*(1.-.67*overcast);
+ #ifdef BADAIN
+  base=verge(base,q,dist,1.);
+ #else
+  base=verge(base,q,dist,1.-smoothstep(.36,1.9,P.y));
+ #endif
  vec3 haze=mix(vec3(.502,.648,.755),vec3(.821,.86,.882),smoothstep(600.,8700.,dist));
  haze=mix(haze,vec3(.993,.898,.764),.48*back);
  #ifdef GUILIN

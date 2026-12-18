@@ -23,18 +23,20 @@ export function lookAround(el,params,wake,play){
  const badge=document.querySelector('#zoom')
  const chooser=document.querySelector('#viewChoice')
  let free=params.get('ride')==='free'
- const freeYaw=()=>neutral()-(scene==='coast'?1.32:.91)
+ let ground=params.get('ride')==='ground'
+ const freeYaw=()=>neutral()-(scene==='coast'?1.32:scene==='tianshan'?.54:scene==='forest'?.72:.68)
  let lookingSide=false
- let scene=params.get('scene')
+ let scene=params.get('scene')||'east'
  // Adjust the initial glance only. Free look still starts in this seat.
  function seatAngle(){
   const portrait=innerWidth<innerHeight
+  if(ground)return neutral()-(portrait?.23:.48)
   if(scene==='tianshan')return portrait?.561:.24
   if(scene==='forest')return portrait?.458:.157
   return scene==='coast'&&portrait?.405:0
  }
- const seatPitch=()=>scene==='tianshan'?.069:0
- const windowPitch=()=>scene==='tianshan'?.143:.097
+ const seatPitch=()=>ground?(scene==='tianshan'?.22:.158):scene==='tianshan'?.069:0
+ const windowPitch=()=>ground?seatPitch():scene==='tianshan'?.143:.097
  let seat=seatAngle()
  let yaw=seat,pitch=seatPitch(),zoom=clampZoom(Number(params.get('zoom'))||1)
  if(params.get('view')==='side'){yaw=side();pitch=windowPitch()}
@@ -53,7 +55,7 @@ export function lookAround(el,params,wake,play){
  const across=()=>neutral()-(innerWidth<innerHeight?2.983:2.466)
  const aislePitch=()=>innerWidth<innerHeight?.037:.095
  if(params.get('view')==='aisle'){yaw=across();pitch=aislePitch()}
- if(free){yaw=freeYaw();pitch=.125}
+ if(free){yaw=freeYaw();pitch=.173}
  const pose=readPose(params.get('pose'),params.get('view'))
  if(pose&&!['train','nose'].includes(params.get('view'))){
   yaw=neutral()+pose[0];pitch=pose[1]
@@ -231,9 +233,16 @@ export function lookAround(el,params,wake,play){
  indicate()
  if(badge)badge.onclick=()=>{forget();magnify(activeZoom()>=3.95?1:Math.floor(activeZoom()+.05)+1)}
  function setRide(type){
-  if(free===(type==='free'))return
+  const reset=atSeat()
+  ground=type==='ground'
+  seat=seatAngle()
+  if(!free&&type!=='free'){
+   if(reset){yaw=eye.yaw=seat;pitch=eye.pitch=seatPitch()}
+   changed=true;indicate();wake()
+   return
+  }
   free=type==='free';lookingSide=false
-  yaw=free?freeYaw():seat;pitch=free?.125:seatPitch();zoom=1
+  yaw=free?freeYaw():seat;pitch=free?.173:seatPitch();zoom=1
   Object.assign(eye,{yaw,pitch,zoom})
   switchView(false)
  }
@@ -246,7 +255,7 @@ export function lookAround(el,params,wake,play){
   if(!free)return outside&&orbit.nose?switchView(false):preset('nose')
   lookingSide=!lookingSide
   yaw=nearest(lookingSide?neutral():neutral()-Math.PI/2)
-  pitch=.125;zoom=1;forget();indicate();wake()
+  pitch=.173;zoom=1;forget();indicate();wake()
  }
  const view=document.querySelector('#view')
  if(view)view.onclick=()=>{
@@ -259,7 +268,7 @@ export function lookAround(el,params,wake,play){
   forget()
   if(activeZoom()>1)magnify(1)
   else if(outside)preset(orbit.nose?'nose':'front')
-  else if(free){yaw=nearest(freeYaw());pitch=.125;lookingSide=false;indicate();wake()}
+  else if(free){yaw=nearest(freeYaw());pitch=.173;lookingSide=false;indicate();wake()}
   else home()
  }
  el.addEventListener('wheel',e=>{

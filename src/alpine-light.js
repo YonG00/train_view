@@ -1,3 +1,4 @@
+import {groundDetail} from './ground-detail.js'
 import * as T from './three.module.min.js'
 import {aerial} from './climate.js?v=pass16'
 
@@ -22,6 +23,7 @@ export const alpineRock=`
  varying float hollow;
  uniform sampler2D grain,relief,shadeMap,topography;
  uniform float clock,golden;
+ ${groundDetail}
  float f(vec2 p){return texture2D(grain,p/256.,.04).r-.5;}
  float exposure(vec3 p){
   vec2 uv=(p.xz+vec2(5150.,7800.))/vec2(18400.,15600.);
@@ -117,7 +119,8 @@ export const alpineRock=`
   float tracks=camp*(1.-smoothstep(1.,3.84,path+2.*loose))*(1.-smoothstep(8.,22.,P.y));
   color=mix(color,vec3(.539,.573,.617)+.129*loose,.27*tracks);
   float rail=1.-smoothstep(2.3,5.7,abs(q.y-(32.-P.y)*.97));
-  float contact=max(.72*rail,stamp*(1.-smoothstep(590.,765.,abs(q.y))));
+  color=snowDrifts(color,q,d);
+  float contact=max(raisedTrack*.72*rail,stamp*(1.-smoothstep(590.,765.,abs(q.y))));
   color*=1.-contact*vec3(.54,.4,.26)*(1.-.67*overcast);
 
   // Veils of blown snow sit in hollows, keeping the upper ridges crisp.

@@ -1,3 +1,4 @@
+import {canopyHeight} from './sightlines.js'
 import {winterCamps,homestead} from './alpine-camp.js?v=window17'
 import {wayside,animalClearing} from './wayside.js?v=window17'
 import {iceAxis,iceWidth} from './alpine-valley.js?v=window17'
@@ -162,8 +163,10 @@ function groves(scene,height,id,uniforms,stamp){
     if(edge+.88*(random()-.5)<line&&random()>.029*(1+wood-glacier)*(.16+shelf))continue
     if(random()<.15)continue
    }else if(random()>.55+.25*patch-clearing)continue
-   const h=karst?.89*(1-.36*clearing)*Math.min(zone?26:19,(9.7+random()*10+zone*1.7)*.83*(.9+.09*patch)):
+   const mature=karst?.89*(1-.36*clearing)*Math.min(zone?26:19,(9.7+random()*10+zone*1.7)*.83*(.9+.09*patch)):
     (4.7+14*random()+2.4*zone)*(.96+.105*patch-.14*clearing)
+   const h=canopyHeight(id,x,d,mature)
+   if(h<1.15)continue
    const hue=random(),lux=(.77+.45*random())*(.88+.17*Math.cos(.016*x-.028*d))
    const rgb=karst?[.125+.139*hue,.22+.12*hue,.083+.049*hue]:
     [.096+.087*hue,.137+.114*hue,.086+.046*hue]

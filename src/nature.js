@@ -43,20 +43,20 @@ const mixes={
   [.68],[.43,0,0,0,0,.13],[.83],[.51,0,0,0,0,.14],[.61]
  ],
  coast:[
-  [.51,     .76,    0,      0,      0],   // rocky point
-  [.82,     .48,    0,      0,      0],   // windy ridge
-  [.69,     .64,    0,      0,      0],   // open sea
-  [.57,     .52,    .23,    0,      0],   // sheltered harbour
-  [.43,     .80,    0,      0,      0]    // beach
+  [.51,.76,0,0,0,.13,0,0,0,.24], // rocky point
+  [.82,.48,0,0,0,.09,0,0,0,.08], // windy ridge
+  [.69,.64],                     // open sea
+  [.57,.52,0,0,0,.33,0,0,0,.29], // sheltered harbour
+  [.43,.80,0,0,0,.18,0,0,0,.14]  // beach
  ]
 }
 const names=['wind',...Object.keys(tracks)]
 const hours={
  // wind, wave, river, daylight forest, cicadas, crickets
- sunrise:[.61,.77,.9,1.26,.07,.12],
+ sunrise:[.57,.76,.9,1.41,.04,.045],
  day:    [1,1,1,1,1,0],
- sunset: [.71,.86,.91,.55,.29,.64],
- night:  [.44,.68,.75,0,0,1]
+ sunset: [.68,.86,.91,.41,.39,.87],
+ night:  [.32,.58,.72,0,0,1]
 }
 const outside={
  clear:[1,1,1,1,1,0],cloud:[.87,1.08,.98,.69,.65,0],snow:[.78,.68,.74,0,0,0],
@@ -93,11 +93,15 @@ export function natureMix(route,time,weather='clear',light='day'){
   const k=factors[key]
   mix[key]=Math.min(1,mix[key]*hour[k]*sky[k])
  })
- mix.summer*=.29
- if(id==='coast')mix.tide*=.83
+ mix.summer*=.6
+ if(id==='coast'){
+  // Close wash on stones survives the lull in offshore breakers at night.
+  mix.tide*=.83
+  mix.lap*=light==='night'?1.5:light==='sunset'?1.08:.7
+ }
  // Gate distant calls at the two overflights, and fade the lark between
  // phrases. The ice stream stays frozen even when the time changes.
- mix.gull*=proximity(time,gulls,5.9)
+ mix.gull*=id==='coast'?proximity(time,[3,18,99,116,148],10):proximity(time,gulls,5.9)
  mix.lark*=.32+.68*(.5+.5*Math.sin(.49*time+.57*Math.sin(.23*time)))**2
  mix.sand=0
  if(id==='badain'){
@@ -110,17 +114,31 @@ export function natureMix(route,time,weather='clear',light='day'){
  if(id==='forest'){
   mix.stream*=proximity(time,[33,42],10.5)
   mix.pine*=.69+.14*Math.sin(.47*time)
-  if(weather==='snow')mix.snow+=.193
+  if(weather==='snow')mix.pine*=.5
   mix.snow*=.84+.117*Math.cos(.255*time)
  }
  if(id==='guilin')mix.lap*=.79+.19*Math.cos(.34*time)
  if(id==='tianshan'){
   mix.snow*=.81+.12*Math.cos(.233*time)
-  if(weather==='snow')mix.snow+=.062
+  if(weather==='snow')mix.snow*=.68
  }
- if(weather==='blizzard')mix.snow=Math.min(.994,mix.snow+.43)
+ // Snowfall is close and intermittent. Windblown snow has a deeper,
+ // stronger gust from the ridge; in calm weather the flakes are silent.
+ mix.flakes=weather==='snow'?.57:weather==='blizzard'?.84:0
+ if(weather==='blizzard'){
+  const gust=.5+.5*Math.sin(time*.76+.73*Math.sin(time*.46))
+  mix.snow=Math.min(.99,mix.snow+.34+.29*gust)
+  mix.wind=Math.min(1,mix.wind+.29*gust)
+ }
+ if(id==='forest')mix.pine*=light==='night'?.62:light==='sunrise'?1.38:1
  mix.crickets=(cricket[id]||0)*hour[5]*sky[4]
  mix.rain=sky[5]
+ if(weather==='sunshower')mix.rain*=.66+.31*Math.sin(time*.51+.83*Math.sin(.12*time))
+ if(weather==='drizzle')mix.rain*=.78
+ if(mix.rain){
+  mix.rain*=light==='night'?.89:light==='sunrise'?.95:1
+  mix.wind*=.79
+ }
  // Broad open air is the main subject in the dunes. In a sheltered
  // valley, leave space for the stream and bamboo instead.
  const exposed=id==='badain'||id==='tianshan'||id==='prairie'
@@ -134,13 +152,13 @@ export function soundDetail(route,t,weather,light){
  const wind={coast:'海风',east:'田野风',tianshan:'雪岭风',qinghai:'湖风',badain:'沙丘风',
   forest:'松涛',prairie:'草原风',guilin:'竹林风'}
  const sounds=[wind[route]||'风声']
- if(weather==='snow'||weather==='blizzard')sounds.push('风雪')
- else if(m.rain)sounds.push(weather==='storm'?'雷雨':'雨声')
+ if(m.flakes)sounds.push(weather==='snow'?'落雪':'风雪')
+ else if(m.rain)sounds.push(({storm:'雷雨',sunshower:'阵雨',drizzle:'细雨'})[weather]||'雨声')
  else if(m.lark>.04)sounds.push('云雀')
  else if(m.gull>.026)sounds.push('水鸟')
  else if(m.grove>.074)sounds.push('林鸟')
  else if(m.crickets>.06||m.summer>.043)sounds.push('虫鸣')
- if(m.tide>.1)sounds.push('潮声')
+ if(m.tide>.1)sounds.push(light==='night'?'夜潮':'潮声')
  else if(m.lap>.024)sounds.push(route==='guilin'?'江水':route==='badain'?'海子水声':'湖浪')
  else if(m.stream>.07)sounds.push('溪流')
  else if(m.sand>.05)sounds.push('流沙')
@@ -240,13 +258,75 @@ function rainfall(ctx){
  return b
 }
 
+// Short grains of dry snow brushing a surface, clustered by gust. Use
+// independent, gently panned transients instead of a second wind loop.
+function flurries(ctx){
+ const rng=randomStream(1397),rate=ctx.sampleRate
+ const b=ctx.createBuffer(2,rate*13,rate)
+ for(let c=0;c<2;c++){
+  const data=b.getChannelData(c)
+  for(let t=.11;t<12.92;t+=.002+rng()*.024){
+   const gust=.57+.26*Math.sin(2.11*t)+.17*Math.cos(.74*t+c*.32)
+   const amp=(.014+.143*rng()**3)*gust
+   const start=Math.floor(t*rate),life=.004+.018*rng()
+   const a=1-Math.exp(-13500/rate)
+   let dry=0,warm=0
+   for(let j=0;j<life*rate;j++){
+    dry+=a*(2*rng()-1-dry)
+    warm+=.12*(dry-warm)
+    data[start+j]+=amp*(dry-warm)*Math.sin(Math.PI*j/(life*rate))**2
+   }
+  }
+ }
+ return b
+}
+
+// Colour the moving air, water and precipitation independently. This also
+// keeps the calls and insects intelligible over softer evening backgrounds.
+export function ambienceTone(weather,light){
+ const evening=light==='night'?.52:light==='sunset'?.75:light==='sunrise'?.86:1
+ const cover=({fog:.46,seaFog:.42,lakeHaze:.6,cloud:.82,snow:.48,blizzard:.73,
+  drizzle:.71,storm:.78,sandstorm:.62})[weather]||1
+ const rain=({sunshower:7900,drizzle:4300,rain:6100,storm:5300})[weather]||6200
+ return {water:8700*evening*cover,air:7200*evening*cover,rain:rain*(.7+.3*evening)}
+}
+
+// The mountain nights and snow fields can be much quieter than the surf.
+// Set a gentle trim from layer gains, never from instantaneous samples:
+// waves and individual calls retain their dynamics without a pumping gate.
+export function balance(mix){
+ let power=0
+ for(const [key,value] of Object.entries(mix)){
+  const weight=key==='flakes'?.21:key==='crickets'?.25:key==='wind'?.74:1
+  power+=(weight*value)**2
+ }
+ const gain=1+3.7/(1+power/.039)
+ for(const key of Object.keys(mix))mix[key]=Math.min(1,mix[key]*gain)
+ return mix
+}
+
 export function natureBed(ctx,output,decode){
- const channels={},pending=new Set()
+ const channels={},pending=new Set(),buses={}
+ const groups={tide:'water',lap:'water',stream:'water',pine:'air',snow:'air',sand:'air',rain:'rain'}
+ let lastTone
+ function color(condition,moment){
+  const preset=condition+'-'+moment
+  if(lastTone===preset)return
+  lastTone=preset
+  for(const [name,hz] of Object.entries(ambienceTone(condition,moment))){
+   if(!buses[name]){
+    const filter=buses[name]=ctx.createBiquadFilter()
+    filter.type='lowpass'
+    filter.connect(output)
+   }
+   buses[name].frequency.setTargetAtTime(Math.min(.45*ctx.sampleRate,hz),ctx.currentTime,.29)
+  }
+ }
  let mix,activeRoute,last=-Infinity,weather='clear',light='day'
  function start(key,buffer){
   const level=channels[key]=ctx.createGain()
   level.gain.value=0
-  level.connect(output)
+  level.connect(buses[groups[key]]||output)
   const src=ctx.createBufferSource()
   src.buffer=buffer;src.loop=true
   if(key in tracks){
@@ -266,6 +346,7 @@ export function natureBed(ctx,output,decode){
   activeRoute=route;last=t
   mix=natureMix(route,t,weather,light)
   mix.wind*=1+.069*Math.sin(t*.56)+.097*Math.sin(t*.213-.9)
+  balance(mix)
   for(const [key,level] of Object.entries(channels)){
    level.gain.setTargetAtTime(mix[key],ctx.currentTime,jumped?.22:.42)
   }
@@ -273,11 +354,15 @@ export function natureBed(ctx,output,decode){
  function select(route,t,condition='clear',moment='day'){
   weather=condition
   light=moment
-  if(!channels.sand&&route==='badain')start('sand',driftingSand(ctx))
-  if(!channels.crickets&&cricket[route]&&light!=='day')start('crickets',crickets(ctx))
-  if(!channels.rain&&(weather==='rain'||weather==='storm'))start('rain',rainfall(ctx))
   const id=Object.hasOwn(mixes,route)?route:'east'
+  color(weather,light)
   move(id,t,true)
+  // A direct weather link must sound the same as arriving via a different
+  // condition. Start exactly the layers requested by the current mix.
+  if(!channels.sand&&id==='badain')start('sand',driftingSand(ctx))
+  if(!channels.crickets&&cricket[id]&&light!=='day')start('crickets',crickets(ctx))
+  if(!channels.rain&&mix.rain>0)start('rain',rainfall(ctx))
+  if(!channels.flakes&&mix.flakes>0)start('flakes',flurries(ctx))
   // Load only sounds used along this journey. Reuse buffers on return.
   for(const key of Object.keys(tracks)){
    if(!mixes[id].some(row=>row[names.indexOf(key)]>0))continue

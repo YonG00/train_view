@@ -1,3 +1,4 @@
+import {groundCover} from './ground-cover.js'
 import {wayside} from './wayside.js?v=window17'
 import {localHorizon} from './horizon.js?v=range8'
 import {inland,coastSlope} from './inland.js?v=pass16'
@@ -35,7 +36,7 @@ const shore=x=>bay(x)+14*Math.sin(x*.017)+12*Math.cos(x*.031)-27*Math.exp(-.0000
 // strait on open water, easing back to the beach at the opposite headland.
 export function coastalGlide(x){
  const d=bay(x)+6+5*Math.sin(x*.017)
- return {z:-(d+Math.hypot(d,16))*.5,y:3.1+.42*Math.sin(x*.017)+.24*Math.cos(x*.031)}
+ return {z:-(d+Math.hypot(d,16))*.5,y:4.45+.54*Math.sin(x*.009)+.21*Math.cos(x*.017)}
 }
 
 const ocean=seaLight(coastLine)
@@ -397,12 +398,13 @@ export async function coast(scene,climate){
   points.push([x,30+19*Math.exp(-((x-3630)**2)/118000),-350-.00024*(x-3660)**2,1.33])
  const right=inland(scene,uniforms,coastSlope(relief,shoreHeight),points,true)
  lamps(scene,climate.uniforms,points)
+ const cover=groundCover(scene,uniforms,'coast')
  const shade=atmosphere(scene,climate.uniforms,dome,water)
  shade()
  scene.fog=new T.FogExp2(0xc5dbe6,.00058)
  const sun=new T.DirectionalLight(0xffefd6,2.12);sun.position.set(5,7,-4)
  scene.add(sun,new T.HemisphereLight(0xf6fcff,0xb0c3d9,1.76))
- const place=groundRoute(scene,shoreHeight,coastalGlide)
+ const place=groundRoute(scene,shoreHeight,{walk:coastalGlide,cover})
  const lighting=skyLighting(scene,climate.uniforms)
  const mirror=new T.PerspectiveCamera()
  const render=(renderer,camera,t,moving,external=null,target=null,farWindow=false,mode='high')=>{

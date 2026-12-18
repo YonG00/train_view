@@ -1,3 +1,4 @@
+import {canopyHeight} from './sightlines.js'
 import * as T from './three.module.min.js'
 import {randomStream} from './random.js'
 import {dataFile} from './landscape-data.js'
@@ -192,6 +193,10 @@ export function woodland(scene,land,uniforms){
 // granite clear, and use the same height functions as the actual collision mesh.
 export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight){
  const stand=crowns(uniforms,true),rand=randomStream(17337),groups=new Map()
+ function shrub(x,d,y,h,a,b,light){
+  const size=canopyHeight('coast',x,d,h)
+  if(size>.42)plant(x,d,y,size,a,b,light)
+ }
  function plant(x,d,y,h,a,b,light){
   if(Math.abs(d)<9)return
   const id=Math.floor(x/320)+':'+Math.floor(d/320)
@@ -222,15 +227,15 @@ export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight
   const d=shore(x)-34-rand()*23-5*gap
   if(d<13||gap<-.81)continue
   const size=(1.38+rand()*4.6)*(.94+.29*gap)
-  plant(x,d,shoreHeight(x,d),size,0,.17,.89)
+  shrub(x,d,shoreHeight(x,d),size,0,.17,.89)
   // Keep the exposed high bank of the long eastern cove vegetated too.
   if(d>58)for(let j=0;j<3;j++){
    const depth=10+rand()*(d-13)
-   plant(x,depth,shoreHeight(x,depth),2+rand()*4,0,.12,.75)
+   shrub(x,depth,shoreHeight(x,depth),2+rand()*4,0,.12,.75)
   }
   if(gap>.08){
    const depth=d-5.5*rand()
-   plant(x+1,depth,shoreHeight(x+1,depth),.93*size,0,.14,.76)
+   shrub(x+1,depth,shoreHeight(x+1,depth),.93*size,0,.14,.76)
   }
  }
  // Low maritime thickets bind the sandy strip to the railway embankment.
@@ -239,7 +244,7 @@ export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight
   const cover=.5+.31*Math.sin(.057*x+.078*d)+.33*Math.cos(.026*x-.12*d)
   if(rand()>cover)continue
   const h=2.2+rand()*4.8
-  plant(x,d,shoreHeight(x,d),h,0,.06,.88)
+  shrub(x,d,shoreHeight(x,d),h,0,.06,.88)
  }
  highland(plant,rand)
  const trees=[]

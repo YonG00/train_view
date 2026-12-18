@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {setTimeout as delay} from 'node:timers/promises'
-import {natureMix,soundDetail} from '../src/nature.js'
+import {natureMix,soundDetail,ambienceTone} from '../src/nature.js'
+import {weatherMenu} from '../src/local-weather.js'
 import {journeys,endTime} from '../src/stations.js'
 import {travelSound} from '../src/soundscape.js'
 
@@ -79,17 +80,18 @@ function harness(t){
 test('starting on the coast requests no railway sounds and reuses loops when switching',async t=>{
  const {sound,sources,urls,wait,train,nature}=harness(t)
  sound.select('nature','coast',0)
- await wait(3)
- assert.deepEqual(urls.sort(),['stream.mp3','tide.mp3'])
+ await wait(4)
+ assert.deepEqual(urls.sort(),['gull.mp3','lap.mp3','tide.mp3'])
  assert.equal(train.gain.value,0)
  assert.equal(nature.gain.value,1)
  for(const s of sources){
-  assert.equal(s.output.output,nature)
+  const bus=s.output.output
+  assert.equal(bus.type==='lowpass'?bus.output:bus,nature)
   assert.ok(s.loop)
  }
  sound.select('nature','east',43)
- await wait(5)
- assert.deepEqual(urls.sort(),['grove.mp3','stream.mp3','summer.mp3','tide.mp3'])
+ await wait(7)
+ assert.deepEqual(urls.sort(),['grove.mp3','gull.mp3','lap.mp3','stream.mp3','summer.mp3','tide.mp3'])
  for(const s of sources.filter(s=>s.buffer.bytes)){
   assert.ok(s.buffer.bytes>60000)
   assert.equal(s.startAt,.25)
@@ -99,7 +101,7 @@ test('starting on the coast requests no railway sounds and reuses loops when swi
  assert.equal(sea.output.gain.value,0)
  sound.select('nature','coast',149)
  assert.ok(sea.output.gain.value>.5)
- assert.equal(urls.length,4)
+ assert.equal(urls.length,6)
  sound.select('mute','coast',149)
  assert.equal(nature.gain.value+train.gain.value,0)
 })
@@ -154,22 +156,23 @@ test('a late train recording is still behind a zero gain, with wind available of
 test('rain is synthesized on demand only in the nature mix and stops on clearing',async t=>{
  const {sound,sources,wait,train,nature,urls}=harness(t)
  sound.select('nature','coast',0)
- await wait(3)
- sound.select('nature','coast',0,'rain')
  await wait(4)
+ sound.select('nature','coast',0,'rain')
+ await wait(5)
  const rain=sources.at(-1).output
  const wet=rain.gain.value
  assert.ok(wet>0)
- assert.equal(rain.output,nature)
+ assert.equal(rain.output.type,'lowpass')
+ assert.equal(rain.output.output,nature)
  sound.select('nature','east',120,'storm')
- await wait(6)
+ await wait(8)
  assert.ok(rain.gain.value>wet)
  assert.equal(train.gain.value,0)
  assert.ok(urls.every(url=>!url.startsWith('g80')))
  sound.select('nature','east',120,'clear')
  assert.equal(rain.gain.value,0)
  sound.select('nature','east',120,'storm')
- assert.equal(sources.length,6)
+ assert.equal(sources.length,8)
  sound.select('mute','east',120,'storm')
  assert.equal(nature.gain.value,0)
 })
@@ -212,7 +215,7 @@ test('daylight and weather changes retune a running mix without railway audio',a
 test('thunder is delayed and stops on pause, clearing, muting or seeking',async t=>{
  const {sound,sources,wait,train,nature}=harness(t)
  sound.select('nature','coast',4.1,'storm','day')
- await wait(4)
+ await wait(5)
  sound.move('coast',4.26,0)
  assert.ok(sources.every(s=>s.loop))
  for(const [mode,condition] of [['mute','storm'],['nature','clear'],['train','storm']]){
@@ -259,4 +262,36 @@ test('changing from winter to grassland silences the blizzard and reuses the rig
  assert.equal(snow.output.gain.value,0)
  assert.ok(sources.at(-1).output.gain.value>0)
  assert.deepEqual(urls,['snow.mp3','lark.mp3'])
+})
+
+for(const [route,sky,count] of [['east','sunshower',5],['guilin','drizzle',4],['forest','snow',5],['tianshan','blizzard',3]]){
+ test(route+' starts precipitation on a direct '+sky+' link and clears it on a weather change',async t=>{
+  const {sound,wait,sources,train}=harness(t)
+  sound.select('nature',route,21,sky,'day')
+  await wait(count)
+  const layer=sources[1]
+  assert.equal(layer.buffer.bytes,undefined)
+  assert.ok(layer.output.gain.value>0)
+  sound.select('nature',route,21,'clear','day')
+  assert.equal(layer.output.gain.value,0)
+  sound.select('nature',route,21,sky,'day')
+  assert.ok(layer.output.gain.value>0)
+  assert.equal(sources.length,count)
+  assert.equal(train.gain.value,0)
+ })
+}
+
+test('local hours and weather change both the shoreline mix and its timbre',()=>{
+ const sea=(sky,light)=>natureMix('coast',3,sky,light)
+ assert.ok(sea('clear','sunrise').gull>sea('clear','day').gull)
+ assert.equal(sea('clear','night').gull+sea('storm','day').gull,0)
+ assert.ok(sea('clear','night').lap>sea('clear','day').lap)
+ assert.equal(natureMix('coast',110).stream,0)
+ assert.ok(ambienceTone('seaFog','day').water<ambienceTone('clear','day').water)
+ assert.ok(ambienceTone('clear','night').air<ambienceTone('clear','sunrise').air)
+ for(const route in journeys)for(const sky in weatherMenu(route)){
+  const mixes=['sunrise','day','sunset','night'].map(hour=>natureMix(route,33,sky,hour))
+  for(const m of mixes)for(const gain of Object.values(m))assert.ok(gain>=0&&gain<=1,route+' '+sky)
+  assert.equal(new Set(mixes.map(m=>JSON.stringify(m))).size,4,route+' '+sky)
+ }
 })

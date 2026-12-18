@@ -9,7 +9,10 @@ export function alignment(height){
  const levels=new Float32Array(COUNT)
  for(let i=0;i<COUNT;i++){
   const x=START+i*STEP
-  levels[i]=max(1.3,height(x,0))+.56
+  // A shallow, continuous earth embankment clears verge grasses without
+  // raising a bridge over the valley. Keep the causeway low over open water.
+  const y=height(x,0)
+  levels[i]=max(1.3,y+2.15*T.MathUtils.smoothstep(y,-1,3))+.56
  }
  // Limit gradients before rounding the crests and sags.
  for(let i=1;i<COUNT;i++)levels[i]=min(levels[i],levels[i-1]+.035*STEP)
@@ -33,23 +36,25 @@ export function alignment(height){
  // Use the local terrain envelope rather than tracking every 5 m mesh vertex.
  // The soft maximum anticipates rises without snapping at a crest.
  function drift(x){
-  const d=2.3*sin(x*.007)+1.28*cos(.014*x)
+  // Glide along the meadow on the scenic side, clear of the drainage
+  // ditch and a few metres before the first saplings.
+  const d=13.5+3.7*sin(x*.004)+1.95*cos(.011*x)
   const origin=5*Math.floor(x/5)
   let sum=0
-  for(let i=-5;i<=6;i++){
+  for(let i=-10;i<=11;i++){
    const u=origin+5*i
-   const w=max(0,1-((u-x)/30)**2)
-   const ground=max(0,height(u,d),height(u,0),height(u,Math.sign(d)*5))
-   sum+=w*w*w*Math.exp(1.9*(ground-.005*(x-u)**2))
+   const w=max(0,1-((u-x)/55)**2)
+   const ground=max(0,height(u,d),height(u,d-4),height(u,d+4))
+   sum+=w*w*w*Math.exp(.7*(ground-.0016*(x-u)**2))
   }
-  return {z:-d,y:2.28+Math.log(sum/3.6)/1.9}
+  return {z:-d,y:5.65+.44*sin(.0057*x)+Math.log(sum/7.4)/.7}
  }
  return {rail,levels,bed,height,drift}
 }
 
 // Only the first few rows of the terrain tiles change when switching modes.
 // Retain the original vertices so leaving the railway restores natural ground.
-export function groundRoute(scene,height,walk){
+export function groundRoute(scene,height,{walk,cover}={}){
  const path=alignment(height)
  let patches,active=false
  function collect(){
@@ -80,6 +85,8 @@ export function groundRoute(scene,height,walk){
  return (cam,x,external,mode,build)=>{
   const low=mode==='ground',free=mode==='free'
   adjust(low)
+  // A full-train orbit sees no detail at blade scale.
+  cover?.(x,path,external&&!external.nose&&!free?'high':mode)
   if(external&&!free&&!train)train=build(path)
   if(free){
    const {y,z}=walk?walk(x):path.drift(x)

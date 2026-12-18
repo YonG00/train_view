@@ -1,3 +1,4 @@
+import {groundDetail} from './ground-detail.js'
 import {waterLight} from './climate.js?v=pass16'
 // The outdoor pass works in display-referred RGB, including the reflection target.
 // P is the fragment position in the valley. Y=0 is the water plane.
@@ -61,6 +62,7 @@ vec3 air(vec3 base,vec3 ray,float range){
 
 export const landCode=atmosphere+`
 uniform sampler2D shadows;
+${groundDetail}
 varying vec3 N;
 varying vec2 light;
 float stone(vec2 p){
@@ -124,6 +126,7 @@ vec3 paddies(vec2 p,float dist,float illumination){
   vec2 boundary=(.5-abs(fract(q/cells)-.5))*cells;
   float furrow=min(boundary.x,boundary.y);
   float a=f(q*.135),b=f(p*.37),c=f(p*3.72);
+  c=mix(.5,c,.39+.61*smoothstep(16.,96.,dist));
   float line=sin((q.y+seed*q.x*.12)*12.+b)*exp(-dist*.019);
   float wheel=1.-smoothstep(.025,.105,abs(fract(q.y*.217)-.5));
   vec3 paddy=mix(vec3(.209,.375,.084),vec3(.842,.696,.226),pow(seed,1.7));
@@ -137,7 +140,7 @@ vec3 paddies(vec2 p,float dist,float illumination){
    float crop=sin(17.*q.y+2.1*a)*(1.-smoothstep(.12,.31,fwidth(q.y)));
    float leveePath=1.-smoothstep(.42,.99,furrow);
    float tire=1.-smoothstep(.038,.118,abs(abs(fract(q.y*.14)-.5)-.17));
-   paddy*=.79+.4*leaf+.086*crop-.113*tire;
+   paddy*=.79+.4*leaf+.045*crop-.113*tire;
    float tufts=smoothstep(.48,.73,leaf);
    paddy+=vec3(.062,.065,.029)*tufts;
    paddy=mix(paddy,vec3(.747,.681,.517)*(.63+.51*leaf),.4*leveePath);
@@ -158,7 +161,7 @@ void main(){
   if(P.y<19.){
     float plots=smoothstep(.906,.996,n.y)*(1.-smoothstep(6.,17.,P.y))*smoothstep(1.6,3.2,P.y);
     #ifdef INLAND
-     plots*=smoothstep(6.,31.,P.z);
+     plots*=1.-smoothstep(.0,18.,P.z)*(1.-smoothstep(13.,31.,P.z));
      #ifdef COAST
       plots*=smoothstep(72.,153.,P.z);
      #endif
@@ -181,7 +184,7 @@ void main(){
   #ifdef COAST
    if(P.z<76.||P.y<5.){
     vec2 q=P.xz;
-    float wet=f(q*1.4)-.5;
+    float wet=(f(q*1.4)-.5)*(.47+.53*smoothstep(14.,74.,dist));
     float moss=f(q*.086)-.5+.47*(f(q*.32)-.5);
     float clump=smoothstep(.16,.81,f(q*.026)+.48*moss+.26*wet);
     vec3 grass=mix(vec3(.12,.203,.109),vec3(.39,.434,.212),clump);
@@ -206,7 +209,7 @@ void main(){
    shadow*=smoothstep(-.1,4.,P.z);
   #endif
   #if EAST
-   if(P.z> -8.){
+   if(raisedTrack>.5&&P.z> -8.){
     float dx=mod(P.x+16.,32.)-16.;
     float contact=length(vec2(dx*.47,P.z*.43));
     float base=1.-smoothstep(.81,1.95,contact);
@@ -217,6 +220,11 @@ void main(){
    }
   #endif
   c*=1.-vec3(.53,.44,.28)*shadow*(1.-smoothstep(510.,650.,abs(P.z)));
+  #ifdef COAST
+   c=verge(c,P.xz,dist,1.-smoothstep(2.85,4.32,P.y));
+  #else
+   c=verge(c,P.xz,dist,1.-smoothstep(.38,1.7,P.y));
+  #endif
   gl_FragColor=vec4(air(c,ray,dist),1.);
 }`
 

@@ -1,3 +1,4 @@
+import {canopyHeight} from './sightlines.js'
 import * as T from './three.module.min.js'
 import {lane} from './countryside.js'
 import {randomStream} from './random.js'
@@ -94,7 +95,7 @@ export function vegetation(scene,height,uniforms,east){
    }
    vec4 leaf=texture2D(atlas,sampleAt,-.19);
    if(dist<76. && shutter>0.){
-    vec2 stepUV=vec2(.0055*shutter*(1.-smoothstep(22.,76.,dist)),0.);
+    vec2 stepUV=vec2(.0016*shutter*(1.-smoothstep(22.,76.,dist)),0.);
     leaf=(2.*leaf+texture2D(atlas,sampleAt-stepUV)+texture2D(atlas,sampleAt+stepUV))*.25;
    }
    if(leaf.a<.24) discard;
@@ -133,7 +134,9 @@ export function vegetation(scene,height,uniforms,east){
     if(ground<.21||d<6||(!east&&(d>935||ground>163)))return
     if(Math.abs(ground-height(x+3,d+3))>3.9)return
     if(east&&d>255&&ground>7+rng()*5)return
-    const base=ground-h*.115-.39,top=ground+h
+    if(east)h=canopyHeight('east',x,d,h)
+    if(h<.66)return
+    const base=ground-h*.115-Math.min(.39,.12*h),top=ground+h
     const w=h*(tall?.47+rng()*.38:.77+rng()*.55)
     const light=(.59+rng()*.47)*(1-.37*Math.min(1,d/890))
     const red=light*(.81+rng()*.32)

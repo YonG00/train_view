@@ -1,3 +1,4 @@
+import {groundCover} from './ground-cover.js'
 import {wayside} from './wayside.js?v=window17'
 import {localHorizon} from './horizon.js?v=range8'
 import {inland,valleySlope} from './inland.js?v=pass16'
@@ -84,12 +85,13 @@ export async function gorge(scene,climate){
  const update=riverLife(scene,land.sample,uniforms,east,windows)
  const right=inland(scene,uniforms,valleySlope(land.sample,horizon.sample),windows)
  lamps(scene,climate.uniforms,windows)
+ const cover=east?groundCover(scene,uniforms,'east'):null
  const shade=atmosphere(scene,climate.uniforms,dome,glass)
  const updateForest=east?woodland(scene,land,uniforms):null
  shade()
  const lighting=skyLighting(scene,climate.uniforms)
  const mirrored=new T.PerspectiveCamera()
- const place=groundRoute(scene,land.sample)
+ const place=groundRoute(scene,land.sample,{cover})
  const render=(renderer,cam,t,moving,outside=null,target=null,farWindow=false,mode='high')=>{
    if(portrait!==(cam.aspect<1)){
     portrait=cam.aspect<1
@@ -99,7 +101,7 @@ export async function gorge(scene,climate){
    lighting();updateHorizon()
    cam.position.set(x,east?35:43,0)
    place(cam,x,outside,mode,path=>outsideTrain(scene,sky,climate.uniforms,path,shade))
-   uniforms.shutter.value=moving?1:0
+   uniforms.shutter.value=moving&&mode==='high'?1:0
    dome.position.copy(cam.position)
    uniforms.clock.value=t
    if(target)uniforms.screen.value.set(target.width,target.height)
