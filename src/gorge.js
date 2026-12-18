@@ -8,6 +8,7 @@ import {atmosphere,lamps,skyLighting} from './climate.js?v=pass16'
 import {groundVertex,basicVertex,landCode,riverCode} from './gorge-shaders.js?v=pass16'
 import {randomStream} from './random.js'
 import {woodlandData,woodland} from './forest.js?v=pass16'
+import {groundRoute} from './ground-route.js'
 import {outsideTrain} from './train.js?v=snow12'
 import {riverLife} from './river-life.js?v=snow12'
 
@@ -41,7 +42,9 @@ async function readGrid(folder,name,x0,d0,step,nx,nd){
     exposure.array[k*2]=values[s+2];exposure.array[k*2+1]=values[s+3]
    }
    geo.computeBoundingSphere()
-   scene.add(new T.Mesh(geo,material))
+   const surface=new T.Mesh(geo,material)
+   surface.userData.corridor=d0+z*step===0
+   scene.add(surface)
   }
  }
  function sun(x,d){
@@ -86,8 +89,8 @@ export async function gorge(scene,climate){
  shade()
  const lighting=skyLighting(scene,climate.uniforms)
  const mirrored=new T.PerspectiveCamera()
- let train
- const render=(renderer,cam,t,moving,outside=null,target=null,farWindow=false)=>{
+ const place=groundRoute(scene,land.sample)
+ const render=(renderer,cam,t,moving,outside=null,target=null,farWindow=false,mode='high')=>{
    if(portrait!==(cam.aspect<1)){
     portrait=cam.aspect<1
     reflection.setSize(portrait?360:640,portrait?640:360)
@@ -95,15 +98,14 @@ export async function gorge(scene,climate){
    const x=t*47
    lighting();updateHorizon()
    cam.position.set(x,east?35:43,0)
-   if(outside&&!train){train=outsideTrain(scene,sky,climate.uniforms);shade()}
-   train?.(cam,x,outside)
+   place(cam,x,outside,mode,path=>outsideTrain(scene,sky,climate.uniforms,path,shade))
    uniforms.shutter.value=moving?1:0
    dome.position.copy(cam.position)
    uniforms.clock.value=t
    if(target)uniforms.screen.value.set(target.width,target.height)
    else renderer.getDrawingBufferSize(uniforms.screen.value)
    walkers?.(t);update(x,t)
-   updateForest?.(x);right(x,farWindow||!!outside)
+   updateForest?.(x);right(x,farWindow||mode==='free'||!!outside)
    // Water is a horizontal mirror. Render it from the reflected eye, reversing
    // vertical orientation only when sampling the target, never the landscape.
    mirrored.copy(cam)

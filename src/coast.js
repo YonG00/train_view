@@ -14,6 +14,7 @@ import {skyCode} from './sky.js?v=pass16'
 import {atmosphere,lamps,skyLighting} from './climate.js?v=pass16'
 import {basicVertex} from './gorge-shaders.js?v=pass16'
 import {randomStream} from './random.js'
+import {groundRoute} from './ground-route.js'
 import {outsideTrain} from './train.js?v=snow12'
 
 // Nan'ao-inspired visual itinerary. x runs along the viaduct, d out to sea.
@@ -24,9 +25,18 @@ const coastLine=`float shore(float x){
  +82.*smoothstep(6260.,6770.,x)*(1.-smoothstep(6880.,7450.,x));
 }`
 const smooth=(a,b,x)=>{const f=Math.min(1,Math.max(0,(x-a)/(b-a)));return f*f*(3-2*f)}
-const shore=x=>67+29*Math.sin(x*.006)+14*Math.sin(x*.017)+12*Math.cos(x*.031)-27*Math.exp(-.000093*(x-232)**2)
+const bay=x=>67+29*Math.sin(x*.006)
  -152*smooth(2420,3130,x)*(1-smooth(4180,4780,x))
  +82*smooth(6260,6770,x)*(1-smooth(6880,7450,x))
+
+const shore=x=>bay(x)+14*Math.sin(x*.017)+12*Math.cos(x*.031)-27*Math.exp(-.000093*(x-232)**2)
+
+// Follow the large coves instead of weaving around each rock. Cross the
+// strait on open water, easing back to the beach at the opposite headland.
+export function coastalGlide(x){
+ const d=bay(x)+6+5*Math.sin(x*.017)
+ return {z:-(d+Math.hypot(d,16))*.5,y:3.1+.42*Math.sin(x*.017)+.24*Math.cos(x*.031)}
+}
 
 const ocean=seaLight(coastLine)
 
@@ -392,18 +402,17 @@ export async function coast(scene,climate){
  scene.fog=new T.FogExp2(0xc5dbe6,.00058)
  const sun=new T.DirectionalLight(0xffefd6,2.12);sun.position.set(5,7,-4)
  scene.add(sun,new T.HemisphereLight(0xf6fcff,0xb0c3d9,1.76))
- let train
+ const place=groundRoute(scene,shoreHeight,coastalGlide)
  const lighting=skyLighting(scene,climate.uniforms)
  const mirror=new T.PerspectiveCamera()
- const render=(renderer,camera,t,moving,external=null,target=null,farWindow=false)=>{
+ const render=(renderer,camera,t,moving,external=null,target=null,farWindow=false,mode='high')=>{
   const x=t*47
   lighting();updateHorizon()
   camera.position.set(x,35,0)
-  if(external&&!train){train=outsideTrain(scene,sky,climate.uniforms);shade()}
-  train?.(camera,x,external)
+  place(camera,x,external,mode,path=>outsideTrain(scene,sky,climate.uniforms,path,shade))
   dome.position.copy(camera.position)
   uniforms.clock.value=t
-  animate(t);forest(x);right(x,farWindow||!!external);boats(t);birds(t);walkers(t)
+  animate(t);forest(x);right(x,farWindow||mode==='free'||!!external);boats(t);birds(t);walkers(t)
   if(target)uniforms.screen.value.set(target.width,target.height)
   else renderer.getDrawingBufferSize(uniforms.screen.value)
   if((camera.aspect<1)!==(reflection.width<reflection.height))reflection.setSize(reflection.height,reflection.width)

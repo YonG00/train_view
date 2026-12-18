@@ -21,6 +21,10 @@ export function readPose(raw,view){
 
 export function lookAround(el,params,wake,play){
  const badge=document.querySelector('#zoom')
+ const chooser=document.querySelector('#viewChoice')
+ let free=params.get('ride')==='free'
+ const freeYaw=()=>neutral()-(scene==='coast'?1.32:.91)
+ let lookingSide=false
  let scene=params.get('scene')
  // Adjust the initial glance only. Free look still starts in this seat.
  function seatAngle(){
@@ -49,6 +53,7 @@ export function lookAround(el,params,wake,play){
  const across=()=>neutral()-(innerWidth<innerHeight?2.983:2.466)
  const aislePitch=()=>innerWidth<innerHeight?.037:.095
  if(params.get('view')==='aisle'){yaw=across();pitch=aislePitch()}
+ if(free){yaw=freeYaw();pitch=.125}
  const pose=readPose(params.get('pose'),params.get('view'))
  if(pose&&!['train','nose'].includes(params.get('view'))){
   yaw=neutral()+pose[0];pitch=pose[1]
@@ -59,7 +64,7 @@ export function lookAround(el,params,wake,play){
  const home=()=>{yaw=nearest(seat);pitch=seatPitch();zoom=1;forget();indicate();wake()}
  const train=document.querySelector('#train')
  const cameras=document.querySelector('#cameras')
- let outside=Boolean(train&&['train','nose'].includes(params.get('view')))
+ let outside=Boolean(!free&&train&&['train','nose'].includes(params.get('view')))
  const defaultOrbit=()=>({nose:false,angle:.24,lift:1.16,zoom:1,offset:{x:0,y:0}})
  const orbit=defaultOrbit(),chase=defaultOrbit()
  if(outside){
@@ -88,8 +93,10 @@ export function lookAround(el,params,wake,play){
  // Reset the baseline only for the untouched seat framing.
  const atSeat=()=>Math.abs(Math.sin((yaw-seat)*.5))<.001&&pitch===seatPitch()&&zoom===1
  function changeRoute(id){
-  const reset=atSeat()
+  const reset=!free&&atSeat()
+  const gliding=free&&Math.abs(Math.sin((yaw-freeYaw())*.5))<.001
   scene=id
+  if(gliding)yaw=eye.yaw=nearest(freeYaw())
   seat=seatAngle()
   if(reset){yaw=eye.yaw=nearest(seat);pitch=eye.pitch=seatPitch()}
  }
@@ -150,19 +157,19 @@ export function lookAround(el,params,wake,play){
 
  function indicate(){
   const whole=outside&&!orbit.nose
-  if(train){
-   train.textContent=whole?'车内':'整列'
+  if(train&&!chooser){
+   train.textContent=whole?'车内':'全车'
    train.title=whole?'回到车内靠窗座位':'俯瞰整列和谐号'
    train.setAttribute('aria-pressed',String(whole))
    train.setAttribute('aria-label',train.title)
   }
   if(perspective){
    const nose=outside&&orbit.nose
-   const label=nose?'窗景':'车头'
+   const label=free?(lookingSide?'前方':'侧看'):nose?'窗景':'车头'
    perspective.querySelector('span').textContent=label
-   perspective.title=nose?'回到靠窗座位':'车头前望，拖动可环视 360°'
+   perspective.title=free?'自由穿行，切换朝向':nose?'回到靠窗座位':'车头前望，拖动可环视 360°'
    perspective.setAttribute('aria-label',label+'，'+perspective.title)
-   perspective.querySelector('svg').innerHTML=nose
+   perspective.querySelector('svg').innerHTML=(nose||free)
     ?'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m3 16 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1"/>'
     :'<path d="M4 15V8q0-5 8-5t8 5v7q0 3-3 3H7q-3 0-3-3ZM4 11h16M7 15h1m8 0h1M8 18l-3 3m11-3 3 3"/>'
   }
@@ -180,6 +187,7 @@ export function lookAround(el,params,wake,play){
  }
  function showWindow(immediate=false,forest=false){
   if(outside)switchView(false)
+  if(free)lookingSide=true
   forget();yaw=nearest(forest?neutral():side());pitch=forest?.317:windowPitch();zoom=forest?3:1
   if(immediate)Object.assign(eye,{yaw,pitch,zoom})
   indicate()
@@ -222,7 +230,24 @@ export function lookAround(el,params,wake,play){
  }
  indicate()
  if(badge)badge.onclick=()=>{forget();magnify(activeZoom()>=3.95?1:Math.floor(activeZoom()+.05)+1)}
- if(perspective)perspective.onclick=()=>outside&&orbit.nose?switchView(false):preset('nose')
+ function setRide(type){
+  if(free===(type==='free'))return
+  free=type==='free';lookingSide=false
+  yaw=free?freeYaw():seat;pitch=free?.125:seatPitch();zoom=1
+  Object.assign(eye,{yaw,pitch,zoom})
+  switchView(false)
+ }
+ function setCamera(position){
+  if(free)return
+  if(position==='seat'){if(outside)switchView(false);else home()}
+  else preset(position==='train'?'above':'nose')
+ }
+ if(perspective)perspective.onclick=()=>{
+  if(!free)return outside&&orbit.nose?switchView(false):preset('nose')
+  lookingSide=!lookingSide
+  yaw=nearest(lookingSide?neutral():neutral()-Math.PI/2)
+  pitch=.125;zoom=1;forget();indicate();wake()
+ }
  const view=document.querySelector('#view')
  if(view)view.onclick=()=>{
   if(outside){showWindow();return}
@@ -234,6 +259,7 @@ export function lookAround(el,params,wake,play){
   forget()
   if(activeZoom()>1)magnify(1)
   else if(outside)preset(orbit.nose?'nose':'front')
+  else if(free){yaw=nearest(freeYaw());pitch=.125;lookingSide=false;indicate();wake()}
   else home()
  }
  el.addEventListener('wheel',e=>{
@@ -307,8 +333,8 @@ export function lookAround(el,params,wake,play){
  document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,dialog'))return
   if(['+','=','-','0'].includes(e.key))forget()
-  if(e.code==='KeyN'&&train&&!e.repeat)outside&&orbit.nose?switchView(false):preset('nose')
-  else if(e.code==='KeyT'&&train&&!e.repeat)train.onclick()
+  if(e.code==='KeyN'&&train&&!free&&!e.repeat)outside&&orbit.nose?switchView(false):preset('nose')
+  else if(e.code==='KeyT'&&train&&!free&&!e.repeat)outside&&!orbit.nose?switchView(false):preset('above')
   else if(e.key==='+'||e.key==='=')magnify(activeZoom()*1.25)
   else if(e.key==='-')magnify(activeZoom()/1.25)
   else if(e.key==='0')magnify(1)
@@ -344,10 +370,10 @@ export function lookAround(el,params,wake,play){
   return true
  }
  function shareView(){
-  if(!outside)return {zoom,pose:atSeat()&&pitch===seatPitch()?null:[bearing(yaw-neutral()),pitch]}
+  if(!outside)return {zoom,pose:!free&&atSeat()&&pitch===seatPitch()?null:[bearing(yaw-neutral()),pitch]}
   const {nose,offset,angle,lift}=orbit
   const pose=nose?[bearing(offset.x),offset.y]:[bearing(angle),lift,offset.x,offset.y]
   return {view:nose?'nose':'train',zoom:orbit.zoom,pose}
  }
- return {step,eye,showWindow,changeRoute,shareView,exterior:()=>outside?chase:null}
+ return {step,eye,showWindow,changeRoute,shareView,setRide,setCamera,exterior:()=>outside?chase:null}
 }

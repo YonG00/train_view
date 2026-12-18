@@ -88,6 +88,7 @@ function fields(scene,uniforms,height,coastal){
    }
    geometry.computeBoundingSphere()
    const mesh=new T.Mesh(geometry,material)
+   mesh.userData.corridor=start<=0
    if(start<0)scene.parent.add(mesh)
    else {scene.add(mesh);tiles.push(mesh)}
   }
@@ -146,7 +147,7 @@ export function inland(parent,uniforms,height,windows,coastal=false){
    if(lots.get(j)?.some(([a,b])=>Math.abs(x-a)<8&&Math.abs(z-b)<8))return true
   return false
  }
- for(let x0=-1200;x0<9450;x0+=300)for(const [z0,end,gap] of [[4,75,3.4],[75,375,6],[375,735,8],[735,1395,11]]){
+ for(let x0=-1200;x0<9450;x0+=300)for(const [z0,end,gap] of [[10,75,3.4],[75,375,6],[375,735,8],[735,1395,11]]){
   const roots=[],growth=[],climate=[]
   for(let i=x0;i<x0+300;i+=gap)for(let j=z0;j<end;j+=gap){
    const x=i+gap*rand(),z=j+gap*rand()

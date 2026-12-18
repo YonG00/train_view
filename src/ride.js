@@ -120,10 +120,16 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   const density=Math.min(1.25,Math.sqrt(600000/(w*h)))
   across.setSize(Math.round(w*density),Math.round(h*density))
  }
- function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null){
+ function render(time,yaw=0,pitch=0,moving=true,zoom=1,outside=null,mode='high'){
   air.tick(time)
+  if(mode==='free'){
+   chase.fov=cam.fov;chase.near=.16;chase.zoom=zoom;chase.updateProjectionMatrix()
+   chase.rotation.set(pitch-.153,yaw-(cam.aspect<1?.994:.754),0,'YXZ')
+   wet(renderer,chase,time,true,null,target=>draw(renderer,chase,time,moving,null,target,false,mode))
+   return
+  }
   if(outside&&!plateau&&!fields){
-   wet(renderer,chase,time,true,null,target=>draw(renderer,chase,time,moving,outside,target))
+   wet(renderer,chase,time,true,null,target=>draw(renderer,chase,time,moving,outside,target,false,mode))
    return
   }
   if(cam.zoom!==zoom){
@@ -147,13 +153,14 @@ const fields=location.pathname.split('/').pop().startsWith('fields')
   // screen coordinates, so reversing the camera here would mirror the trip.
   if(!plateau&&!fields&&frustum.intersectsBox(right)){
    back.copy(cam)
-   wet(renderer,back,time,false,across,target=>draw(renderer,back,time,moving,null,target,true))
+   wet(renderer,back,time,false,across,target=>draw(renderer,back,time,moving,null,target,true,mode))
   }
   if(frustum.intersectsBox(left)){
    // The handrail and poles are outside the glass too. Include them in
    // the refracted view, then draw the frame and seats over the wet pane.
    wet(renderer,cam,time,false,null,target=>{
-    draw(renderer,cam,time,moving,null,target)
+    draw(renderer,cam,time,moving,null,target,false,mode)
+    if(mode==='ground')return
     wall.material.uniforms.light.value=1-.75*air.uniforms.night.value-.15*air.uniforms.overcast.value
     wall.position.z=cam.position.z-2.94;wall.position.x=cam.position.x;wall.position.y=cam.position.y
     wall.material.uniforms.metres.value=dist

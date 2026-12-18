@@ -1,4 +1,5 @@
 import {aerial} from './climate.js?v=li11'
+import {railMap} from './ground-route.js'
 import {exteriorFrame} from './framing.js?v=li11'
 import * as T from './three.module.min.js'
 import {RoundedBoxGeometry} from './rounded.js'
@@ -350,7 +351,7 @@ function cars(clouds,air){
   }
  }
  // Contact shadow in the ballastless track bed, including the inter-car gaps.
- const shadow=new T.Mesh(new T.PlaneGeometry(205,5.3),new T.ShaderMaterial({
+ const shadow=new T.Mesh(new T.PlaneGeometry(205,5.3,36,1),new T.ShaderMaterial({
   transparent:true,depthWrite:false,
   vertexShader:`varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 q;void main(){float a=1.-smoothstep(96.,102.,abs(q.x));
@@ -361,7 +362,7 @@ function cars(clouds,air){
  return train
 }
 
-function viaduct(){
+function viaduct(low=false){
  const deck=new T.Group()
  const {box,put,finish}=kit(deck,true)
  const tapered=new T.CylinderGeometry(.458,.531,1,32)
@@ -370,29 +371,37 @@ function viaduct(){
  // Use short spans. Kilometre-long triangles through the eye can put the
  // near rail above the nose on mobile depth buffers during a head-on pass.
  function span(y,z,h,w,color){
-  for(let i=-33;i<=33;i++)box(128*i,y,z,128,h,w,color)
+  const step=low?8:128,count=low?342:33
+  for(let i=-count;i<=count;i++)box(step*i,y,z,step,h,w,color)
  }
  // One centred slab and a cantilever from the inland (+Z) parapet.
  // The passenger window looks towards -Z, away from the supports.
  span(-.32,0,.3,3.04,0x92928e)
  span(5.365,0,.021,.024,0x474240)
- span(-.71,0,.48,6.24,slab)
- span(-1.08,0,.39,5.59,0x696866)
- span(-2.31,0,2.38,4.32,0x97948c)
+ if(low){
+  span(-.557,0,.31,4.18,0x79746b)
+  span(-.695,0,.34,5.35,0x67645b)
+ }else{
+  span(-.71,0,.48,6.24,slab)
+  span(-1.08,0,.39,5.59,0x696866)
+  span(-2.31,0,2.38,4.32,0x97948c)
+ }
  for(const side of [-1,1]){
   const edge=side*.718
   span(-.12,edge,.16,.145,0x635449)
   span(-.024,edge,.051,.079,0xddd8ce)
   for(let i=-480;i<480;i++)box(i*.64,-.146,edge,.21,.078,.372,0x534e48)
+  if(low)continue
   const z=side*2.94
   span(-.426,z,.36,.36,cap)
   for(const h of [-.05,.25,.59])span(h,z,.051,.048,steel)
   span(-.84,z,.19,.08,0xd4d2cd)
   for(let i=-368;i<=368;i++)box(i*2,.12,z,.063,1.01,.07,steel)
  }
- for(let x=1568;x<=4288;x+=32)for(const side of [-1,1])
+ if(!low)for(let x=1568;x<=4288;x+=32)for(const side of [-1,1])
   box(x*side,-21.97,0,3.2,37.1,4.45,0xacb1aa)
  for(let x=-1536;x<=1536;x+=32){
+  if(!low){
   put(collar,x,-4.51,0,4.19,1.15,4.92,0x90938d)
   put(tapered,x,-21.97,0,3.2,34.74,4.45,0xacb1aa)
   put(collar,x,-29.9,0,4.3,2.76,5.3,0x797e78)
@@ -401,7 +410,9 @@ function viaduct(){
   box(x+16,-2.98,2.21,31.85,.13,.17,0x73746b)
   box(x,-1.45,0,.21,1.97,5.08,0x747575)
   for(const dx of [-1,1])box(x+dx,-3.74,0,1.05,.64,4.3,0x545658)
+  }
   if(x%64!==0)continue
+  if(low)box(x,-.48,2.84,.6,.54,.6,0x9d9b93)
   box(x,3.61,2.84,.215,8.04,.221,0x7a7974)
   box(x,7.46,1.23,.125,.15,3.53,steel)
   box(x,6.65,1.62,.09,.10,2.94,steel,.58)
@@ -417,18 +428,31 @@ function viaduct(){
  return deck
 }
 
-export function outsideTrain(scene,sky,air){
- const train=cars(sky,air),track=viaduct()
- scene.add(train,track)
- train.visible=track.visible=false
- return (camera,x,exterior)=>{
-  track.visible=train.visible=Boolean(exterior)
+export function outsideTrain(scene,sky,air,path,shade){
+ const train=cars(sky,air),profile=railMap(path)
+ const tracks=new Map()
+ scene.add(train)
+ profile.follow(train)
+ return (camera,x,exterior,low)=>{
+  train.visible=Boolean(exterior)
+  for(const track of tracks.values())track.visible=false
   if(!exterior)return
+  if(!tracks.has(low)){
+   const deck=viaduct(low)
+   if(low)profile.follow(deck)
+   tracks.set(low,deck);scene.add(deck);shade()
+  }
+  const track=tracks.get(low)
+  profile.uniforms.grounded.value=Number(low)
+  track.visible=true
   train.position.set(x,32.8,0)
   track.position.set(Math.round(x/64)*64,32.8,0)
   const {cx,cz,h,fov,yaw,pitch}=exteriorFrame(exterior,camera.aspect)
-  camera.position.set(x+cx,34.97+h,cz)
-  camera.rotation.set(pitch,yaw,0,'YXZ')
+  const base=low?path.rail(x+cx)+2.17:34.97
+  const above=low&&!exterior.nose?Math.max(0,path.height(x+cx,-cz)+2.3-base-h):0
+  camera.position.set(x+cx,base+h+above,cz)
+  const slope=low&&exterior.nose?Math.atan2(path.rail(x+cx+25)-path.rail(x+cx),25):0
+  camera.rotation.set(pitch+slope-Math.atan2(above,Math.hypot(cx,cz)),yaw,0,'YXZ')
   camera.fov=fov*360/Math.PI
   // When crossing the track axis, the eye passes through the catenary.
   // Start the frustum beyond those wires but before the nearest cab.

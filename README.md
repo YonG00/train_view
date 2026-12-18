@@ -1,48 +1,50 @@
-# 山河入窗 · 和谐号观景之旅
+# 旅行 · 和谐号观景之旅
 
-[粤东水乡](https://yong00.github.io/train_view/) · [南澳海岸](https://yong00.github.io/train_view/?scene=coast) · [新疆天山](https://yong00.github.io/train_view/?scene=tianshan) · [大兴安岭](https://yong00.github.io/train_view/?scene=forest) · [四大景观自动切换](https://yong00.github.io/train_view/?scene=east&mode=auto&light=sunrise)
+[粤东水乡](https://railview.yonglab.site/) · [南澳海岸](https://railview.yonglab.site/?scene=coast) · [新疆天山](https://railview.yonglab.site/?scene=tianshan) · [大兴安岭](https://railview.yonglab.site/?scene=forest) · [四大景观自动切换](https://railview.yonglab.site/?scene=east&mode=auto&light=sunrise)
 
-左上角的景观卡片来自本项目的实时渲染画面。下方四条线路标为「待完善」，仍可手动选择或通过分享链接打开。[桂林漓江](https://yong00.github.io/train_view/?scene=guilin&t=104&sound=nature) · [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie&view=side&t=41) · [青海湖](https://yong00.github.io/train_view/?scene=qinghai&view=nose) · [巴丹吉林](https://yong00.github.io/train_view/?scene=badain&t=104&view=side)
+左上角的景观卡片来自本项目的实时渲染画面。下方四条线路标为「待完善」，仍可手动选择或通过分享链接打开。[桂林漓江](https://railview.yonglab.site/?scene=guilin&t=104&sound=nature) · [呼伦贝尔](https://railview.yonglab.site/?scene=prairie&view=side&t=41) · [青海湖](https://railview.yonglab.site/?scene=qinghai&view=nose) · [巴丹吉林](https://railview.yonglab.site/?scene=badain&t=104&view=side)
 
-Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。主线采用单线高架，接触网立柱在远离观景窗的一侧。每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
+Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风景。默认乘坐单线高架列车，接触网立柱在远离观景窗的一侧。原速每程约 2 分 52 秒，线路和车型均为模拟。每次进入场景都会重新组合云层。海上日出从地平线以下开始，约 96 秒后整个日轮离开海平线。山岬仍会挡住阳光。对比[渔港山坳](https://railview.yonglab.site/?scene=coast&light=sunrise&t=116)和[沙湾晨光](https://railview.yonglab.site/?scene=coast&light=sunrise&t=149)，只有能照到太阳的水面才会出现直射光的亮斑。
 
-车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://yong00.github.io/train_view/?view=front&zoom=2) 可查看车端门与旅客信息屏。
+「视角」里有三种体验。高架列车可以俯瞰沿途风景。[地面列车](https://railview.yonglab.site/?scene=tianshan&ride=ground&view=nose&speed=0.5&t=35.45)沿低路基行驶，遇到水域通过堤道。[自由穿行](https://railview.yonglab.site/?scene=coast&ride=free&speed=0.5)沿地表和水面前进，隐藏列车与轨道，默认播放自然声，已静音则保持静音。可拖动环顾或点左下角切换方向。
 
-想看局部细节，可以从[灯塔与礁岸](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[渔港](https://yong00.github.io/train_view/?scene=coast&view=side&t=111&zoom=2)或[石桥](https://yong00.github.io/train_view/?view=side&t=15)开始。
+车内视角固定在 02 车 10A。蓝色二等座采用 3+2 布局，坐着的旅客会翻书、滑动手机、打瞌睡或吃零食。点 [看向车厢前方](https://railview.yonglab.site/?view=front&zoom=2) 可查看车端门与旅客信息屏。
 
-试试[海边日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&sound=nature)、[灯塔黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[月下跨海桥](https://yong00.github.io/train_view/?scene=coast&view=train&angle=side&t=77&light=night)或[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
+想看局部细节，可以从[灯塔与礁岸](https://railview.yonglab.site/?scene=coast&view=side&t=5)、[渔港](https://railview.yonglab.site/?scene=coast&view=side&t=111&zoom=2)或[石桥](https://railview.yonglab.site/?view=side&t=15)开始。
 
-[车厢内环顾](https://yong00.github.io/train_view/?view=aisle) · [整列跟拍](https://yong00.github.io/train_view/?view=train&t=3) · [南澳内陆一侧](https://yong00.github.io/train_view/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://yong00.github.io/train_view/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://yong00.github.io/train_view/preview.html)
+试试[海边日出](https://railview.yonglab.site/?scene=coast&light=sunrise&sound=nature)、[灯塔黄昏](https://railview.yonglab.site/?scene=coast&light=sunset)、[月下跨海桥](https://railview.yonglab.site/?scene=coast&view=train&angle=side&t=77&light=night)或[雨中石桥](https://railview.yonglab.site/?view=side&t=14&weather=rain&sound=nature)。
+
+[车厢内环顾](https://railview.yonglab.site/?view=aisle) · [整列跟拍](https://railview.yonglab.site/?view=train&t=3) · [南澳内陆一侧](https://railview.yonglab.site/?scene=coast&view=train&angle=inland&t=111) · [山脊林海 4×](https://railview.yonglab.site/?view=forest&t=41&zoom=4) · [18 秒转头预览](https://railview.yonglab.site/preview.html)
 
 ## 分享和使用指南
 
-点上方的分享图标可复制观景简介和当前链接。链接记录线路、进度、时刻、天气、镜头方向、放大倍数和声音模式。收件人打开后可从此处开始，不会自动播放。天空云层仍然随机生成。浏览器不允许复制时，页面会展示可手动复制的文字。
+点上方的分享图标可复制观景简介和当前链接。链接记录线路、进度、时刻、天气、体验方式、速度、镜头方向、放大倍数和声音模式。收件人打开后可从此处开始，不会自动播放。天空云层仍然随机生成。浏览器不允许复制时，页面会展示可手动复制的文字。
 
-分享保留当前站点和路径，只写入观景参数。如果入口带有 EdgeOne 临时预览凭证 `eo_token`，分享会使用公开的 GitHub Pages 入口，避免传出访问凭证。托管平台在底部显示提示条时，播放控件会相应上移，关闭提示后恢复。
+分享保留当前站点和路径，只写入观景参数。如果入口带有 EdgeOne 临时预览凭证 `eo_token`，分享会使用公开域名 railview.yonglab.site，避免传出访问凭证。托管平台在底部显示提示条时，播放控件会相应上移，关闭提示后恢复。
 
 顶栏的「？」随时可以打开操作、安装和离线说明。观景时若工具栏已淡出，轻触画面或移动鼠标即可唤回。
 
 ## 安装到手机和离线观景
 
-用 HTTPS 打开[山河入窗](https://yong00.github.io/train_view/)，在左上角的景观菜单选择「添加到主屏幕」。Android Chrome 可以通过安装提示或浏览器菜单安装。iPhone 和 iPad 使用 Safari 分享菜单中的「添加到主屏幕」，如果有「作为网页 App 打开」选项，请开启。
+用 HTTPS 打开[旅行](https://railview.yonglab.site/)，在左上角的景观菜单选择「添加到主屏幕」。Android Chrome 可以通过安装提示或浏览器菜单安装。iPhone 和 iPad 使用 Safari 分享菜单中的「添加到主屏幕」，如果有「作为网页 App 打开」选项，请开启。
 
 从主屏幕打开后，联网点一次「离线保存」，等到显示「已离线保存」再断网。离线包约 18 MB，包含八条景观、车厢和音频。系统清理网站数据后需要重新保存。安装和离线功能需要浏览器支持 Service Worker，开发时可在 localhost 测试。联网打开、返回前台和恢复网络时会检查更新，长时间打开则每 30 分钟复查。新版下载完整后，正在播放的旅程会等到暂停并关闭菜单后更新，进度、视角和声音模式随之恢复。首次从旧版升级时，若仍然看到旧界面，关闭旧窗口后重新打开即可。
 
 ## 沿途近景
 
-[石桥行人](https://yong00.github.io/train_view/?scene=east&view=trail&t=14.6) · [沙滩散步](https://yong00.github.io/train_view/?scene=coast&view=trail&t=4.12) · [天山冬牧场](https://yong00.github.io/train_view/?scene=tianshan&view=trail&t=35.45) · [雪林鹿群](https://yong00.github.io/train_view/?scene=forest&view=trail&t=61.1)
+[石桥行人](https://railview.yonglab.site/?scene=east&view=trail&t=14.6) · [沙滩散步](https://railview.yonglab.site/?scene=coast&view=trail&t=4.12) · [天山冬牧场](https://railview.yonglab.site/?scene=tianshan&view=trail&t=35.45) · [雪林鹿群](https://railview.yonglab.site/?scene=forest&view=trail&t=61.1)
 
 这些近景链接预先对准路边的行人或动物，点「开始旅程」后列车会继续前进，指尖捏合或滚轮可以调整倍率。行走、摆尾和低头等动作跟随旅程时钟，暂停和拖动进度时保持同步。低能见度的风雪和雷阵雨中减少户外活动，夜间牧群和鹿群隐去。
 
 ## 南澳海岸与新疆天山
 
-南澳沿线从灯塔礁岸到风车山岬、[跨海长桥](https://yong00.github.io/train_view/?scene=coast&t=73&view=side)、渔港浮排和[青澳沙湾](https://yong00.github.io/train_view/?scene=coast&t=152&view=side&light=sunset)。外海长涌和渔船使用同一组波形。近岸的浪峰随岸线弯曲，破碎的泡沫随浪推进、消退。风雨改变浪幅、反光和海水的颜色。
+南澳沿线从灯塔礁岸到风车山岬、[跨海长桥](https://railview.yonglab.site/?scene=coast&t=73&view=side)、渔港浮排和[青澳沙湾](https://railview.yonglab.site/?scene=coast&t=152&view=side&light=sunset)。外海长涌和渔船使用同一组波形。近岸的浪峰随岸线弯曲，破碎的泡沫随浪推进、消退。风雨改变浪幅、反光和海水的颜色。
 
-天山全程为冬景，先经过[雪岭冰湖](https://yong00.github.io/train_view/?scene=tianshan&t=6)，穿过毡房、马群和起伏的云杉林，随后可以看到[黄昏雪峰](https://yong00.github.io/train_view/?scene=tianshan&t=85&view=side&light=sunset&sound=nature)和[冰川山口](https://yong00.github.io/train_view/?scene=tianshan&t=144&view=side)。积雪、裸岩和冰川随地形变化。冰湖与陆地共用岸线，水面根据水深呈现不同的冰层与倒影。
+天山全程为冬景，先经过[雪岭冰湖](https://railview.yonglab.site/?scene=tianshan&t=6)，穿过毡房、马群和起伏的云杉林，随后可以看到[黄昏雪峰](https://railview.yonglab.site/?scene=tianshan&t=85&view=side&light=sunset&sound=nature)和[冰川山口](https://railview.yonglab.site/?scene=tianshan&t=144&view=side)。积雪、裸岩和冰川随地形变化。冰湖与陆地共用岸线，水面根据水深呈现不同的冰层与倒影。
 
 ## 大兴安岭冬景
 
-[日出 · 云海松岭](https://yong00.github.io/train_view/?scene=forest&view=side&light=sunrise&t=8&sound=nature) · [白天 · 雾凇河湾](https://yong00.github.io/train_view/?scene=forest&view=side&t=32&sound=nature) · [车头 · 落雪松林](https://yong00.github.io/train_view/?scene=forest&view=nose&weather=snow&t=83&sound=nature) · [夜晚 · 北山雪村](https://yong00.github.io/train_view/?scene=forest&view=side&light=night&t=142&sound=nature)
+[日出 · 云海松岭](https://railview.yonglab.site/?scene=forest&view=side&light=sunrise&t=8&sound=nature) · [白天 · 雾凇河湾](https://railview.yonglab.site/?scene=forest&view=side&t=32&sound=nature) · [车头 · 落雪松林](https://railview.yonglab.site/?scene=forest&view=nose&weather=snow&t=83&sound=nature) · [夜晚 · 北山雪村](https://railview.yonglab.site/?scene=forest&view=side&light=night&t=142&sound=nature)
 
 列车先从高处俯瞰林岛和半封冻的河道，翻过山口，再沿上游的雾凇河湾、白桦林、冰封大弯驶向雪村。开场的河谷和远处山脊经过艺术化调整，方便从座位看清不同距离的景物。
 
@@ -50,19 +52,22 @@ Three.js 在浏览器里实时绘制车厢、八辆编组的列车和沿线风�
 
 ## 操作
 
+- 点顶栏的倍速按钮可选 0.25×、0.5×、0.75×、1×、1.5× 或 2×，播放中可随时调整。沿途动画与行程同步，环境声以原速播放。链接中用 `speed` 控制倍速，`ride` 可选 `high`、`ground` 或 `free`。
+- 顶栏「天气」按当前线路的天气列表轮换。「景观」会在四条主线中随机选另一条，左上角的景观名可打开完整列表。
+
 - 「景观」面板的「自动切换」默认关闭。开启后按粤东水乡 → 南澳海岸 → 新疆天山 → 大兴安岭循环，每程切换时刻，重游时更换天气。如果正看一条待完善的线路，下一程从粤东水乡开始。新地区的高程取样和设计说明见[地形资料](notices/ranges.md)。
 - 固定景观每趟结束会回到同一线路的起点继续播放，时刻按「日出 → 白天 → 黄昏 → 夜晚 → 日出」轮换。天气、视角、倍率和声音模式保持不变。点暂停可以停在当前画面。
-- 晴天日出时，太阳从海平面升起。海水颜色和反光随天气变化，雨天能看到车窗上滑落的水滴，也能在海面、河面和鱼塘看到落雨波纹。试试[海上日出](https://yong00.github.io/train_view/?scene=coast&light=sunrise&t=6)、[风车岬](https://yong00.github.io/train_view/?scene=coast&view=side&t=37)、[雨中青澳湾](https://yong00.github.io/train_view/?scene=coast&weather=rain&t=154&view=side&sound=nature)。
+- 晴天日出时，太阳从海平面升起。海水颜色和反光随天气变化，雨天能看到车窗上滑落的水滴，也能在海面、河面和鱼塘看到落雨波纹。试试[海上日出](https://railview.yonglab.site/?scene=coast&light=sunrise&t=6)、[风车岬](https://railview.yonglab.site/?scene=coast&view=side&t=37)、[雨中青澳湾](https://railview.yonglab.site/?scene=coast&weather=rain&t=154&view=side&sound=nature)。
 
 - 点左上角的旅程名，分别在「时刻」和「天气」里选择。更换天气会保留时刻，切换时刻也会保留天气。暂停时也能调节。点击画面收起菜单，复制地址即可分享。
 - 每条线路有自己的天气菜单。大兴安岭和新疆天山可选晴、阴、雾、飘雪和风雪。巴丹吉林有风沙、沙尘暴，南澳海岸有海雾，桂林漓江有烟雨，粤东水乡有阵雨，呼伦贝尔有流云，青海湖有湖烟。手动重访时保留本次页面里该线路上次的天气。
 
 - 点右下角的声音按钮，可选「列车声」「自然声」或「静音」。浏览器会记住选择。点「开始旅程」后才播放声音。
-- 「自然声」随景观、时刻和天气变化。漓江清晨有水声和林鸟，入夜以后鸟鸣渐隐，虫鸣出现。雷阵雨会先闪电再打雷，列车声模式下雷声会减弱。系统选择减少动态效果时，闪电会放缓并降低亮度。自然声模式关闭行车声、提示铃和语音。可以直接试听[粤东溪水与林风](https://yong00.github.io/train_view/?sound=nature)或[南澳海浪](https://yong00.github.io/train_view/?scene=coast&sound=nature)。
+- 「自然声」随景观、时刻和天气变化。漓江清晨有水声和林鸟，入夜以后鸟鸣渐隐，虫鸣出现。雷阵雨会先闪电再打雷，列车声模式下雷声会减弱。系统选择减少动态效果时，闪电会放缓并降低亮度。自然声模式关闭行车声、提示铃和语音。可以直接试听[粤东溪水与林风](https://railview.yonglab.site/?sound=nature)或[南澳海浪](https://railview.yonglab.site/?scene=coast&sound=nature)。
 - 「列车声」包含行车底声、轮轨声和气流声。沿途景名只在车内屏幕上更新。
 - 座位固定。拖动画面可水平转一圈，抬头看行李架，低头看桌板和脚下。点左下角「车头」进入车头视角，左右拖动能转一整圈，点「窗景」返回座位。右上角「时刻」前进一档。
 - 手机双击画面直接放大到 4 倍，再次双击返回原先的角度和倍率。也支持双指捏合、鼠标滚轮，按 0 恢复 1 倍。
-- 点「整列」或按 T 进入和谐号俯瞰视角。可选择[车头前望](https://yong00.github.io/train_view/?scene=coast&view=nose&t=105)、左右两侧、俯瞰、车尾。按 N 在车头和窗景间切换。1 倍时左右拖动可绕车一周，经过车头或车尾就能看到另一侧。上下拖动可调整高度。返回车内会恢复原来的角度和倍率。
+- 点「视角」里的「全车」或按 T 进入和谐号俯瞰视角。可选择[车头前望](https://railview.yonglab.site/?scene=coast&view=nose&t=105)、左右两侧、俯瞰、车尾。按 N 在车头和窗景间切换。1 倍时左右拖动可绕车一周，经过车头或车尾就能看到另一侧。上下拖动可调整高度。返回车内会恢复原来的角度和倍率。
 - 点左上角切换旅程，或拖动「旅程进度」回看刚刚经过的景色。回看会保留当前角度和倍率。
 
 ## 本地运行
@@ -83,6 +88,6 @@ python3 -m http.server 8176 --bind 127.0.0.1
 - 天山的地形和光照分别在 `src/alpine-valley.js` 和 `src/alpine-light.js`。南澳海浪的运动和着色分别在 `src/swell.js` 和 `src/coastal-water.js`。
 - `src/stations.js` 中的 `featured` 决定主景观及轮换顺序，其余线路自动列入待完善。菜单缩略图在 `assets/scenes/`，仅用于选择面板。
 - [粤东场景、部署与素材来源](EAST.md) 包含文件结构、离线生成方法、地形数据与天空纹理来源。
-- [粤北峰林](https://yong00.github.io/train_view/gorge.html) 为保留的早期场景，见 [峰林版说明](GORGE.md)。
+- [粤北峰林](https://railview.yonglab.site/gorge.html) 为保留的早期场景，见 [峰林版说明](GORGE.md)。
 - [G80 车内实录与人物网格](notices/coach-assets.md) 和[自然声录音来源、改动和许可](notices/nature.md)。
 - [Three.js 许可](src/THREE-LICENSE) 和 [预览播放器相关许可](notices/) 随项目提供。

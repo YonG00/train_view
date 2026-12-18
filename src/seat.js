@@ -3,11 +3,11 @@ import {soundDetail} from './nature.js?v=window17'
 import {travelSound} from './soundscape.js?v=window17'
 import {times,nextLight} from './climate.js?v=pass16'
 import {autoUpdate} from './updates.js'
-import {enableSharing} from './share.js'
+import {enableSharing,writeCamera} from './share.js'
 import {fitControls} from './viewport.js'
 import {lookAround} from './lens.js?v=window17'
 import {createRide} from './ride.js?v=window17'
-import {nextPass} from './itinerary.js?v=window17'
+import {nextPass,nextWeather,speeds,speedFor,rideFor,surprise} from './itinerary.js?v=window17'
 import {endTime,journeyMenu,journeys} from './stations.js?v=window17'
 
 const $=s=>document.querySelector(s)
@@ -23,6 +23,7 @@ if(resume){
  delete state.journeyUpdate
  history.replaceState(state,'')
 }
+let experience=rideFor(params.get('ride')),rate=speedFor(params.get('speed'))
 const settings={light:times,weather:weatherNames}
 const environment={light:'day',weather:'clear'}
 for(const key of Object.keys(settings)){
@@ -127,6 +128,8 @@ if(menu){
  const requested=params.get('sound')
  for(const choice of [saved,requested])if(Object.keys(soundNames).includes(choice))mode=choice
 }
+let trainMode=mode
+if(experience==='free'&&mode!=='mute')mode='nature'
 function soundLabel(){
  const label=blocked?'重试声音':soundNames[mode]
  soundButton.innerHTML=icon(soundIcons[blocked?'mute':mode])+(menu?'<span>'+label+'</span>':'')
@@ -174,8 +177,9 @@ function showSounds(open){
 }
 function chooseMode(next){
  mode=next;blocked=false
+ if(experience!=='free')trainMode=next
  if(menu){
-  try{localStorage.setItem('train-audio-mode',mode)}catch{}
+  if(experience!=='free')try{localStorage.setItem('train-audio-mode',mode)}catch{}
   if(params.has('sound')){
    const url=new URL(location.href)
    params.delete('sound')
@@ -234,7 +238,7 @@ function controls(){
 // a route until all of its resources have arrived.
 async function transfer(next){
  switching=true
- if($('#share'))$('#share').disabled=true
+ for(const b of document.querySelectorAll('#share,.quick button'))b.disabled=true
  route?.setAttribute('aria-busy','true')
  if(seek)seek.disabled=true
  try{
@@ -246,7 +250,7 @@ async function transfer(next){
   mark?.(next)
  }finally{
   switching=false
-  if($('#share'))$('#share').disabled=false
+  for(const b of document.querySelectorAll('#share,.quick button'))b.disabled=false
   route?.removeAttribute('aria-busy')
   if(seek)seek.disabled=false
   last=performance.now()
@@ -307,6 +311,12 @@ function applyEnvironment(){
   timeStep.setAttribute('aria-label','时刻，'+timeStep.title)
  }
  const {light,weather}=environment
+ const weatherStep=$('#weatherStep')
+ if(weatherStep){
+  const sky=weatherMenu(selected)
+  weatherStep.title='当前'+sky[weather]+'，点击切换到'+sky[nextWeather(selected,weather)]
+  weatherStep.setAttribute('aria-label','天气，'+weatherStep.title)
+ }
  ride.environment(light,weather,aurora?.checked)
  if(aurora){
   $('#auroraRow').hidden=!auroraAvailable(selected,light,weather)
@@ -369,7 +379,77 @@ ride.resize(innerWidth,innerHeight)
 window.addEventListener('resize',()=>{ride.resize(innerWidth,innerHeight);dirty=true})
 const lens=lookAround(el,params,wake,play)
 for(const sheet of document.querySelectorAll('dialog.sheet'))sheet.addEventListener('close',wake)
-const readTrip=()=>({scene:selected,time,...environment,travel,sound:mode,aurora:aurora?.checked,camera:lens.shareView()})
+const readTrip=()=>({scene:selected,time,...environment,travel,ride:experience,speed:rate,sound:mode,aurora:aurora?.checked,camera:lens.shareView()})
+if($('#viewChoice')){
+ const views=$('#viewChoice'),speedMenu=$('#speedChoice')
+ const trainSound=menu.querySelector('[data-mode=train]')
+ const announce=(text)=>{
+  const toast=$('#travelNote')
+  toast.textContent=text;toast.hidden=false
+  clearTimeout(noteTimer)
+  noteTimer=setTimeout(()=>toast.hidden=true,1500)
+ }
+ let noteTimer
+ function sync(){
+  trainSound.hidden=experience==='free'
+  $('#trainViews').hidden=experience==='free'
+  for(const b of views.querySelectorAll('[data-ride]'))b.setAttribute('aria-pressed',String(b.dataset.ride===experience))
+  const current=lens.shareView().view||'seat'
+  for(const b of views.querySelectorAll('[data-position]'))b.setAttribute('aria-pressed',String(current===b.dataset.position))
+  $('#speed').textContent=rate+'×'
+  $('#speed').setAttribute('aria-label','调整速度，当前 '+rate+' 倍')
+  for(const b of $('#speeds').children)b.setAttribute('aria-pressed',String(Number(b.value)===rate))
+ }
+ function open(sheet){
+  route.open=false;showSounds(false);sync()
+  sheet.showModal();sheet.scrollTop=0
+ }
+ function updateSettings(cameraChanged=false){
+  const url=new URL(location.href)
+  url.searchParams.set('ride',experience)
+  url.searchParams.set('speed',rate)
+  if(cameraChanged)writeCamera(url.searchParams,lens.shareView())
+  history.replaceState(null,'',url)
+  dirty=true;last=performance.now();wake();sync()
+ }
+ $('#train').onclick=()=>open(views)
+ $('#speed').onclick=()=>open(speedMenu)
+ for(const speed of speeds){
+  const b=document.createElement('button')
+  b.value=speed;b.textContent=speed+'×'
+  b.onclick=()=>{rate=speed;speedMenu.close();updateSettings()}
+  $('#speeds').append(b)
+ }
+ views.addEventListener('click',e=>{
+  const option=e.target.closest('[data-ride],[data-position]')
+  if(!option)return
+  const {ride:next,position}=option.dataset
+  if(next&&next!==experience){
+   if(next==='free'){
+    trainMode=mode
+    if(mode!=='mute')mode='nature'
+   }else if(experience==='free')mode=mode==='mute'?'mute':trainMode
+   experience=next
+   lens.setRide(next)
+   audio()
+  }
+  if(position)lens.setCamera(position)
+  views.close();updateSettings(true)
+ })
+ $('#weatherStep').onclick=()=>{
+  const next=nextWeather(selected,environment.weather)
+  $('#weather [data-value="'+next+'"]').click()
+  announce(weatherMenu(selected)[next])
+ }
+ $('#shuffle').onclick=()=>{
+  if(switching)return
+  const next=surprise(selected)
+  announce('前往'+journeys[next].title)
+  $('#journeys [data-journey="'+next+'"]').click()
+ }
+ for(const b of document.querySelectorAll('.quick button'))b.disabled=false
+ sync()
+}
 enableSharing($('#share'),()=>{
  route.open=false
  wake()
@@ -421,15 +501,15 @@ function frame(now){
  dirty=false
  const {yaw,pitch,zoom}=lens.eye
  if(running&&!switching&&!seeking&&!document.hidden){
-  time+=dt
+  time+=dt*rate
   if(time>=endTime){continueJourney();return}
  }
  const fading=running&&!seeking&&time>endTime-.7
  if(fading||el.style.opacity)el.style.opacity=fading?String(.08+.92*(endTime-time)/.7):''
  if(route?.open)updatePosition()
- if(menu&&!menu.hidden&&Math.floor(time)!==Math.floor(time-dt))soundLabel()
+ if(menu&&!menu.hidden&&Math.floor(time)!==Math.floor(time-dt*rate))soundLabel()
  if(mode!=='mute'&&running)sound?.move(selected,time,yaw)
- ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior())
+ ride.render(time,yaw,pitch,running&&!seeking,zoom,lens.exterior(),experience)
  if(caption&&$('#start').disabled){
   caption.textContent=time>=endTime?'下一时刻':'开始旅程'
   $('#start').disabled=false

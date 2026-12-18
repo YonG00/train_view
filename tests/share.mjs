@@ -24,7 +24,7 @@ test('a signed preview keeps access parameters private and uses the public site 
  const {text,preview}=sharedTrip('https://example.edgeone.cool/?eo_token=secret&eo_time=20',trip)
  assert.equal(preview,true)
  assert.ok(!text.includes('secret')&&!text.includes('eo_time')&&!text.includes('edgeone.cool'))
- assert.equal(new URL(text.split('\n').at(-1)).origin,'https://yong00.github.io')
+ assert.equal(new URL(text.split('\n').at(-1)).origin,'https://railview.yonglab.site')
 })
 
 test('all eight landscapes include a description with a valid name and no stale orbit data',()=>{

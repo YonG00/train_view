@@ -193,6 +193,7 @@ export function woodland(scene,land,uniforms){
 export function coastWoodland(scene,uniforms,{islets,highland},shore,shoreHeight){
  const stand=crowns(uniforms,true),rand=randomStream(17337),groups=new Map()
  function plant(x,d,y,h,a,b,light){
+  if(Math.abs(d)<9)return
   const id=Math.floor(x/320)+':'+Math.floor(d/320)
   if(!groups.has(id))groups.set(id,{roots:[],growth:[],climate:[]})
   const {roots,growth,climate}=groups.get(id)

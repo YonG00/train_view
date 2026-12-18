@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "山河入窗 · 高铁观景",
-  "short_name": "山河入窗",
-  "description": "坐在高铁窗边，穿过水乡、海岸、雪山和林海。",
+  "name": "旅行",
+  "short_name": "旅行",
+  "description": "坐上列车，或沿地面自由穿行，遇见水乡、海岸、雪山和林海。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

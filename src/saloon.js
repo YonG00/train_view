@@ -101,7 +101,7 @@ export function saloon(scene,materials,windowParts,otherSide,portrait){
    c.fillStyle='rgb('+value+','+(value+1)+','+(value+9)+')'
    c.fillRect(x,0,1,320)
   }
-  c.fillStyle='#566685';c.font='600 25px sans-serif';c.fillText('山 河 入 窗',53,79)
+  c.fillStyle='#566685';c.font='600 25px sans-serif';c.fillText('旅 行',53,79)
   c.font='22px sans-serif';c.fillText('02  车',385,79)
   c.fillStyle='#8995b2';c.fillRect(54,104,404,2)
   c.font='18px sans-serif';c.fillText('愿 你 一 路 都 有 好 风 景',134,175)

@@ -64,6 +64,6 @@ export function journeyMenu(menu){
    b.querySelector('small').textContent=featured.includes(key)?journeys[key].detail:'待完善'
   }
   document.querySelector('#journeyName').textContent=journeys[id].title
-  document.title='山河入窗 · '+journeys[id].title
+  document.title='旅行 · '+journeys[id].title
  }
 }

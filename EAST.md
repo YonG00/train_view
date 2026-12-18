@@ -1,4 +1,4 @@
-# 山河入窗 · 粤东水乡与南澳海岸
+# 旅行 · 粤东水乡与南澳海岸
 
 场景选取深圳北出发、经惠州和汕尾到潮汕的旅行方向。山脊使用粤东高程切片，近处河道、村镇、桥梁、田地和列车由程序构造。把多个地区的地形过渡压缩在 8.1 公里之内，全长约 2 分 52 秒。没有逐公里对齐铁路，也没有使用沿线视频、卫星彩图或生成式图片。
 
@@ -16,7 +16,7 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 ## 看整列车和山坡
 
-点击右上角「整列」或按 T 俯瞰和谐号，点击「车内」或再次按 T 返回。点「车头」或按 N 可以向前看。车内和外部视角共用同一行驶时钟。返回窗景时保留原先的观察方向与倍率。外景为 8 辆编组的概念模型，两端为流线型驾驶室，沿高架双线行驶。它没有对应特定量产车型或实际车次。
+点击「视角」里的「全车」或按 T 俯瞰和谐号，选择「窗边」或再次按 T 返回。点「车头」或按 N 可以向前看。车内和外部视角共用同一行驶时钟。返回窗景时保留原先的观察方向与倍率。外景为 8 辆编组的概念模型，两端为流线型驾驶室，沿单线高架或地面路基行驶。选择「自由穿行」可移除列车与轨道，贴近地表看景。它没有对应特定量产车型或实际车次。
 
 在外景 1 倍下，左右拖动可以绕车一周，从车头或车尾转到另一侧，上下拖动调整观察高度。滚轮或双指可以指向局部放大。放大后拖动平移视线。按 0 回到 1 倍，1 倍时用鼠标双击恢复车头斜前方的取景。
 
@@ -33,24 +33,24 @@ python3 -m http.server 8176 --bind 127.0.0.1
 
 所有线路均支持四种时刻与五种天气自由组合。开始时可任选时刻，固定景观模式每趟结束后自动按日出、白天、黄昏、夜晚的顺序进入下一时刻。线路、天气、声音、视角和倍率保持不变。晴天日出的太阳从海平面升起，使用经过压缩的模拟时间。天气会改变云层、能见度、近岸与深水的底色、海面反光和浪高。雨天在车窗视角显示滑落和折射的水滴，外景跟拍只保留雨丝。夜间可看到村落窗灯、桥灯和列车灯光。
 
-可以直接打开[海边黄昏](https://yong00.github.io/train_view/?scene=coast&light=sunset)、[夜间跨海](https://yong00.github.io/train_view/?scene=coast&t=77&light=night&view=train&angle=side)和[雨中石桥](https://yong00.github.io/train_view/?view=side&t=14&weather=rain&sound=nature)。
+可以直接打开[海边黄昏](https://railview.yonglab.site/?scene=coast&light=sunset)、[夜间跨海](https://railview.yonglab.site/?scene=coast&t=77&light=night&view=train&angle=side)和[雨中石桥](https://railview.yonglab.site/?view=side&t=14&weather=rain&sound=nature)。
 
 ## 选景与声音
 
-左上角可选八条旅程。自动切换按菜单顺序轮换线路，每程进入下一个时刻，重游时根据该线路上次的天气轮换晴、阴、雨、雾、雷阵雨。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置。每程为连续的 8.1 公里，约 2 分 52 秒。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。下一处景点采用「下一站」字样，只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
+左上角可选八条旅程。自动切换按菜单顺序轮换四条主线，每程进入下一个时刻，重游时切换到当地的下一种天气。展开菜单后，可拖动「旅程进度」回看，当前视角与缩放保持不变。回看只调整行驶位置。每程为连续的 8.1 公里，原速约 2 分 52 秒。顶栏的倍速按钮支持 0.25× 到 2×。切换时从新路线起点开始，保留视角、缩放、声音及起停状态。下一处景点采用「下一站」字样，只在车内液晶屏和车端 LED 更新，经过或切换时不插播语音，也不弹出提示。
 
 | 旅程 | 车窗外的变化 |
 | --- | --- |
-| [粤东水乡](https://yong00.github.io/train_view/) | 山前水乡、河畔石桥、山脊林海、跨江交会、稻田村落、鱼塘镇街 |
-| [桂林漓江](https://yong00.github.io/train_view/?scene=guilin&sound=nature) | 竹林、河滩、竹筏、峰林倒影、江畔村落 |
-| [大兴安岭](https://yong00.github.io/train_view/?scene=forest) | 白桦、落叶松、秋色河谷 |
-| [呼伦贝尔](https://yong00.github.io/train_view/?scene=prairie) | 曲水、牧营、羊群 |
-| [新疆天山](https://yong00.github.io/train_view/?scene=tianshan) | 草甸、云杉、雪岭 |
-| [青海湖](https://yong00.github.io/train_view/?scene=qinghai) | 油菜花、湖岸浅滩、水鸟 |
-| [巴丹吉林](https://yong00.github.io/train_view/?scene=badain) | 沙丘、沙脊、海子 |
-| [南澳海岸](https://yong00.github.io/train_view/?scene=coast) | 红灯塔和礁岸、风车山、跨海长桥、渔港浮排、浅水沙湾 |
+| [粤东水乡](https://railview.yonglab.site/) | 山前水乡、河畔石桥、山脊林海、跨江交会、稻田村落、鱼塘镇街 |
+| [桂林漓江](https://railview.yonglab.site/?scene=guilin&sound=nature) | 竹林、河滩、竹筏、峰林倒影、江畔村落 |
+| [大兴安岭](https://railview.yonglab.site/?scene=forest) | 白桦、落叶松、秋色河谷 |
+| [呼伦贝尔](https://railview.yonglab.site/?scene=prairie) | 曲水、牧营、羊群 |
+| [新疆天山](https://railview.yonglab.site/?scene=tianshan) | 草甸、云杉、雪岭 |
+| [青海湖](https://railview.yonglab.site/?scene=qinghai) | 油菜花、湖岸浅滩、水鸟 |
+| [巴丹吉林](https://railview.yonglab.site/?scene=badain) | 沙丘、沙脊、海子 |
+| [南澳海岸](https://railview.yonglab.site/?scene=coast) | 红灯塔和礁岸、风车山、跨海长桥、渔港浮排、浅水沙湾 |
 
-南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。风车岬和渔港的山脊分别取自南澳岛高程网格的不同区域，沿山坡布置植被，在水线附近布置礁石。内陆侧用另一个方向的高程剖面衔接林带、村落和田地。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://yong00.github.io/train_view/?scene=coast&view=side&t=5)、[风车山](https://yong00.github.io/train_view/?scene=coast&view=side&t=39)、[跨海桥](https://yong00.github.io/train_view/?scene=coast&view=side&t=77) 和 [沙湾](https://yong00.github.io/train_view/?scene=coast&view=side&t=152)。
+南澳海岸参考[汕头市文旅部门滨海游指引](https://english.shantou.gov.cn/english/livingtourism/touristresorts/guide/content/post_1728927.html) 中的南澳大桥、启航广场灯塔、风电场及青澳湾。风车岬和渔港的山脊分别取自南澳岛高程网格的不同区域，沿山坡布置植被，在水线附近布置礁石。内陆侧用另一个方向的高程剖面衔接林带、村落和田地。近岛、沙滩与沿海高架由程序生成，视距与比例经过调整，景点顺序和高铁线路均为虚构。可直达 [灯塔](https://railview.yonglab.site/?scene=coast&view=side&t=5)、[风车山](https://railview.yonglab.site/?scene=coast&view=side&t=39)、[跨海桥](https://railview.yonglab.site/?scene=coast&view=side&t=77) 和 [沙湾](https://railview.yonglab.site/?scene=coast&view=side&t=152)。
 
 右下角可选「列车声」「自然声」「静音」。首次默认列车声。浏览器允许时会保存手动选择。链接参数 `sound=nature`、`sound=train` 或 `sound=mute` 可以指定打开时的声音模式。开始播放需用户点击。
 

@@ -6,6 +6,7 @@ import {daylight} from './landscape-data.js'
 import {skyCode} from './sky.js?v=pass16'
 import {skyLighting,atmosphere,waterLight} from './climate.js?v=pass16'
 import {basicVertex} from './gorge-shaders.js?v=pass16'
+import {groundRoute} from './ground-route.js'
 import {outsideTrain} from './train.js?v=snow12'
 import {rafts} from './li.js?v=window17'
 import {habitat} from './groves.js?v=window17'
@@ -90,6 +91,7 @@ export function ground(scene,material,height,river){
     }
    }
    const mesh=new T.Mesh(g,material)
+   mesh.userData.corridor=near===0
    scene.add(mesh)
    tiles.push({mesh,stream,side,x:x0+400,near})
   }
@@ -213,12 +215,11 @@ export async function landscape(scene,air,id){
  const light=skyLighting(scene,air.uniforms)
  shade()
  const mirror=new T.PerspectiveCamera()
- let train
- function render(renderer,cam,t,moving,exterior,target,farWindow=false){
-  const x=t*47,look=exterior?0:farWindow?-1:1
+ const place=groundRoute(scene,height)
+ function render(renderer,cam,t,moving,exterior,target,farWindow=false,mode='high'){
+  const x=t*47,look=(exterior||mode==='free')?0:farWindow?-1:1
   cam.position.set(x,35,0)
-  if(exterior&&!train){train=outsideTrain(scene,sky,air.uniforms);shade()}
-  train?.(cam,x,exterior)
+  place(cam,x,exterior,mode,path=>outsideTrain(scene,sky,air.uniforms,path,shade))
   skyDome.position.copy(cam.position)
   uniforms.clock.value=t
   const reach=5.1/Math.max(air.uniforms.mist.value,.00042)

@@ -85,7 +85,7 @@ button{background-color:#18272e75}
 #cameras{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(max(3.5dvh,env(safe-area-inset-top,0px)) + 57px);white-space:nowrap;transition:opacity .45s}
 #cameras button{min-width:46px;font-size:13px;height:34px;padding:0 12px}
 .idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
-@media(min-width:1100px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
+@media(min-width:1530px){#cameras{top:max(3.5dvh,calc(env(safe-area-inset-top,0px) + 9px))}}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}
  #timeStep{font-size:13px;gap:4px;padding:0 10px}.tools{gap:5px}}
 @media(max-width:365px){#timeStep svg{display:none}#journeys button{padding:6px 7px}}
@@ -166,7 +166,7 @@ button{background-color:#18272e75}
  #journey-ui header button{min-width:32px;height:35px}
  #journey-ui #train,#journey-ui #timeStep{font-size:12px;padding:0 5px}
 }
-#copied{position:fixed;bottom:calc(var(--edge) + 60px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
+#copied,#travelNote{position:fixed;bottom:calc(var(--edge) + 60px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
 .sheet{width:min(396px,92vw);max-width:none;max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - max(var(--notice-inset),env(safe-area-inset-bottom,0px)));inset:env(safe-area-inset-top,0px) 0 max(var(--notice-inset),env(safe-area-inset-bottom,0px));margin:auto;padding:20px;color:#fffef6;background:#10232cf5;box-shadow:0 12px 50px #0004;border:1px solid #e6f5f52b;border-radius:21px;overscroll-behavior:contain;scrollbar-width:thin}
 .sheet::backdrop{background:#09192357;backdrop-filter:blur(5px)}
 .sheet form{position:relative;height:0;display:flex;justify-content:flex-end;z-index:1}
@@ -186,3 +186,51 @@ button{background-color:#18272e75}
  #guide dl{gap:6px 8px;margin-top:9px}
 }
 .sheet textarea::selection{background:#ffe4ac;color:#152830}
+
+/* Travel controls and the compact mobile toolbar. */
+.quick{gap:6px}
+#journey-ui header .quick button{min-width:0;padding:0 13px;gap:6px;height:42px;white-space:nowrap;font-size:14px;font-weight:500}
+#journey-ui .quick svg{width:17px}
+#journey-ui #speed{min-width:57px;font-variant-numeric:tabular-nums}
+#journey-ui .quick button:disabled{opacity:.62}
+#journey-ui #train[aria-pressed=true]{background:#18272e75;color:white}
+#journey-ui header:has(#route[open]) .quick{pointer-events:none}
+#route{z-index:2}
+#journey-ui .chooser{width:min(324px,92vw);padding:19px}
+.chooser h2{line-height:36px}
+#journeyTypes{display:grid;gap:6px;margin-top:13px}
+#journeyTypes button{gap:12px;justify-content:start;text-align:left;border-radius:14px;height:64px;padding:0 13px}
+#journeyTypes svg{width:23px}
+#journeyTypes span{font-size:15px;letter-spacing:.06em}
+#journeyTypes small{display:block;font-size:12px;color:#b9cdd2;letter-spacing:0;margin-top:3px}
+#journeyTypes [aria-pressed=true]:after{content:'✓';margin-left:auto;color:#ffe4b7}
+.choiceRow{display:flex;gap:6px;margin-top:14px}
+.choiceRow button{flex:1;font-size:14px;min-width:0;padding:0 4px;white-space:nowrap;border-radius:12px}
+.chooser :is(.choiceRow,#journeyTypes) button{border:1px solid transparent;background:#ffffff0e}
+.chooser :is(.choiceRow,#journeyTypes) [aria-pressed=true]{background:#fff2d41a;border-color:#ffe7b783;color:#ffe3aa}
+.chooser :is(.choiceRow,#journeyTypes) button:hover{background:#ffffff20}
+#speeds{display:grid;grid-template-columns:repeat(3,1fr)}
+@media(max-width:805px){
+ #journey-ui .quick button svg{display:none}
+ #journey-ui header .quick button{padding:0 10px;height:40px;font-size:13px}
+}
+@media(max-width:659px){
+ #journey-ui header .quick{position:fixed;top:calc(max(3.5dvh,env(safe-area-inset-top,0px) + 9px) + 49px);right:var(--right);padding:3px;gap:0;border-radius:25px;border:1px solid #ffffff35;background:#13232b99;backdrop-filter:blur(17px);transition:opacity .25s}
+ #journey-ui header .quick button{background:transparent;border:none;height:35px;min-width:47px;padding:0 10px;backdrop-filter:none}
+ #journey-ui header .quick button:hover{background:#ffffff1c}
+ #journey-ui header #speed{color:#ffedc8;min-width:48px}
+ #journey-ui header .quick button:is(#train,#timeStep,#weatherStep,#shuffle) svg{display:block;width:15px}
+ #journey-ui header:has(#route[open]) .quick{visibility:hidden;opacity:0}
+ #cameras{top:calc(max(3.5dvh,env(safe-area-inset-top,0px) + 9px) + 98px)}
+}
+@media(max-width:374px){
+ #journey-ui header .quick button:is(#train,#timeStep,#weatherStep,#shuffle) svg{display:none}
+ #journey-ui header .quick button{min-width:52px}
+}
+@media(max-height:430px){
+ #journeyTypes button{height:51px}
+ #journeyTypes,.choiceRow{margin-top:7px}
+ #journey-ui .chooser{padding:12px 16px}
+}
+
+#trainViews[hidden],#soundMenu button[hidden]{display:none}
