@@ -53,9 +53,9 @@ function harness(t){
    return n
   }
   createBiquadFilter(){return node({frequency:param()})}
-  createBuffer(ch,n){
+  createBuffer(ch,n,sampleRate){
    const samples=Array.from({length:ch},()=>new Float32Array(n))
-   return {getChannelData:c=>samples[c]}
+   return {sampleRate,getChannelData:c=>samples[c]}
   }
   createBufferSource(){
    return node({
@@ -112,6 +112,31 @@ test('jointed rails work offline, change cadence with speed and reuse their own 
  assert.ok(thunder.stopped)
  assert.equal(rail.gain.value,0)
  assert.ok(train.gain.value>0)
+})
+
+test('old coach has two muffled axle pairs per joint, with quieter trailing wheels',t=>{
+ const {sound,sources}=harness(t)
+ sound.select('rail','east',0)
+ const buffer=sources[0].buffer,rate=buffer.sampleRate
+ const wave=buffer.getChannelData(0)
+ const times=[]
+ let energy=0,changes=0
+ for(let i=1;i<wave.length;i++){
+  energy+=wave[i]**2
+  changes+=(wave[i]-wave[i-1])**2
+  if(Math.abs(wave[i])>.18&&i/rate-(times.at(-1)??-1)>.08)times.push(i/rate)
+ }
+ // Guard against bringing back the previous sharp, high-frequency clicks.
+ assert.ok(changes/energy<.08)
+ assert.ok(times.length>=8&&times.length%4===0)
+ for(let i=0;i<times.length;i+=4){
+  const start=times[i]
+  assert.ok(Math.abs(times[i+1]-start-.118)<.02)
+  assert.ok(Math.abs(times[i+2]-start-.29)<.02)
+  assert.ok(Math.abs(times[i+3]-start-.41)<.02)
+  const next=times[i+4]??times[0]+wave.length/rate
+  assert.ok(Math.abs(next-start-1.233)<.07)
+ }
 })
 
 test('starting on the coast requests no railway sounds and reuses loops when switching',async t=>{

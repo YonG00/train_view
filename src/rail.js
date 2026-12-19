@@ -1,72 +1,100 @@
 import {randomStream} from './random.js'
 
-// Render once at a fixed rate. Web Audio clocks the wheels even when a
-// detailed landscape slows down the render thread.
-const hz=24000
-const cycle=1.08
+const hz=12000
+const cycle=1.233
+// Seconds, relative pressure, axle. Two close pairs carry the beat,
+// followed by the more distant bogie and quieter coupling noises.
+const pattern=[
+ [0,.94,0],[.118,1,1],[.22,.18,0],[.29,1,2],[.41,1.02,3],
+ [.478,.125,1],[.55,.09,3],[.638,.265,1],[.729,.092,2],[.758,.246,0],
+ [.875,.082,0],[.921,.074,0],[1.023,.22,1]
+]
 
-// Resonant bands turn pressure changes into a dull body vibration or
-// the longer metallic tail of the rail, depending on the damping.
-function resonance(frequency,damping){
- const f=2*Math.sin(Math.PI*frequency/hz)
- let velocity=0,position=0
- return input=>{
-  velocity+=f*(input-position-damping*velocity)
-  position+=f*velocity
-  return position
+// Filter a short pressure pulse into a band of carriage resonances.
+// Normalize each band so the axle order controls the accents.
+function band(wave,random,freq,width,decay,level){
+ const f=2*Math.sin(Math.PI*freq/hz)
+ const damping=width/freq
+ let speed=0,position=0,energy=0,env=1
+ const tail=Math.exp(-1/(decay*hz))
+ const samples=new Float32Array(wave.length)
+ for(let i=0;i<wave.length;i++){
+  speed+=f*(random()*2-1-position-damping*speed)
+  position+=f*speed
+  const value=position*env*Math.min(1,i/47)
+  samples[i]=value
+  energy+=value*value
+  env*=tail
  }
+ const gain=level*Math.sqrt(hz*.1/energy)
+ for(let i=0;i<wave.length;i++)wave[i]+=gain*samples[i]
 }
 
-function contact(random){
- const samples=new Float32Array(hz*.46)
- const pitch=.95+.1*random()
- const floor=resonance(82*pitch,.31),frame=resonance(173*pitch,.23)
- const wheel=resonance(483*pitch,.078),steel=resonance(920*pitch,.032)
- const rattle=resonance(1570*pitch,.027)
- const slack=.028+.024*random()
- let body=0,bright=0
- for(let i=0;i<samples.length;i++){
-  const t=i/hz
-  bright+=.51*(2*random()-1-bright)
-  body+=.14*(bright-body)
-  const strike=Math.min(1,t*850)*Math.exp(-96*t)
-  const knock=(.43*body+.29*bright)*strike
-  const ring=.077*wheel(knock)+.037*steel(knock)
-  const shake=.016*rattle((bright-body)*Math.exp(-40*Math.abs(t-slack)))
-  const shock=body*Math.min(1,t*210)*Math.exp(-14*t)
-  samples[i]=.85*knock+ring+shake+.56*floor(shock)+.36*frame(shock)+.36*shock
+// Slightly different resonances for each axle. The second and fourth
+// contacts carry more weight and a brief, muffled scrape.
+function contact(random,axle){
+ const wave=new Float32Array(hz*.32)
+ const pitch=.973+.054*random()
+ band(wave,random,103*pitch,12,.035,[.001,.013,.012,.021][axle])
+ band(wave,random,170*pitch,16,.034,[.018,.010,.019,.012][axle])
+ band(wave,random,219*pitch,46,.033,.009)
+ band(wave,random,321*pitch,44,[.021,.022,.026,.03][axle],[.014,.015,.014,.019][axle])
+ band(wave,random,414*pitch,70,[.018,.021,.021,.029][axle],[.017,.023,.018,.022][axle])
+ band(wave,random,524*pitch,115,.016,[.010,.013,.011,.009][axle])
+ band(wave,random,696*pitch,91,.014,[.001,.004,.005,.006][axle])
+ band(wave,random,1150*pitch,580,.017,[.0003,.001,.002,.003][axle])
+ throughFloor(wave)
+ band(wave,random,1960,910,.038,[.00011,.00035,.00045,.00055][axle])
+ return wave
+}
+
+// The floor cuts both sub-bass and the sharp edge of exposed steel.
+function throughFloor(wave){
+ const highPass=2*Math.sin(Math.PI*101/hz)
+ const lowPass=2*Math.sin(Math.PI*1090/hz)
+ let floor=0,dv=0,roof=0,speed=0
+ for(let i=0;i<wave.length;i++){
+  const pressure=wave[i]-floor-1.35*dv
+  dv+=highPass*pressure
+  floor+=highPass*dv
+  speed+=lowPass*(pressure-roof-1.04*speed)
+  roof+=lowPass*speed
+  wave[i]=roof
  }
- return samples
 }
 
 function joints(ctx){
  const buffer=ctx.createBuffer(2,Math.round(hz*cycle*12),hz)
  const random=randomStream(3605)
- // Each bogie has two axles. The next coach answers more quietly across
- // the coupling. Keep both channels on the same timeline.
- const hits=[]
+ const samples=Array.from({length:16},(_,i)=>contact(random,i%4))
+ const brush=new Float32Array(hz*.23)
+ band(brush,random,343,139,.14,.018)
+ band(brush,random,1200,545,.08,.002)
+ band(brush,random,2230,1140,.14,.00105)
+ for(let i=0;i<brush.length;i++)brush[i]*=Math.min(1,i/600)*(1-i/brush.length)
  for(let k=0;k<12;k++){
-  const start=(k+.12)*cycle+.014*random()
-  const strength=.78+.37*random()
-  for(const [offset,level] of [[0,.85],[.117,1],[.339,.71],[.456,.85],[.684,.33],[.801,.28]]){
-   hits.push({
-    at:Math.round(hz*(start+offset+.005*random())),
-    level:level*strength*(.89+.22*random()),variant:Math.floor(8*random())
-   })
+  const start=(k+.13)*cycle+.01*random()+.024*Math.sin(k*2.06)
+  const strength=.95+.10*random()
+  const lead=Math.round(hz*(start-.064))
+  const friction=k%4===1||k%4===2?1:.46
+  for(let c=0;c<2;c++){
+   const wave=buffer.getChannelData(c)
+   for(let i=0;i<brush.length;i++)wave[lead+i]+=brush[i]*friction
   }
- }
- for(let c=0;c<2;c++){
-  const wave=buffer.getChannelData(c)
-  const contacts=Array.from({length:8},()=>contact(random))
-  for(const {at,level,variant} of hits){
-   const offset=at+c*12
-   const samples=contacts[variant]
-   for(let i=0;i<samples.length;i++){
-    const value=level*samples[i]
-    const j=(offset+i)%wave.length
-    wave[j]+=value
-    wave[(j+293+c*36)%wave.length]+=.29*value
-    wave[(j+709-c*51)%wave.length]+=.17*value
+  for(const [offset,level,axle] of pattern){
+   const at=Math.round(hz*(start+offset+.003*random()))
+   const hit=samples[Math.floor(random()*4)*4+axle]
+   const gain=level*strength*(.95+.10*random())*2.04
+   for(let c=0;c<2;c++){
+    const wave=buffer.getChannelData(c)
+    for(let i=0;i<hit.length;i++){
+     // Wrap late reflections into the next cycle at the loop seam.
+     const j=at+i,value=hit[i]*gain
+     wave[j%wave.length]+=value
+     wave[(j+358+c*36)%wave.length]+=value*.235
+     wave[(j+715-c*45)%wave.length]+=value*.135
+     wave[(j+1170+c*31)%wave.length]+=value*.091
+    }
    }
   }
  }
@@ -78,22 +106,14 @@ function carriage(ctx){
  const random=randomStream(872)
  for(let c=0;c<2;c++){
   const wave=buffer.getChannelData(c)
-  const shell=resonance(57,.18),axle=resonance(122,.13),rail=resonance(327,.07)
-  const flange=resonance(705,.025)
-  let air=0,body=0,bass=0,sub=0
-  for(let i=0;i<wave.length;i++){
-   const t=i/hz
-   air+=.36*(2*random()-1-air)
-   body+=.085*(air-body)
-   bass+=.023*(body-bass)
-   sub+=.008*(bass-sub)
-   const rumble=.46*(bass-sub)+.088*(body-bass)+.019*(air-body)
-   const drone=.30*shell(bass)+.11*axle(body)+.038*rail(body)
-   const friction=flange(air)*(.002+.0016*Math.sin(t*2.6)+.0011*Math.sin(t*8.4))
-   const hum=.019*Math.sin(2*Math.PI*t*66+.33*Math.sin(t*6.2))
-   const sway=1+.09*Math.sin(t*4.1+c)+.055*Math.cos(t*6.7)
-   wave[i]=((rumble+drone+friction)*sway+hum)*Math.min(1,i/360,(wave.length-i-1)/360)
-  }
+  band(wave,random,103,17,60,.073)
+  band(wave,random,172,18,60,.061)
+  band(wave,random,326,104,60,.075)
+  band(wave,random,413,79,60,.053)
+  band(wave,random,564,142,60,.036)
+  throughFloor(wave)
+  band(wave,random,2380,1520,60,.0011)
+  for(let i=0;i<wave.length;i++)wave[i]*=Math.min(1,i/180,(wave.length-i-1)/180)
  }
  return buffer
 }
