@@ -27,7 +27,7 @@ export function thunder(ctx,seed){
  }
  return buffer
 }
-export function thunderTrack(ctx,train,nature){
+export function thunderTrack(ctx,outputs){
  let last=-1,mode='mute',weather='clear',route,shot
  function clear(){
   if(!shot)return
@@ -50,9 +50,9 @@ export function thunderTrack(ctx,train,nature){
   const [,lag,,seed]=event
   const source=ctx.createBufferSource(),level=ctx.createGain()
   source.buffer=thunder(ctx,seed)
-  level.gain.value=(mode==='train'?.38:.79)/(1+.17*lag)
+  level.gain.value=(mode==='nature'?.79:.38)/(1+.17*lag)
   source.connect(level)
-  level.connect(mode==='train'?train:nature)
+  level.connect(outputs[mode])
   shot={source,level}
   source.onended=()=>{
    source.disconnect();level.disconnect()

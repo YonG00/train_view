@@ -127,7 +127,7 @@ if(seek){
  }
  seek.oninput=()=>{
   time=seek.valueAsNumber;dirty=true;wake()
-  if(running&&mode!=='mute')sound?.select(mode,selected,time,environment.weather,environment.light)?.catch(()=>{})
+  if(running&&mode!=='mute')sound?.select(mode,selected,time,environment.weather,environment.light,rate)?.catch(()=>{})
   updatePosition(true)
   if(!running)controls()
  }
@@ -138,7 +138,7 @@ if(speed){
  updateSpeed()
  speed.onpointerdown=e=>{adjusting=true;speed.setPointerCapture(e.pointerId);wake()}
  speed.onpointerup=speed.onlostpointercapture=speed.onpointercancel=()=>{adjusting=false;wake()}
- speed.oninput=()=>{rate=speedFor(speed.value);updateSpeed();wake()}
+ speed.oninput=()=>{rate=speedFor(speed.value);sound?.setSpeed(rate);updateSpeed();wake()}
  speed.onchange=()=>saveValue('speed',rate)
 }
 const panel=$('#transport'),adjusters=[...document.querySelectorAll('.adjust')]
@@ -196,9 +196,10 @@ function wake(){
 }
 const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
 const menu=$('#soundMenu')
-const soundNames={train:'列车声',nature:'自然声',mute:'静音'}
+const soundNames={train:'列车声',rail:'铁轨声',nature:'自然声',mute:'静音'}
 const soundIcons={
  train:'M3 9h4l5-4v14l-5-4H3Z M16 8q4 4 0 8M19 5q7 7 0 14',
+ rail:'M9 3 4 21M15 3l5 18M7 6h10M5 11h14M3 18h18',
  nature:'M3 18c1-4 6-8 11-10M6 14C2 4 13 6 20 3c0 12-5 18-13 13',
  mute:'M3 9h4l5-4v14l-5-4H3Z M16 10l5 5m0-5-5 5'
 }
@@ -239,7 +240,7 @@ function audio(){
     soundLabel()
    })
   }
-  sound?.select(audible?mode:'mute',selected,time,environment.weather,environment.light)?.catch(fail)
+  sound?.select(audible?mode:'mute',selected,time,environment.weather,environment.light,rate)?.catch(fail)
   if(audible)checkAudio=setTimeout(fail,1400)
   else blocked=false
  }catch{fail()}
@@ -471,7 +472,7 @@ if($('#viewChoice')){
  const rides=[...views.querySelectorAll('[data-ride]')]
  const nextRide=()=>rides[(rides.findIndex(b=>b.dataset.ride===experience)+1)%rides.length]
  const rideName=b=>b.querySelector('span').firstChild.textContent
- const trainSound=menu.querySelector('[data-mode=train]')
+ const trainSounds=menu.querySelectorAll('[data-mode=train],[data-mode=rail]')
  const announce=(text)=>{
   const toast=$('#travelNote')
   toast.textContent=text;toast.hidden=false
@@ -480,7 +481,7 @@ if($('#viewChoice')){
  }
  let noteTimer
  function sync(){
-  trainSound.hidden=experience==='free'
+  for(const button of trainSounds)button.hidden=experience==='free'
   $('#trainViews').hidden=experience==='free'
   for(const b of rides)b.setAttribute('aria-pressed',String(b.dataset.ride===experience))
   const hint='当前'+rideName(rides.find(b=>b.dataset.ride===experience))+'，点击切换到'+rideName(nextRide())

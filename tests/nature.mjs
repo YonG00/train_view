@@ -53,7 +53,10 @@ function harness(t){
    return n
   }
   createBiquadFilter(){return node({frequency:param()})}
-  createBuffer(ch,n){return {getChannelData:()=>new Float32Array(n)}}
+  createBuffer(ch,n){
+   const samples=Array.from({length:ch},()=>new Float32Array(n))
+   return {getChannelData:c=>samples[c]}
+  }
   createBufferSource(){
    return node({
     playbackRate:param(),start(offset,where){this.startAt=where;sources.push(this)},
@@ -74,8 +77,42 @@ function harness(t){
   assert.equal(sources.length,n)
  }
  const sound=travelSound()
- return {sound,sources,urls,wait,fetch,train:gains[0],nature:gains[1]}
+ return {sound,sources,urls,wait,fetch,train:gains[0],nature:gains[1],rail:gains[2]}
 }
+
+test('jointed rails work offline, change cadence with speed and reuse their own mix',async t=>{
+ const {sound,sources,urls,train,nature,rail}=harness(t)
+ sound.select('rail','east',1,'clear','day',.25)
+ assert.deepEqual(urls,[])
+ assert.equal(sources.length,2)
+ assert.ok(sources.every(s=>s.loop&&s.output===rail&&s.playbackRate.value<1))
+ assert.equal(rail.gain.value,1)
+ assert.equal(train.gain.value+nature.gain.value,0)
+ for(const source of sources){
+  for(const c of [0,1]){
+   const data=source.buffer.getChannelData(c)
+   assert.ok(data.every(x=>Math.abs(x)<1))
+   assert.ok(data.some(x=>Math.abs(x)>.05))
+   assert.ok(Math.abs(data[0]-data.at(-1))<.005)
+  }
+ }
+ sound.setSpeed(1)
+ assert.ok(sources.every(s=>s.playbackRate.value===1))
+ sound.setSpeed(2)
+ assert.ok(sources[0].playbackRate.value>sources[1].playbackRate.value)
+ assert.ok(sources[1].playbackRate.value>1)
+ sound.select('mute','east',2)
+ assert.equal(rail.gain.value,0)
+ sound.select('rail','east',5.28,'storm')
+ assert.equal(sources.length,2)
+ sound.move('east',5.5,0)
+ const thunder=sources.at(-1)
+ assert.equal(thunder.output.output,rail)
+ sound.select('train','east',6)
+ assert.ok(thunder.stopped)
+ assert.equal(rail.gain.value,0)
+ assert.ok(train.gain.value>0)
+})
 
 test('starting on the coast requests no railway sounds and reuses loops when switching',async t=>{
  const {sound,sources,urls,wait,train,nature}=harness(t)

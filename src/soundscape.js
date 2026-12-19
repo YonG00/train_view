@@ -1,8 +1,9 @@
 import {randomStream} from './random.js'
 import {thunderTrack} from './thunder.js?v=li11'
 import {natureBed} from './nature.js?v=window17'
+import {railBed} from './rail.js'
 
-// Keep the two mixes on separate output gains. The last sample of a switch
+// Keep the mixes on separate output gains. The last sample of a switch
 // reaches exactly zero, including when a clip finishes decoding much later.
 export function travelSound(){
  const Audio=window.AudioContext||window.webkitAudioContext
@@ -21,9 +22,9 @@ export function travelSound(){
   node.gain.value=0;node.connect(ctx.destination)
   return node
  }
- const trainOut=output(),natureOut=output()
- const thunder=thunderTrack(ctx,trainOut,natureOut)
- let train,nature,mode='mute',bellBuffer,source=null,generation=0
+ const outputs={train:output(),nature:output(),rail:output()}
+ const thunder=thunderTrack(ctx,outputs)
+ let train,nature,rail,mode='mute',bellBuffer,source=null,generation=0
  function fade(node,target){
   const now=ctx.currentTime,gain=node.gain
   const value=gain.value
@@ -42,22 +43,27 @@ export function travelSound(){
  return {
   get state(){return ctx.state},
   onstate(callback){ctx.onstatechange=callback},
-  select(next,route,t,weather='clear',light='day'){
+  setSpeed(speed){if(mode==='rail')rail.setSpeed(speed)},
+  select(next,route,t,weather='clear',light='day',speed=1){
    thunder.select(next,route,t,weather)
    // Resume on the initiating tap, before allocating any source buffers.
    const ready=next!=='mute'?unlock():undefined
    if(next==='train'&&!train){
-    train=trainBed(ctx,trainOut,decode)
+    train=trainBed(ctx,outputs.train,decode)
+   }
+   if(next==='rail'){
+    rail??=railBed(ctx,outputs.rail)
+    rail.setSpeed(speed)
    }
    if(next==='nature'){
-    nature??=natureBed(ctx,natureOut,decode)
+    nature??=natureBed(ctx,outputs.nature,decode)
     nature.select(route,t,weather,light)
    }
    if(next!==mode){
     mode=next
     if(mode!=='train')silence()
-    fade(trainOut,mode==='train'?.97:0)
-    fade(natureOut,mode==='nature'?1:0)
+    for(const [name,node] of Object.entries(outputs))
+     fade(node,mode===name?(name==='train'?.97:1):0)
    }
    return ready
   },
