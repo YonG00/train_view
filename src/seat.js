@@ -145,6 +145,7 @@ const panel=$('#transport'),adjusters=[...document.querySelectorAll('.adjust')]
 function expand(button){
  if(!panel)return
  panel.hidden=!button
+ panel.parentElement.classList.toggle('slider-open',!!button)
  for(const item of adjusters){
   const open=item===button
   item.setAttribute('aria-expanded',String(open))
