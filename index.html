@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
 <script defer src="./src/install.js?v=refresh27"></script>
 <title>旅行 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=5ae180210381">
+<link rel="modulepreload" href="./src/journey.min.js?v=45dee01bec25">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
@@ -158,6 +158,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  <div class="sheetTitle"><img alt="" width="42" height="42" src="./assets/icons/journey-64.png"><div><small>旅行</small><h2 id="guideTitle">使用指南</h2></div></div>
  <dl>
   <dt>看风景</dt><dd>手机轻点画面隐藏或显示控件。拖动画面转头。双指捏合或滚轮缩放，手机双击放大到 4 倍，再双击还原。</dd>
+  <dt>屏幕常亮</dt><dd id="screenStatus">前台播放时自动保持亮屏，暂停或切到后台后恢复系统设置。</dd>
   <dt>选旅程</dt><dd>点「景观」随机换景，点「时刻」「天气」依次切换。左上角可指定景观和天气。</dd>
   <dt>换模式</dt><dd>左下角「模式」依次切换高架列车、地面列车和自由穿行。左上角菜单可直接选模式和列车机位。</dd>
   <dt>看全景</dt><dd>乘车时点顶部「全景」俯瞰整列和谐号，拖动画面环绕列车，再点一次回到原机位。</dd>
@@ -188,7 +189,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  document.getElementById('refreshApp').onclick=retry.onclick
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=5ae180210381').catch(error=>{
+ import('./src/journey.min.js?v=45dee01bec25').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

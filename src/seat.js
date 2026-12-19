@@ -5,6 +5,7 @@ import {times,nextLight} from './climate.js?v=pass16'
 import {manualUpdate,reloadTrip} from './updates.js'
 import {enableSharing,writeCamera} from './share.js'
 import {fitControls} from './viewport.js'
+import {playbackWakeLock} from './wake-lock.js'
 import {lookAround} from './lens.js?v=window17'
 import {createRide} from './ride.js?v=window17'
 import {nextPass,nextWeather,speedRange,speedFor,rideFor,surprise} from './itinerary.js?v=window17'
@@ -14,6 +15,7 @@ const $=s=>document.querySelector(s)
 const el=document.createElement('canvas')
 document.body.append(el)
 fitControls($('#journey-ui'))
+const keepScreenOn=playbackWakeLock()
 const route=$('#route'),caption=$('#start span'),soundButton=$('#sound')
 const mark=$('#journeys')?journeyMenu($('#journeys')):null
 const resume=history.state?.journeyUpdate
@@ -374,6 +376,7 @@ function play(){
  document.body.classList.add('inside')
  if(!switching&&!running&&time>=endTime)continueJourney()
  running=!running
+ keepScreenOn(running)
  controls()
 }
 const ride=await createRide(el,selected).catch(error=>{
