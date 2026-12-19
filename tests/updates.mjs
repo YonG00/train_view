@@ -4,9 +4,34 @@ import {readFile} from 'node:fs/promises'
 import {createHash,webcrypto} from 'node:crypto'
 import {runInNewContext} from 'node:vm'
 import {gzipSync} from 'node:zlib'
+import {installRelease} from '../src/updates.js'
 
 const scope='https://example.org/travel/'
 const sha=data=>createHash('sha256').update(data).digest('hex')
+
+test('player and recovery page receive progress and the final worker result',async()=>{
+ for(const result of ['current','installed','busy','error']){
+  const values=[]
+  const worker={postMessage(message,[port]){
+   assert.equal(message,'update-trip')
+   if(result==='installed'){
+    port.postMessage({state:'progress',percent:30})
+    port.postMessage({state:'progress',percent:100})
+   }
+   port.postMessage({state:result})
+   port.close()
+  }}
+  assert.equal(await installRelease(worker,n=>values.push(n)),result)
+  assert.deepEqual(values,result==='installed'?[30,100]:[])
+ }
+})
+
+test('an unresponsive old service worker allows retry after timeout',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const pending=installRelease({postMessage(){}},()=>{})
+ t.mock.timers.tick(90000)
+ assert.equal(await pending,'error')
+})
 
 // Cache Storage persists across workers, whereas runtime state does not.
 function storage(){

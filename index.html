@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/journey-64.png">
 <script defer src="./src/install.js?v=refresh27"></script>
 <title>旅行 · 粤东水乡</title><link rel="modulepreload" href="src/three.module.min.js">
-<link rel="modulepreload" href="./src/journey.min.js?v=45dee01bec25">
+<link rel="modulepreload" href="./src/journey.min.js?v=056d71f5121f">
 <link rel="preload" as="image" href="./assets/lake/light.jpg">
 <link rel="preload" as="fetch" crossorigin href="./assets/coach/head.bin">
 <script>
@@ -58,7 +58,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
 #train[aria-pressed=true]{background:#fffdf5e6;color:#142326}
 @media(max-width:435px){header div{gap:5px}#train{font-size:12px;padding:0 9px}strong svg:first-child{display:none}}
 @media(max-width:343px){header{left:2%;right:2%}header div{gap:3px}strong{font-size:13px}header button{min-width:32px;height:34px}}
-</style><link rel="stylesheet" href="src/cabin-ui.css?v=rows29"></head>
+</style><link rel="stylesheet" href="src/cabin-ui.css?v=edges30"></head>
 <body>
 <div id="journey-ui">
 <header><details id="route"><summary title="选择景观、时刻、天气和模式"><strong><svg viewBox="0 0 32 32"><path d="M2 21h23q6 0 3-4L18 8Q16 6 11 6H3M3 10h12l7 6H9M2 16h4M2 26h24"/></svg><span id="journeyName">粤东水乡</span><svg class="arrow" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></strong></summary>
@@ -189,7 +189,7 @@ section button:hover{transform:none;background:#fff2}#start:disabled{cursor:wait
  document.getElementById('refreshApp').onclick=retry.onclick
  // Leave a slow download running. Only the passenger initiates a retry.
  setTimeout(()=>{if(start.disabled)retry.hidden=false},18000)
- import('./src/journey.min.js?v=45dee01bec25').catch(error=>{
+ import('./src/journey.min.js?v=056d71f5121f').catch(error=>{
   console.error(error)
   if(start.disabled){
    start.querySelector('span').textContent='风景加载失败'

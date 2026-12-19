@@ -58,6 +58,32 @@ export function reloadTrip(readTrip){
  location.reload()
 }
 
+// The small recovery page and the player both use the existing worker's
+// verified, user-initiated upgrade. Never remove the saved routes to update.
+export function installRelease(worker,progress){
+ return new Promise(resolve=>{
+  const {port1,port2}=new MessageChannel()
+  let timer
+  function finish(state){
+   clearTimeout(timer)
+   port1.close()
+   resolve(state)
+  }
+  function resetTimeout(){
+   clearTimeout(timer)
+   timer=setTimeout(()=>finish('error'),90000)
+  }
+  port1.onmessage=({data})=>{
+   if(data.state!=='progress')return finish(data.state)
+   resetTimeout()
+   progress(data.percent)
+  }
+  resetTimeout()
+  try{worker.postMessage('update-trip',[port2])}
+  catch{finish('error')}
+ })
+}
+
 export function manualUpdate(readTrip){
  const sw=navigator.serviceWorker
  if(!sw||!window.isSecureContext)return
@@ -79,39 +105,23 @@ export function manualUpdate(readTrip){
   button.disabled=true
   label.textContent='检查中'
   show('正在检查新版本…')
-  let timer
-  const {port1,port2}=new MessageChannel()
   const done=text=>{
-   clearTimeout(timer)
-   port1.close()
    button.disabled=false
    label.textContent='更新'
    show(text)
   }
   const fail=()=>done('更新未完成，请检查网络后重试。')
-  const timeout=()=>{clearTimeout(timer);timer=setTimeout(fail,90000)}
-  port1.onmessage=({data})=>{
-   if(data.state==='current'){notice.clear();return done('已是最新版本。')}
-   if(data.state==='progress'){
-    timeout()
-    label.textContent='更新中'
-    show('正在更新 · '+data.percent+'%')
-    return
-   }
-   if(data.state==='busy')return done('正在保存或更新，请稍后重试。')
-   if(data.state!=='installed')return fail()
-   clearTimeout(timer)
-   port1.close()
-   reloadTrip(readTrip)
-  }
-  timeout()
   try{
    const reg=await sw.getRegistration()
-   if(!reg?.active){
-    done('正在准备离线功能，请稍后再试。')
-    return
-   }
-   reg.active.postMessage('update-trip',[port2])
+   if(!reg?.active)return done('正在准备离线功能，请稍后再试。')
+   const state=await installRelease(reg.active,percent=>{
+    label.textContent='更新中'
+    show('正在更新 · '+percent+'%')
+   })
+   if(state==='current'){notice.clear();return done('已是最新版本。')}
+   if(state==='busy')return done('正在保存或更新，请稍后重试。')
+   if(state!=='installed')return fail()
+   reloadTrip(readTrip)
   }catch{fail()}
  }
 }

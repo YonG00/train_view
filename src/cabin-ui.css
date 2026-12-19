@@ -1,18 +1,29 @@
-:root{--left:max(3.3vw,env(safe-area-inset-left,0px));--right:max(3.3vw,env(safe-area-inset-right,0px))}
-/* Older WebViews accept unknown units in custom properties but discard
-   the entire position at computed-value time. Gate the unit at its source. */
+:root{--left:3.3vw;--right:3.3vw}
 #journey-ui{
- --vh:1vh;--notice-inset:0px;
- --top:max(3.5 * var(--vh),env(safe-area-inset-top,0px) + 9px);
- --edge:max(4.6 * var(--vh),env(safe-area-inset-bottom,0px) + 12px,var(--notice-inset))
+ --vh:1vh;--notice-inset:0px;--safe-top:0px;
+ --top:3.5vh;--edge:calc(4.6vh + var(--notice-inset))
+}
+/* Older engines accept unknown units and functions inside custom properties.
+   Test the actual length syntax before using it for safe-area spacing. */
+@supports (bottom:max(4.6vh,calc(env(safe-area-inset-bottom,0px) + 12px),0px)){
+ :root{--left:max(3.3vw,env(safe-area-inset-left,0px));--right:max(3.3vw,env(safe-area-inset-right,0px))}
+ #journey-ui{
+  --safe-top:env(safe-area-inset-top,0px);
+  --top:max(3.5 * var(--vh),calc(var(--safe-top) + 9px));
+  --edge:max(4.6 * var(--vh),calc(env(safe-area-inset-bottom,0px) + 12px),var(--notice-inset))
+ }
 }
 @supports (height:1dvh){#journey-ui{--vh:1dvh}}
-header{top:var(--top);left:var(--left);right:var(--right);z-index:5}
-main,footer{bottom:var(--edge)}
+/* Keep fixed anchors even if a viewport calculation fails. An invalid
+   margin becomes zero, while an invalid bottom sends controls to the top. */
+header,#cameras,#transport{margin-top:calc(var(--top) - 9px)}
+header{top:9px;left:var(--left);right:var(--right);z-index:5}
+main,footer,#sound,.viewTools,#soundMenu,#copied,#travelNote,#newVersion{margin-bottom:calc(var(--edge) - 12px)}
+main,footer,#sound,.viewTools{bottom:12px}
 button,summary{touch-action:manipulation}
 #journey-ui button{transition-property:background-color,color,transform,opacity}
 button{background-color:#18272e75}
-#sound,.viewTools{position:fixed;z-index:3;bottom:var(--edge)}
+#sound,.viewTools{position:fixed;z-index:3}
 #sound,.viewTools button{font-size:14px;font-weight:500;padding:0 15px;letter-spacing:.04em;gap:7px;white-space:nowrap;min-height:44px;border-radius:28px;background:#12232c94;transition:opacity .45s,background .2s}
 .viewTools{left:var(--left);display:flex;gap:7px}
 #sound{right:var(--right)}
@@ -35,13 +46,13 @@ button{background-color:#18272e75}
  #start{padding:0 10px}
 }
 @media(max-width:360px){#sound,#perspective{font-size:12px}#sound svg{width:15px}}
-#soundMenu{position:fixed;z-index:6;right:var(--right);bottom:calc(var(--edge) + 54px);width:192px;max-height:calc(100 * var(--vh) - var(--edge) - 65px);overflow:auto;padding:6px;border:1px solid #ffffff30;border-radius:18px;background:#0e1e26e6;backdrop-filter:blur(18px);box-shadow:0 8px 30px #0d19252b}
+#soundMenu{position:fixed;z-index:6;right:var(--right);bottom:66px;width:192px;max-height:calc(100 * var(--vh) - var(--edge) - 65px);overflow:auto;padding:6px;border:1px solid #ffffff30;border-radius:18px;background:#0e1e26e6;backdrop-filter:blur(18px);box-shadow:0 8px 30px #0d19252b}
 #soundMenu button{display:grid;grid-template-columns:1fr auto;gap:2px;padding:9px 13px;text-align:left;min-height:44px;height:auto;letter-spacing:.07em}
 #soundMenu small{grid-area:2/1;font-size:12px;opacity:.75}
 #soundMenu [aria-pressed=true]{background:#ffffff21}
 #soundMenu [aria-pressed=true]:after{content:'✓';grid-area:1/2/3/3;color:#ffe5a7}
 #soundMenu button:last-child{margin-top:3px}
-#route section{overscroll-behavior:contain;width:min(336px,93vw);padding:10px;max-height:calc(100 * var(--vh) - 94px - env(safe-area-inset-top,0px) - var(--notice-inset));background:#10212af2;box-shadow:0 12px 48px #01111b4d}
+#route section{overscroll-behavior:contain;width:93vw;max-width:336px;padding:10px;max-height:calc(100 * var(--vh) - 94px - var(--safe-top) - var(--notice-inset));background:#10212af2;box-shadow:0 12px 48px #01111b4d}
 #tabs,#landPanel,#conditions,#lightPanel,#journeys,#previews,#weather,#light{display:grid;gap:6px}
 #route [hidden]{display:none}
 #journeys,#previews{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -84,14 +95,14 @@ button{background-color:#18272e75}
 #timeStep svg{width:17px}
 #route summary{border-radius:14px}
 .tools{gap:8px}
-#cameras{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--top) + 57px);white-space:nowrap;transition:opacity .45s}
+#cameras{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:66px;white-space:nowrap;transition:opacity .45s}
 #cameras button{min-width:46px;font-size:13px;height:34px;padding:0 12px}
 .idle #cameras,body:has(#route[open]) #cameras{opacity:0;visibility:hidden}
 @media(max-width:550px){#cameras button{padding:0 10px;font-size:12px}
  #timeStep{font-size:13px;gap:4px;padding:0 10px}.tools{gap:5px}}
 @media(max-width:365px){#journeys button{padding:6px 7px}}
 @media(max-height:563px) and (min-width:515px){
- #route section{width:min(554px,93vw);padding:7px}
+ #route section{max-width:554px;padding:7px}
  #tabs{margin-bottom:5px}
  #tabs button{height:32px}
  #journeys,#previews{grid-template-columns:repeat(4,1fr);gap:4px}
@@ -109,7 +120,7 @@ button{background-color:#18272e75}
  :is(#conditions,#lightPanel) button{height:38px}
 }
 @media(max-height:380px){
- #route section{max-height:calc(100 * var(--vh) - 76px - env(safe-area-inset-top,0px) - var(--notice-inset))}
+ #route section{max-height:calc(100 * var(--vh) - 76px - var(--safe-top) - var(--notice-inset))}
  #tabs button{height:28px}
  #journeys button{height:39px}
  #conditions{padding:0}
@@ -147,7 +158,7 @@ button{background-color:#18272e75}
 #route summary strong{white-space:nowrap}
 :is(#share,#help) svg{width:19px}
 #share:disabled{opacity:.58}
-#copied,#travelNote{position:fixed;bottom:calc(var(--edge) + 62px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
+#copied,#travelNote{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);font-size:13px;line-height:1.45;letter-spacing:.03em;z-index:7;background:#0e222ce8;color:#fbfbf2;white-space:nowrap;padding:10px 16px;border-radius:25px;pointer-events:none;box-shadow:0 3px 16px #061a2226}
 .sheet{width:min(396px,92vw);max-width:none;max-height:calc(100 * var(--vh) - 36px - env(safe-area-inset-top,0px) - max(var(--notice-inset),env(safe-area-inset-bottom,0px)));inset:env(safe-area-inset-top,0px) 0 max(var(--notice-inset),env(safe-area-inset-bottom,0px));margin:auto;padding:20px;color:#fffef6;background:#10232cf5;box-shadow:0 12px 50px #0004;border:1px solid #e6f5f52b;border-radius:21px;overscroll-behavior:contain;scrollbar-width:thin}
 .sheet::backdrop{background:#09192357;backdrop-filter:blur(5px)}
 .sheet form{position:relative;height:0;display:flex;justify-content:flex-end;z-index:1}
@@ -211,7 +222,7 @@ button{background-color:#18272e75}
 }
 #trainViews[hidden],#soundMenu button[hidden]{display:none}
 #transport{
- position:fixed;z-index:6;top:calc(var(--top) + 53px);right:var(--right);
+ position:fixed;z-index:6;top:62px;right:var(--right);
  width:min(384px,100vw - var(--left) - var(--right));padding:4px 17px;
  font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;
  border:1px solid #ffffff40;border-radius:22px;color:#fff;background:#0f202bea;
@@ -249,8 +260,8 @@ button{background-color:#18272e75}
  #journey-ui .quick{grid-column:1/-1;grid-row:2}
  #route[open] ~ .quick{visibility:hidden}
  #journey-ui.slider-open .quick{visibility:hidden}
- #cameras{top:calc(var(--top) + 100px)}
- #transport{top:calc(var(--top) + 48px)}
+ #cameras{top:109px}
+ #transport{top:57px}
 }
 @media(max-width:580px){
  #route summary strong{letter-spacing:1px;gap:6px}
@@ -296,7 +307,7 @@ button{background-color:#18272e75}
 #route.has-update #updateApp{color:#ffe3ad}
 #route.has-update #updateStatus{color:#ffe3ad}
 #newVersion:not([hidden]){
- position:fixed;bottom:calc(var(--edge) + 60px);left:50%;transform:translateX(-50%);z-index:4;
+ position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:4;
  display:flex;align-items:center;padding:5px 4px 5px 17px;gap:5px;
  font-size:14px;letter-spacing:.04em;color:#fff;white-space:nowrap;border-radius:27px;
  background:#10232cea;box-shadow:0 4px 25px #081f2a45;backdrop-filter:blur(16px);
